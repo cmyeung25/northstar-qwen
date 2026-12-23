@@ -1,0 +1,28 @@
+{
+  "id": "savings-smoke",
+  "goal": "Fix monthly savings for a library caller. Synthetic amounts in HKD.",
+  "stories": [
+    {
+      "id": "cash",
+      "criteria": [
+        "Export function savings(monthlyIncome, annualCost) from savings.mjs. Inputs are finite nonnegative numbers. Return monthlyIncome minus annualCost divided by 12, no rounding. Deficits allowed. No input validation needed."
+      ],
+      "files": [
+        "savings.mjs"
+      ],
+      "checks": [
+        [
+          "node",
+          "--check",
+          "savings.mjs"
+        ],
+        [
+          "node",
+          "--test",
+          "savings.test.mjs"
+        ]
+      ],
+      "depends": []
+    }
+  ]
+}

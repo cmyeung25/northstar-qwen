@@ -1,0 +1,4 @@
+{"seq":1,"role":"user","content":"早晨，你記得我收入嗎？"}
+{"seq":2,"role":"assistant","content":"早晨！等我幫你睇下档案先。","toolCalls":[{"id":"xUZhrkNQEox8bhEGKSRpqi0YAz0oiQIl","name":"get_profile","arguments":{}}]}
+{"seq":3,"role":"tool","tool_call_id":"xUZhrkNQEox8bhEGKSRpqi0YAz0oiQIl","content":"{\"baseCurrency\":\"HKD\",\"config\":{},\"members\":[],\"entries\":[],\"loans\":[],\"assets\":[]}"}
+{"seq":4,"role":"assistant","content":"早晨！我查咗你嘅档案，目前入面仲未有任何收入或者財務資料紀錄，所以我唔可以講出一個收入數字。\n\n如果你想開始規劃，可以話我知：\n\n1. **家庭成員**：有幾多個人？各自嘅姓名／角色同出生年份？\n2. **收入**：每位成員嘅每月收入同幣別？\n3. **支出**：每月固定支出（例如租金／供樓、開支大項）？\n4. **貸款**：有冇按揭或者其他貸款（本金、利率、年數）？\n5. **資產**：有咩儲蓄或者投資？\n\n你可以慢慢講，我會逐項幫你記錄低。"}

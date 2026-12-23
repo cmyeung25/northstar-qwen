@@ -1,0 +1,35 @@
+{
+  "id": "northstar-core-s10",
+  "goal": "North Star core: a deterministic family cashflow analysis engine plus the LLM harness, so a user can onboard a family profile through natural-language conversation with the local Qwen4 model. The engine covers family members with lifecycle rules (retirement stops salary income, education expenses from age 3 to 18, all configurable), a unified base currency (platform default HKD, overridable per client, rates injected as a table), income and expenses attributed to members or categories (salary, non-salary income, food, transport, travel, education, tax, loans, regular investments, housing, insurance, one-off life events), monthly and annual schedules, cashflow projection with optional-event scenarios, asset and liability (loan amortization) projection, and assessment metrics. The harness provides an OpenAI-compatible provider adapter with injectable transport, a tool registry with call logging, a JSONL session store, an agent loop and a CLI. Onboarding tools let the LLM fill the profile precisely from conversation and ask for missing data instead of inventing numbers. All sprint acceptance is deterministic and offline; live-model behavior is verified afterwards as a manual owner gate.\nCurrent sprint only: assessment\nBinding requirements: savingsRate(projection) returns (totalIncome - totalExpense) / totalIncome over projection.periods, or null when total income is 0. categoryBreakdown(events) sums expense amounts by category; memberBreakdown(events) nets income minus expense per memberId with unassigned events under 'household'. upcomingOneoffs(events, {fromYear, fromMonth, horizonMonths}) returns one-off expense events inside [from, from + horizonMonths) sorted by date. scenarioComparison({events, from, to}) uses projectCashflow and returns {withOptional: {endingBalance}, withoutOptional: {endingBalance}, delta} where delta = withOptional - withoutOptional.",
+  "stories": [
+    {
+      "id": "assessment",
+      "criteria": [
+        "savingsRate(projection) returns (totalIncome - totalExpense) / totalIncome over projection.periods, or null when total income is 0.",
+        "categoryBreakdown(events) sums expense amounts by category; memberBreakdown(events) nets income minus expense per memberId with unassigned events under 'household'.",
+        "upcomingOneoffs(events, {fromYear, fromMonth, horizonMonths}) returns one-off expense events inside [from, from + horizonMonths) sorted by date.",
+        "scenarioComparison({events, from, to}) uses projectCashflow and returns {withOptional: {endingBalance}, withoutOptional: {endingBalance}, delta} where delta = withOptional - withoutOptional."
+      ],
+      "files": [
+        "src/assessment.mjs"
+      ],
+      "context": [
+        "src/assessment.test.mjs",
+        "src/projection.test.mjs"
+      ],
+      "depends": [],
+      "checks": [
+        [
+          "node",
+          "--check",
+          "src/assessment.mjs"
+        ],
+        [
+          "node",
+          "--test",
+          "src/assessment.test.mjs"
+        ]
+      ]
+    }
+  ]
+}

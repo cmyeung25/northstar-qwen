@@ -1,0 +1,46 @@
+{
+  "at": "2026-12-23T11:56:26.742Z",
+  "proof": [
+    {
+      "id": "onboardtools",
+      "criteria": [
+        "registerOnboardTools({registry, profile}) registers exactly these tools in this order with descriptions and parameter schemas: add_member (required name, birth_year), set_income (required member_id, amount), add_expense (required category, amount, mode), add_loan (required start, principal, annualRatePercent, years), add_asset (required name, value), set_base_currency (required code), get_profile, audit_profile.",
+        "add_member generates deterministic ids m1, m2, ...; handlers write through to the profile and return JSON-serializable results ({id, name}, {entry_id}, the audit object, or the profile object)."
+      ],
+      "phase": "done",
+      "stamp": "90489bb4c4f8e07863303bd6b0d2dc9d7c7770a9f37f331afa48976daadf5508",
+      "verified": true,
+      "review": "Criterion 1: src/onboardtools.mjs registers all 8 tools in the required order with correct required fields (add_member name/birth_year, set_income member_id/amount, add_expense category/amount/mode, add_loan start/principal/annualRatePercent/years, add_asset name/value, set_base_currency code); test 1 passes. Criterion 2: add_member yields m1/m2 (test 2); handlers write through to profile (tests 3–6 verify state); returns are JSON-serializable matching {id,name}, {entry_id}, audit, profile. Usage guide matches code and tests. No demonstrable failure."
+    }
+  ],
+  "results": [
+    {
+      "id": "onboardtools",
+      "checks": [
+        {
+          "argv": [
+            "node",
+            "--check",
+            "src/onboardtools.mjs"
+          ],
+          "exit": 0,
+          "signal": null,
+          "output": "",
+          "ok": true
+        },
+        {
+          "argv": [
+            "node",
+            "--test",
+            "src/onboardtools.test.mjs"
+          ],
+          "exit": 0,
+          "signal": null,
+          "output": "TAP version 13\n# Subtest: registers all eight tools in order with schemas\nok 1 - registers all eight tools in order with schemas\n  ---\n  duration_ms: 5.2193\n  type: 'test'\n  ...\n# Subtest: add_member generates deterministic ids and writes profile\nok 2 - add_member generates deterministic ids and writes profile\n  ---\n  duration_ms: 1.5912\n  type: 'test'\n  ...\n# Subtest: set_income defaults to base currency and rejects unknown member\nok 3 - set_income defaults to base currency and rejects unknown member\n  ---\n  duration_ms: 1.7867\n  type: 'test'\n  ...\n# Subtest: add_expense monthly, one_off and other-category audit flag\nok 4 - add_expense monthly, one_off and other-category audit flag\n  ---\n  duration_ms: 1.5692\n  type: 'test'\n  ...\n# Subtest: add_loan and add_asset\nok 5 - add_loan and add_asset\n  ---\n  duration_ms: 0.8844\n  type: 'test'\n  ...\n# Subtest: set_base_currency and get_profile\nok 6 - set_base_currency and get_profile\n  ---\n  duration_ms: 0.5154\n  type: 'test'\n  ...\n# Subtest: required arguments enforced\nok 7 - required arguments enforced\n  ---\n  duration_ms: 2.9256\n  type: 'test'\n  ...\n1..7\n# tests 7\n# suites 0\n# pass 7\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 335.5666\n",
+          "ok": true
+        }
+      ]
+    }
+  ],
+  "ok": true
+}

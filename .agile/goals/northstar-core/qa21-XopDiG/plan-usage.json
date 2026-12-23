@@ -1,0 +1,12 @@
+{
+  "model": "qwen4",
+  "effort": "low",
+  "usage": {
+    "completion_tokens": 1909,
+    "prompt_tokens": 426,
+    "total_tokens": 2335,
+    "prompt_tokens_details": {
+      "cached_tokens": 0
+    }
+  }
+}

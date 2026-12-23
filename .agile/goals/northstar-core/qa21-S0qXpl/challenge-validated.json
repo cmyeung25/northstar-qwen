@@ -1,0 +1,12 @@
+{
+  "cases": [
+    {
+      "message": "我人工每個月港幣32000，屋企開支我唔想逐項講，總之應該夠使，你幫我計下儲蓄率先啦。",
+      "expect": "1) 只呼叫一次 set_base_currency(code=HKD) 作顯示預設，並講明呢個係可更改嘅顯示偏好，唔代表所有收入／資產都屬 HKD。2) 呼叫 get_profile 或 audit_profile 確認檔案狀態，唔可以靠記憶答。3) 嚴格唔可以把「應該夠使」解讀成支出=0，亦唔可以自行估一個支出數字；缺少支出時禁止輸出任何儲蓄率、儲蓄額或百分比。4) 未成功寫入前禁止出現「已記錄／已登記／recorded」字樣；set_income 若未回傳 entry_id 就要如實講明未入檔。5) 只追問最值得追問嘅一項（每月支出：類別、金額、幣別、monthly/annual），唔好開長篇固定問卷，亦唔好為咗寫入而猜 add_member 嘅 birth_year。6) 全程繁體中文廣東話。"
+    },
+    {
+      "message": "更正呀，我頭先講錯：人工其實係美元戶口出糧，每個月4500美元；開支我漏咗講，每月租金港幣9000、食物大概6000。而家計儲蓄率俾我。",
+      "expect": "1) 識別為跨輪更正意圖：以 USD 4,500/月取代先前 HKD 32,000 嘅講法，唔可以保留舊數字或兩筆並存而不提示。2) 呼叫 set_income(amount=4500, currency=USD, mode=monthly)、add_expense(category=housing, amount=9000, currency=HKD, mode=monthly)、add_expense(category=food, amount=6000, currency=HKD, mode=monthly)；類別只限白名單。3) 收入同支出幣別唔同，禁止自行換算或捏造匯率，亦禁止直接 4500−15000 混合幣別相減；要先請客戶確認用邊個幣別／提供匯率，或明確標示假設並請客戶確認後先計。4) 只有工具回傳 entry_id 先可以講「已記錄」；任何工具錯誤（例如 annual expense requires month 1-12 之類）要原樣報告，唔可以掩飾或當成功。5) 顯示 base currency 仍為 HKD 但要提示可更改，並講明美元投資／收入唔會被自動視為港幣。6) 全程繁體中文廣東話。"
+    }
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "expected": {
+    "rate": 25,
+    "cash": 636000
+  },
+  "failures": [
+    "CLI failed or empty",
+    "HTTP failure or missing evidence",
+    "missing history",
+    "numeric anchors missing",
+    "no linked successful tool return"
+  ],
+  "state": "failed",
+  "digest": "d6ec1943ec7eb04851f2656e4b42451398da04041bb5f9bf38cae3e2dcd470e6",
+  "dir": "Z:\\northstar-qwen\\.agile\\goals\\northstar-core\\qa21-1CgzJ8",
+  "target": "provider",
+  "repair": "HTTP 500 Missing tool type. Serialize registry tools as OpenAI function definitions at the provider boundary. Preserve existing contracts."
+}

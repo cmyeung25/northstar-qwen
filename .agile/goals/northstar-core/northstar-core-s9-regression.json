@@ -1,0 +1,47 @@
+{
+  "at": "2026-12-23T11:56:22.992Z",
+  "proof": [
+    {
+      "id": "projection",
+      "criteria": [
+        "projectCashflow({events, from, to, initialBalance=0, includeOptional=true}) returns periods [{year, month, income, expense, net, balance}] with balance carried across months, annual [{year, income, expense, net, endingBalance}] and negativePeriods [{year, month, balance}].",
+        "includeOptional=false excludes events with optional:true. No rounding inside the engine.",
+        "Invalid range throws."
+      ],
+      "phase": "done",
+      "stamp": "422cea097bcf09259b12b52d005643e2e209796083244e4dcd89a840feed239e",
+      "verified": true,
+      "review": "All three acceptance criteria verified against src/projection.mjs and src/projection.test.mjs (6/6 pass, exit 0). Hand-derived: Jan net 47600/balance 48600, Feb 27600/76200, Mar -5000/71200 match test 1; includeOptional:false gives Feb expense 22400/balance 95200 (test 2); annual endingBalance 42600 (test 3); negativePeriods -3000 twice (test 4); invalid range throws (test 6). No rounding in source. Usage guide values recomputed and correct. Month-12 index derivation checked. No failures found."
+    }
+  ],
+  "results": [
+    {
+      "id": "projection",
+      "checks": [
+        {
+          "argv": [
+            "node",
+            "--check",
+            "src/projection.mjs"
+          ],
+          "exit": 0,
+          "signal": null,
+          "output": "",
+          "ok": true
+        },
+        {
+          "argv": [
+            "node",
+            "--test",
+            "src/projection.test.mjs"
+          ],
+          "exit": 0,
+          "signal": null,
+          "output": "TAP version 13\n# Subtest: monthly periods with income, expense, net and running balance\nok 1 - monthly periods with income, expense, net and running balance\n  ---\n  duration_ms: 6.1267\n  type: 'test'\n  ...\n# Subtest: includeOptional false excludes optional events\nok 2 - includeOptional false excludes optional events\n  ---\n  duration_ms: 0.617\n  type: 'test'\n  ...\n# Subtest: annual aggregation\nok 3 - annual aggregation\n  ---\n  duration_ms: 1.0127\n  type: 'test'\n  ...\n# Subtest: negativePeriods detected\nok 4 - negativePeriods detected\n  ---\n  duration_ms: 0.5444\n  type: 'test'\n  ...\n# Subtest: empty events give zero periods at initial balance\nok 5 - empty events give zero periods at initial balance\n  ---\n  duration_ms: 1.1923\n  type: 'test'\n  ...\n# Subtest: invalid range throws\nok 6 - invalid range throws\n  ---\n  duration_ms: 1.0294\n  type: 'test'\n  ...\n1..6\n# tests 6\n# suites 0\n# pass 6\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 388.6392\n",
+          "ok": true
+        }
+      ]
+    }
+  ],
+  "ok": true
+}

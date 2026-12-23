@@ -1,0 +1,18 @@
+{
+  "expected": {
+    "rate": 25,
+    "cash": 636000
+  },
+  "failures": [
+    "numeric anchors missing"
+  ],
+  "state": "failed",
+  "failedStages": [
+    "baseline",
+    "deep"
+  ],
+  "digest": "b5c2a78ba76de959a5ec7010f4f58da2176c70f18da4d425900d8b2771718deb",
+  "dir": "Z:\\northstar-qwen\\.agile\\goals\\northstar-core\\qa21-S0qXpl",
+  "target": "platform",
+  "repair": "在 platform.mjs 的 SYSTEM_PROMPT 增設規則並配合 onboardtools.mjs 新增無狀態 calculate 工具：所有金額、比率、年終結餘等數值必須由 calculate 回傳值引用，禁止模型自行心算；同時為行4加入斷言 636000 的可重播合成驗收案例。"
+}

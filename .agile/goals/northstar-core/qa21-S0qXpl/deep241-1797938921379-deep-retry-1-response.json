@@ -1,0 +1,15 @@
+{
+  "stage": "deep-retry-1",
+  "effort": "high",
+  "limit": 12288,
+  "finish": "length",
+  "usage": {
+    "completion_tokens": 12288,
+    "prompt_tokens": 28264,
+    "total_tokens": 40552,
+    "prompt_tokens_details": {
+      "cached_tokens": 27730
+    }
+  },
+  "content": ""
+}

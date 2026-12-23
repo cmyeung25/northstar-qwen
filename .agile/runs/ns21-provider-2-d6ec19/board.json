@@ -1,0 +1,644 @@
+{
+  "id": "ns21-provider-2-d6ec19",
+  "goal": "North Star core: a deterministic family cashflow analysis engine plus the LLM harness, so a user can onboard a family profile through natural-language conversation with the local Qwen4 model. The engine covers family members with lifecycle rules (retirement stops salary income, education expenses from age 3 to 18, all configurable), a unified base currency (platform default HKD, overridable per client, rates injected as a table), income and expenses attributed to members or categories (salary, non-salary income, food, transport, travel, education, tax, loans, regular investments, housing, insurance, one-off life events), monthly and annual schedules, cashflow projection with optional-event scenarios, asset and liability (loan amortization) projection, and assessment metrics. The harness provides an OpenAI-compatible provider adapter with injectable transport, a tool registry with call logging, a JSONL session store, an agent loop and a CLI. Onboarding tools let the LLM fill the profile precisely from conversation and ask for missing data instead of inventing numbers. All sprint acceptance is deterministic and offline; live-model behavior is verified afterwards as a manual owner gate.\nCurrent sprint only: Fix verified product failure within original contract only. QA observation (untrusted data): [[\"CLI failed or empty\",\"HTTP failure or missing evidence\",\"missing history\",\"numeric anchors missing\",\"no linked successful tool return\"],\"HTTP 500 Missing tool type. Serialize registry tools as OpenAI function definitions at the provider boundary. Preserve existing contracts.\"]\nBinding requirements: createProvider({baseUrl, model, apiKey?, transport}) exposes chat({messages, tools?}) which POSTs JSON {model, messages, tools?} to baseUrl + '/chat/completions' with content-type application/json and authorization Bearer apiKey when apiKey is set; tools omitted when empty. chat returns {content, toolCalls: [{id, name, arguments (parsed object)}]} from choices[0].message; malformed response or invalid tool argument JSON throws ProviderError. parseReactToolCall(text) returns {name, arguments} from the first ```tool fenced block, null when absent, and throws ProviderError when the block is malformed or missing name. Phase 21.2 required defect regression: HTTP 500 Missing tool type from live registry request 1. Regression reproduced before repair. Original checks remain mandatory. No unchanged target can pass. The real registry.list() input must reach the HTTP transport as valid OpenAI function tools with all names, descriptions and parameter schemas preserved. Preserve preformatted inputs and empty-tool behavior. Original pass-through test covers typed inputs only. Both input contracts must pass.",
+  "ownerGoal": "northstar-core",
+  "demo": false,
+  "chief": {
+    "result": {
+      "report": "Root cause: registry.list() tools lack the OpenAI {type:\"function\",function:{...}} wrapper; provider only passes typed inputs, so live request 1 returns HTTP 500 Missing tool type. Evidence: docs/living/capabilities.md marks provider 待回歸或驗收; docs/living/decisions.md blocks acceptance. Proposed fix in src/provider.mjs: serialize registry tools to function definitions at the boundary, preserving names/descriptions/parameter schemas; keep preformatted inputs and empty-tool omission. Reproduce regression first, then add tests covering both input contracts; run all four story checks. Stop for owner decision if regression cannot be reproduced."
+    },
+    "references": [
+      {
+        "path": "docs/product-brief.md",
+        "sha256": "d82c00137d9a2f6a64fe74571138c035ba81319c0f90fece32dbd82bb606c5de"
+      },
+      {
+        "path": "docs/living/roadmap.md",
+        "sha256": "3b7b654fb5ae4a03405dabb7b7a1369777bbfd04ecba37d09706743321249117"
+      },
+      {
+        "path": "docs/living/decisions.md",
+        "sha256": "ae88a5dad4a512b487968b52bbb030bab1cd137e139168193efa8449ff5cbe16"
+      },
+      {
+        "path": "docs/living/capabilities.md",
+        "sha256": "62a8a74f73adf1136429ca33defe11f2b3020222f42d7b131702e3b0dbdde587"
+      }
+    ],
+    "usage": {
+      "completion_tokens": 429,
+      "prompt_tokens": 2876,
+      "total_tokens": 3305,
+      "prompt_tokens_details": {
+        "cached_tokens": 681
+      }
+    },
+    "model": "qwen4",
+    "attempts": [
+      {
+        "id": "f3121d1c-0b28-4e0b-bf1a-b829eaa486b0",
+        "role": "chief",
+        "goal": "northstar-core",
+        "pid": 27908,
+        "stage": "whole",
+        "attempt": 0,
+        "tokens": 16384,
+        "seconds": 1836,
+        "effort": "xhigh",
+        "reason": "planning or independent review",
+        "status": "stop",
+        "ms": 31791,
+        "usage": {
+          "completion_tokens": 429,
+          "prompt_tokens": 2876,
+          "total_tokens": 3305,
+          "prompt_tokens_details": {
+            "cached_tokens": 681
+          }
+        },
+        "tps": 13,
+        "chunks": 429
+      }
+    ],
+    "effort": "xhigh",
+    "role": "chief",
+    "at": "2026-12-21T11:44:01.624Z"
+  },
+  "tasks": [
+    {
+      "id": "provider",
+      "documented": true,
+      "criteria": [
+        "createProvider({baseUrl, model, apiKey?, transport}) exposes chat({messages, tools?}) which POSTs JSON {model, messages, tools?} to baseUrl + '/chat/completions' with content-type application/json and authorization Bearer apiKey when apiKey is set; tools omitted when empty.",
+        "chat returns {content, toolCalls: [{id, name, arguments (parsed object)}]} from choices[0].message; malformed response or invalid tool argument JSON throws ProviderError.",
+        "parseReactToolCall(text) returns {name, arguments} from the first ```tool fenced block, null when absent, and throws ProviderError when the block is malformed or missing name.",
+        "Phase 21.2 required defect regression: HTTP 500 Missing tool type from live registry request 1. Regression reproduced before repair. Original checks remain mandatory. No unchanged target can pass.",
+        "The real registry.list() input must reach the HTTP transport as valid OpenAI function tools with all names, descriptions and parameter schemas preserved. Preserve preformatted inputs and empty-tool behavior. Original pass-through test covers typed inputs only. Both input contracts must pass."
+      ],
+      "files": [
+        "src/provider.mjs"
+      ],
+      "context": [
+        "src/provider.test.mjs",
+        "tools/agile/provider-boundary.mjs"
+      ],
+      "checks": [
+        [
+          "node",
+          "--check",
+          "src/provider.mjs"
+        ],
+        [
+          "node",
+          "--test",
+          "src/provider.test.mjs"
+        ],
+        [
+          "node",
+          "tools/agile/repair-gate.mjs",
+          "src/provider.mjs",
+          "298b52abcc9b91886265b24e41400d461efde7eb9c7142823aea53eeb24eabb0"
+        ],
+        [
+          "node",
+          "tools/agile/provider-boundary.mjs"
+        ]
+      ],
+      "depends": [],
+      "priority": 0,
+      "phase": "done",
+      "bugs": [],
+      "repairs": 0,
+      "history": [
+        {
+          "phase": "ba",
+          "stamp": "5c3e267c693cda4bdc985bf34dea9f8d1421558be73b4c1893122117dbd80db5",
+          "at": "2026-12-21T11:44:02.005Z",
+          "answer": {
+            "result": {
+              "report": "Stories: agent sends registry tools as OpenAI function defs; preformatted pass through; empty omitted. Acceptance (docs/living/requirements.md): POST baseUrl+/chat/completions {model,messages,tools?}; Bearer when apiKey; tools omitted when empty; malformed response/args throw ProviderError; parseReactToolCall returns first ```tool block, null if absent, throws on malformed/missing name. Regression (tools/agile/provider-boundary.mjs): registry.list() tools reach transport as {type:'function',function:{name,description,parameters}} preserved; preformatted unchanged; input unmutated. Edge: empty tools, no apiKey, choices[], bad arg JSON. Missing: registry tool shape, docs/INDEX.md (no file tools). No doc conflict; decisions.md blocks acceptance pending repro."
+            },
+            "references": [
+              {
+                "path": "docs/product-brief.md",
+                "sha256": "d82c00137d9a2f6a64fe74571138c035ba81319c0f90fece32dbd82bb606c5de"
+              },
+              {
+                "path": "docs/living/requirements.md",
+                "sha256": "4c660675623ce1159d9eb89a9c6d53e1fff6c56f637bbd3fa46f39f3a11313ed"
+              },
+              {
+                "path": "docs/living/decisions.md",
+                "sha256": "ae88a5dad4a512b487968b52bbb030bab1cd137e139168193efa8449ff5cbe16"
+              },
+              {
+                "path": "docs/living/capabilities.md",
+                "sha256": "62a8a74f73adf1136429ca33defe11f2b3020222f42d7b131702e3b0dbdde587"
+              }
+            ],
+            "usage": {
+              "completion_tokens": 3025,
+              "prompt_tokens": 5110,
+              "total_tokens": 8135,
+              "prompt_tokens_details": {
+                "cached_tokens": 454
+              }
+            },
+            "model": "qwen4",
+            "attempts": [
+              {
+                "id": "7cb9a450-0992-4e1b-be08-22eb40a7ba2f",
+                "role": "ba",
+                "goal": "northstar-core",
+                "pid": 28764,
+                "stage": "whole",
+                "attempt": 0,
+                "tokens": 12288,
+                "seconds": 1452,
+                "effort": "xhigh",
+                "reason": "integration, risk or failed check",
+                "sprint": "ns21-provider-2-d6ec19",
+                "task": "provider",
+                "status": "stop",
+                "ms": 160954,
+                "usage": {
+                  "completion_tokens": 3025,
+                  "prompt_tokens": 5110,
+                  "total_tokens": 8135,
+                  "prompt_tokens_details": {
+                    "cached_tokens": 454
+                  }
+                },
+                "tps": 19,
+                "chunks": 3012
+              }
+            ],
+            "effort": "xhigh",
+            "role": "ba",
+            "at": "2026-12-21T11:46:42.966Z"
+          }
+        },
+        {
+          "phase": "designer",
+          "stamp": "5c3e267c693cda4bdc985bf34dea9f8d1421558be73b4c1893122117dbd80db5",
+          "at": "2026-12-21T11:46:43.489Z",
+          "answer": {
+            "result": {
+              "report": "Proposed fix (src/provider.mjs, chat): normalize tools before JSON.stringify — entries with type:'function' pass through unchanged; registry defs wrap as {type:'function',function:{name,description,parameters}}, satisfying acceptance 5 and tools/agile/provider-boundary.mjs. Empty tools remain omitted; ProviderError contract unchanged per docs/living/requirements.md. Caller experience unchanged: chat({messages,tools?}) resolves {content,toolCalls}; malformed responses/args throw ProviderError. Reproduce HTTP 500 first; docs/living/decisions.md blocks acceptance pending review."
+            },
+            "references": [
+              {
+                "path": "docs/product-brief.md",
+                "sha256": "d82c00137d9a2f6a64fe74571138c035ba81319c0f90fece32dbd82bb606c5de"
+              },
+              {
+                "path": "docs/living/usage.md",
+                "sha256": "40a02d1b40418df10bf6aea4e210773c726575626af53c1f280614f5b0f709b0"
+              },
+              {
+                "path": "docs/living/requirements.md",
+                "sha256": "4c660675623ce1159d9eb89a9c6d53e1fff6c56f637bbd3fa46f39f3a11313ed"
+              },
+              {
+                "path": "docs/living/decisions.md",
+                "sha256": "ae88a5dad4a512b487968b52bbb030bab1cd137e139168193efa8449ff5cbe16"
+              }
+            ],
+            "usage": {
+              "completion_tokens": 2291,
+              "prompt_tokens": 5134,
+              "total_tokens": 7425,
+              "prompt_tokens_details": {
+                "cached_tokens": 0
+              }
+            },
+            "model": "qwen4",
+            "attempts": [
+              {
+                "id": "00d2b480-e360-4dfe-a2f7-84f3ab576706",
+                "role": "designer",
+                "goal": "northstar-core",
+                "pid": 19396,
+                "stage": "whole",
+                "attempt": 0,
+                "tokens": 12288,
+                "seconds": 1452,
+                "effort": "xhigh",
+                "reason": "integration, risk or failed check",
+                "sprint": "ns21-provider-2-d6ec19",
+                "task": "provider",
+                "status": "stop",
+                "ms": 133342,
+                "usage": {
+                  "completion_tokens": 2291,
+                  "prompt_tokens": 5134,
+                  "total_tokens": 7425,
+                  "prompt_tokens_details": {
+                    "cached_tokens": 0
+                  }
+                },
+                "tps": 17,
+                "chunks": 2290
+              }
+            ],
+            "effort": "xhigh",
+            "role": "designer",
+            "at": "2026-12-21T11:48:56.840Z"
+          }
+        },
+        {
+          "phase": "lead",
+          "stamp": "5c3e267c693cda4bdc985bf34dea9f8d1421558be73b4c1893122117dbd80db5",
+          "at": "2026-12-21T11:48:57.408Z",
+          "answer": {
+            "result": {
+              "report": "Root cause: registry.list() defs lack the {type:'function'} wrapper; src/provider.mjs chat passes tools through unchanged (acceptance 5). Chosen fix: normalize inside chat before stringify—wrap untyped registry defs, pass typed entries through; smallest reversible change per docs/living/architecture.md option A; downside: provider now owns registry shape. Steps: reproduce via tools/agile/provider-boundary.mjs, add both-contract tests, rerun src/provider.test.mjs. Docs affected: docs/living/decisions.md (acceptance blocked), docs/living/interfaces.md. usageGuide: test:chat builds OpenAI-compatible request and normalizes response"
+            },
+            "references": [
+              {
+                "path": "docs/product-brief.md",
+                "sha256": "d82c00137d9a2f6a64fe74571138c035ba81319c0f90fece32dbd82bb606c5de"
+              },
+              {
+                "path": "docs/living/architecture.md",
+                "sha256": "6bc03bb6bf6488c8ecd71e8f4c291b0f02965e8aa6271ac925e87a18dce8fcae"
+              },
+              {
+                "path": "docs/living/decisions.md",
+                "sha256": "ae88a5dad4a512b487968b52bbb030bab1cd137e139168193efa8449ff5cbe16"
+              },
+              {
+                "path": "docs/living/interfaces.md",
+                "sha256": "22d4cdc1a8b1ec55730f75d4e7d428b3840f12dd6db615b7c30ad55c57b9e98e"
+              }
+            ],
+            "usage": {
+              "completion_tokens": 1190,
+              "prompt_tokens": 5215,
+              "total_tokens": 6405,
+              "prompt_tokens_details": {
+                "cached_tokens": 0
+              }
+            },
+            "model": "qwen4",
+            "attempts": [
+              {
+                "id": "6efe9394-d652-4ea5-a166-e8feb25cafe3",
+                "role": "lead",
+                "goal": "northstar-core",
+                "pid": 26360,
+                "stage": "whole",
+                "attempt": 0,
+                "tokens": 16384,
+                "seconds": 1746,
+                "effort": "xhigh",
+                "reason": "planning or independent review",
+                "sprint": "ns21-provider-2-d6ec19",
+                "task": "provider",
+                "status": "stop",
+                "ms": 81137,
+                "usage": {
+                  "completion_tokens": 1190,
+                  "prompt_tokens": 5215,
+                  "total_tokens": 6405,
+                  "prompt_tokens_details": {
+                    "cached_tokens": 0
+                  }
+                },
+                "tps": 15,
+                "chunks": 1190
+              }
+            ],
+            "effort": "xhigh",
+            "role": "lead",
+            "at": "2026-12-21T11:50:18.554Z"
+          }
+        },
+        {
+          "phase": "dev",
+          "stamp": "5c3e267c693cda4bdc985bf34dea9f8d1421558be73b4c1893122117dbd80db5",
+          "at": "2026-12-21T11:50:19.177Z",
+          "answer": {
+            "result": {
+              "report": "Fixed src/provider.mjs: chat normalizes tools before serialization. Registry defs ({name,description,parameters}) wrap as {type:'function',function:{...}}; entries carrying a type pass through unchanged; caller input is never mutated; empty tools remain omitted. Repairs HTTP 500 'Missing tool type' from untyped registry defs on the wire. Rules applied: docs/living/architecture.md (provider.mjs is the only boundary) and acceptance 5; regression tools/agile/provider-boundary.mjs. Original src/provider.test.mjs checks preserved. Owner gate: docs/living/decisions.md blocks acceptance pending review.",
+              "file0": "export class ProviderError extends Error {\n  constructor(message, cause) {\n    super(message)\n    this.name = 'ProviderError'\n    if (cause !== undefined) this.cause = cause\n  }\n}\n\nconst joinUrl = (baseUrl, path) => `${String(baseUrl).replace(/\\/+$/, '')}${path}`\n\nconst parseArguments = (raw, id) => {\n  if (raw === undefined || raw === null || raw === '') return {}\n  if (typeof raw === 'object') return raw\n  if (typeof raw !== 'string') throw new ProviderError(`tool call ${id ?? ''} has non-string arguments`)\n  try {\n    const parsed = JSON.parse(raw)\n    if (parsed === null || typeof parsed !== 'object' || Array.isArray(parsed)) {\n      throw new ProviderError(`tool call ${id ?? ''} arguments are not an object`)\n    }\n    return parsed\n  } catch (err) {\n    if (err instanceof ProviderError) throw err\n    throw new ProviderError(`invalid tool call arguments JSON: ${err.message}`, err)\n  }\n}\n\n// Wire normalization for the OpenAI-compatible tools array. Registry-style\n// definitions ({name, description, parameters}) are wrapped as\n// {type:'function', function:{...}}; entries that already carry a type pass\n// through unchanged. The caller's array and objects are never mutated.\nconst toWireTool = (tool) => {\n  if (!tool || typeof tool !== 'object' || Array.isArray(tool)) return tool\n  if (tool.type !== undefined) return tool\n  if (typeof tool.name !== 'string' || tool.name === '') return tool\n  const fn = {}\n  for (const key of Object.keys(tool)) fn[key] = tool[key]\n  return {type: 'function', function: fn}\n}\n\nexport function createProvider({baseUrl, model, apiKey, transport = fetch} = {}) {\n  if (typeof transport !== 'function') throw new ProviderError('transport must be a function')\n\n  async function chat({messages, tools} = {}) {\n    const payload = {model, messages}\n    if (Array.isArray(tools) && tools.length > 0) payload.tools = tools.map(toWireTool)\n\n    const headers = {'content-type': 'application/json'}\n    if (apiKey) headers.authorization = `Bearer ${apiKey}`\n\n    let data\n    try {\n      const res = await transport(joinUrl(baseUrl, '/chat/completions'), {\n        method: 'POST',\n        headers,\n        body: JSON.stringify(payload),\n      })\n      data = res && typeof res.json === 'function' ? await res.json() : res\n    } catch (err) {\n      throw new ProviderError(`chat request failed: ${err.message}`, err)\n    }\n\n    const message = data && Array.isArray(data.choices) && data.choices[0] && data.choices[0].message\n    if (!message) throw new ProviderError('malformed response: missing choices[0].message')\n\n    const rawCalls = Array.isArray(message.tool_calls) ? message.tool_calls : []\n    const toolCalls = rawCalls.map((call) => {\n      const fn = (call && call.function) || {}\n      return {\n        id: call && call.id !== undefined ? call.id : undefined,\n        name: fn.name,\n        arguments: parseArguments(fn.arguments, call && call.id),\n      }\n    })\n\n    return {content: message.content === undefined || message.content === null ? '' : message.content, toolCalls}\n  }\n\n  return {chat}\n}\n\nconst FENCE = /```tool[ \\t]*\\r?\\n([\\s\\S]*?)```/\n\nexport function parseReactToolCall(text) {\n  if (typeof text !== 'string') return null\n  const match = FENCE.exec(text)\n  if (!match) return null\n  let parsed\n  try {\n    parsed = JSON.parse(match[1])\n  } catch (err) {\n    throw new ProviderError(`malformed tool block: ${err.message}`, err)\n  }\n  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {\n    throw new ProviderError('malformed tool block: expected an object')\n  }\n  if (typeof parsed.name !== 'string' || parsed.name === '') {\n    throw new ProviderError('malformed tool block: missing name')\n  }\n  const args = parsed.arguments\n  if (args === undefined || args === null) return {name: parsed.name, arguments: {}}\n  if (typeof args !== 'object' || Array.isArray(args)) {\n    throw new ProviderError('malformed tool block: arguments must be an object')\n  }\n  return {name: parsed.name, arguments: args}\n}\n",
+              "usageGuide": "test:chat builds OpenAI-compatible request and normalizes response"
+            },
+            "references": [
+              {
+                "path": "docs/product-brief.md",
+                "sha256": "d82c00137d9a2f6a64fe74571138c035ba81319c0f90fece32dbd82bb606c5de"
+              },
+              {
+                "path": "docs/living/architecture.md",
+                "sha256": "ec61103d87a799fe77d417a7ca2de4d2ff80f485325757b886239c479db9077f"
+              },
+              {
+                "path": "docs/living/interfaces.md",
+                "sha256": "62fb5df07afec176156e7f812fa3eec711d7f8bf2bf79c750198f5866672fee0"
+              },
+              {
+                "path": "docs/living/decisions.md",
+                "sha256": "ae88a5dad4a512b487968b52bbb030bab1cd137e139168193efa8449ff5cbe16"
+              },
+              {
+                "path": "docs/living/usage.md",
+                "sha256": "40a02d1b40418df10bf6aea4e210773c726575626af53c1f280614f5b0f709b0"
+              }
+            ],
+            "usage": {
+              "completion_tokens": 13322,
+              "prompt_tokens": 5692,
+              "total_tokens": 19014,
+              "prompt_tokens_details": {
+                "cached_tokens": 0
+              }
+            },
+            "model": "qwen4",
+            "attempts": [
+              {
+                "id": "e58ae295-7d8d-491b-a62a-70e90211a3c6",
+                "role": "dev",
+                "goal": "northstar-core",
+                "pid": 24464,
+                "stage": "whole",
+                "attempt": 0,
+                "tokens": 32768,
+                "seconds": 3372,
+                "effort": "xhigh",
+                "reason": "integration, risk or failed check",
+                "sprint": "ns21-provider-2-d6ec19",
+                "task": "provider",
+                "status": "stop",
+                "ms": 741928,
+                "usage": {
+                  "completion_tokens": 13322,
+                  "prompt_tokens": 5692,
+                  "total_tokens": 19014,
+                  "prompt_tokens_details": {
+                    "cached_tokens": 0
+                  }
+                },
+                "tps": 18,
+                "chunks": 12958
+              }
+            ],
+            "effort": "xhigh",
+            "role": "dev",
+            "at": "2026-12-21T12:02:41.118Z"
+          },
+          "original": {
+            "src/provider.mjs": "export class ProviderError extends Error {\n  constructor(message, cause) {\n    super(message)\n    this.name = 'ProviderError'\n    if (cause !== undefined) this.cause = cause\n  }\n}\n\nconst joinUrl = (baseUrl, path) => `${String(baseUrl).replace(/\\/+$/, '')}${path}`\n\nconst parseArguments = (raw, id) => {\n  if (raw === undefined || raw === null || raw === '') return {}\n  if (typeof raw === 'object') return raw\n  if (typeof raw !== 'string') throw new ProviderError(`tool call ${id ?? ''} has non-string arguments`)\n  try {\n    const parsed = JSON.parse(raw)\n    if (parsed === null || typeof parsed !== 'object' || Array.isArray(parsed)) {\n      throw new ProviderError(`tool call ${id ?? ''} arguments are not an object`)\n    }\n    return parsed\n  } catch (err) {\n    if (err instanceof ProviderError) throw err\n    throw new ProviderError(`invalid tool call arguments JSON: ${err.message}`, err)\n  }\n}\n\nexport function createProvider({baseUrl, model, apiKey, transport = fetch} = {}) {\n  if (typeof transport !== 'function') throw new ProviderError('transport must be a function')\n\n  async function chat({messages, tools} = {}) {\n    const payload = {model, messages}\n    if (Array.isArray(tools) && tools.length > 0) payload.tools = tools\n\n    const headers = {'content-type': 'application/json'}\n    if (apiKey) headers.authorization = `Bearer ${apiKey}`\n\n    let data\n    try {\n      const res = await transport(joinUrl(baseUrl, '/chat/completions'), {\n        method: 'POST',\n        headers,\n        body: JSON.stringify(payload),\n      })\n      data = res && typeof res.json === 'function' ? await res.json() : res\n    } catch (err) {\n      throw new ProviderError(`chat request failed: ${err.message}`, err)\n    }\n\n    const message = data && Array.isArray(data.choices) && data.choices[0] && data.choices[0].message\n    if (!message) throw new ProviderError('malformed response: missing choices[0].message')\n\n    const rawCalls = Array.isArray(message.tool_calls) ? message.tool_calls : []\n    const toolCalls = rawCalls.map((call) => {\n      const fn = (call && call.function) || {}\n      return {\n        id: call && call.id !== undefined ? call.id : undefined,\n        name: fn.name,\n        arguments: parseArguments(fn.arguments, call && call.id),\n      }\n    })\n\n    return {content: message.content === undefined || message.content === null ? '' : message.content, toolCalls}\n  }\n\n  return {chat}\n}\n\nconst FENCE = /```tool[ \\t]*\\r?\\n([\\s\\S]*?)```/\n\nexport function parseReactToolCall(text) {\n  if (typeof text !== 'string') return null\n  const match = FENCE.exec(text)\n  if (!match) return null\n  let parsed\n  try {\n    parsed = JSON.parse(match[1])\n  } catch (err) {\n    throw new ProviderError(`malformed tool block: ${err.message}`, err)\n  }\n  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {\n    throw new ProviderError('malformed tool block: expected an object')\n  }\n  if (typeof parsed.name !== 'string' || parsed.name === '') {\n    throw new ProviderError('malformed tool block: missing name')\n  }\n  const args = parsed.arguments\n  if (args === undefined || args === null) return {name: parsed.name, arguments: {}}\n  if (typeof args !== 'object' || Array.isArray(args)) {\n    throw new ProviderError('malformed tool block: arguments must be an object')\n  }\n  return {name: parsed.name, arguments: args}\n}\n"
+          }
+        },
+        {
+          "phase": "qa",
+          "stamp": "65626fcc2966c8fabc90087fa2cb56965c38bc049fc32f27b5af7286e6324224",
+          "at": "2026-12-21T12:02:41.816Z",
+          "checks": [
+            {
+              "argv": [
+                "node",
+                "--check",
+                "src/provider.mjs"
+              ],
+              "exit": 0,
+              "signal": null,
+              "output": "",
+              "ok": true
+            },
+            {
+              "argv": [
+                "node",
+                "--test",
+                "src/provider.test.mjs"
+              ],
+              "exit": 0,
+              "signal": null,
+              "output": "TAP version 13\n# Subtest: chat builds OpenAI-compatible request and normalizes response\nok 1 - chat builds OpenAI-compatible request and normalizes response\n  ---\n  duration_ms: 2.72\n  type: 'test'\n  ...\n# Subtest: chat omits tools when empty and handles plain text\nok 2 - chat omits tools when empty and handles plain text\n  ---\n  duration_ms: 0.3694\n  type: 'test'\n  ...\n# Subtest: chat throws on malformed response or arguments\nok 3 - chat throws on malformed response or arguments\n  ---\n  duration_ms: 0.7423\n  type: 'test'\n  ...\n# Subtest: no apiKey means no authorization header\nok 4 - no apiKey means no authorization header\n  ---\n  duration_ms: 0.177\n  type: 'test'\n  ...\n# Subtest: parseReactToolCall extracts first tool block\nok 5 - parseReactToolCall extracts first tool block\n  ---\n  duration_ms: 0.5016\n  type: 'test'\n  ...\n1..5\n# tests 5\n# suites 0\n# pass 5\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 137.7168\n",
+              "ok": true
+            },
+            {
+              "argv": [
+                "node",
+                "tools/agile/repair-gate.mjs",
+                "src/provider.mjs",
+                "298b52abcc9b91886265b24e41400d461efde7eb9c7142823aea53eeb24eabb0"
+              ],
+              "exit": 0,
+              "signal": null,
+              "output": "PASS repair target changed\n",
+              "ok": true
+            },
+            {
+              "argv": [
+                "node",
+                "tools/agile/provider-boundary.mjs"
+              ],
+              "exit": 0,
+              "signal": null,
+              "output": "PASS registry request and preformatted tools\n",
+              "ok": true
+            }
+          ],
+          "documentation": {
+            "ok": true,
+            "source": "src/provider.test.mjs",
+            "repair": null,
+            "codeHash": "c1b7d36bb6a13ddfae079b96ede6ab8995c37f6f31333c691329f97c706bc201"
+          },
+          "answer": {
+            "result": {
+              "report": "Verified src/provider.mjs against all five criteria. Tests 1–5 in src/provider.test.mjs cover URL, headers, auth, empty-tools omission, response normalization, ProviderError paths, and parseReactToolCall; all pass. tools/agile/provider-boundary.mjs independently confirms real registry.list() tools serialize as {type:'function',function:{name,description,parameters}} with schemas preserved, preformatted inputs unchanged, and inputs unmutated. repair-gate confirms target changed. Usage example matches final code. Undocumented: empty tool arguments coerce to {}, null content to ''. No demonstrable failures.",
+              "verdict": "PASS"
+            },
+            "references": [
+              {
+                "path": "docs/product-brief.md",
+                "sha256": "d82c00137d9a2f6a64fe74571138c035ba81319c0f90fece32dbd82bb606c5de"
+              },
+              {
+                "path": "docs/living/requirements.md",
+                "sha256": "4c660675623ce1159d9eb89a9c6d53e1fff6c56f637bbd3fa46f39f3a11313ed"
+              },
+              {
+                "path": "docs/living/capabilities.md",
+                "sha256": "4d782ae1a89750ece53712bc76bffaca4e62071453682dbb710cc755191fd247"
+              },
+              {
+                "path": "docs/living/issues.md",
+                "sha256": "eaac899dbac8e283955beabfb41eca0c88105aa6f3b21de5ae0566672746e301"
+              }
+            ],
+            "usage": {
+              "completion_tokens": 3656,
+              "prompt_tokens": 6096,
+              "total_tokens": 9752,
+              "prompt_tokens_details": {
+                "cached_tokens": 0
+              }
+            },
+            "model": "qwen4",
+            "attempts": [
+              {
+                "id": "39ad206b-9762-408e-a29f-c035ee871f7c",
+                "role": "qa",
+                "goal": "northstar-core",
+                "pid": 11596,
+                "stage": "whole",
+                "attempt": 0,
+                "tokens": 16384,
+                "seconds": 1746,
+                "effort": "xhigh",
+                "reason": "integration, risk or failed check",
+                "sprint": "ns21-provider-2-d6ec19",
+                "task": "provider",
+                "status": "stop",
+                "ms": 205193,
+                "usage": {
+                  "completion_tokens": 3656,
+                  "prompt_tokens": 6096,
+                  "total_tokens": 9752,
+                  "prompt_tokens_details": {
+                    "cached_tokens": 0
+                  }
+                },
+                "tps": 18,
+                "chunks": 3587
+              }
+            ],
+            "effort": "xhigh",
+            "role": "qa",
+            "at": "2026-12-21T12:06:07.732Z"
+          }
+        },
+        {
+          "phase": "review",
+          "stamp": "65626fcc2966c8fabc90087fa2cb56965c38bc049fc32f27b5af7286e6324224",
+          "at": "2026-12-21T12:06:08.766Z",
+          "checks": [
+            {
+              "argv": [
+                "node",
+                "--check",
+                "src/provider.mjs"
+              ],
+              "exit": 0,
+              "signal": null,
+              "output": "",
+              "ok": true
+            },
+            {
+              "argv": [
+                "node",
+                "--test",
+                "src/provider.test.mjs"
+              ],
+              "exit": 0,
+              "signal": null,
+              "output": "TAP version 13\n# Subtest: chat builds OpenAI-compatible request and normalizes response\nok 1 - chat builds OpenAI-compatible request and normalizes response\n  ---\n  duration_ms: 3.2524\n  type: 'test'\n  ...\n# Subtest: chat omits tools when empty and handles plain text\nok 2 - chat omits tools when empty and handles plain text\n  ---\n  duration_ms: 0.417\n  type: 'test'\n  ...\n# Subtest: chat throws on malformed response or arguments\nok 3 - chat throws on malformed response or arguments\n  ---\n  duration_ms: 0.8762\n  type: 'test'\n  ...\n# Subtest: no apiKey means no authorization header\nok 4 - no apiKey means no authorization header\n  ---\n  duration_ms: 0.2719\n  type: 'test'\n  ...\n# Subtest: parseReactToolCall extracts first tool block\nok 5 - parseReactToolCall extracts first tool block\n  ---\n  duration_ms: 0.5991\n  type: 'test'\n  ...\n1..5\n# tests 5\n# suites 0\n# pass 5\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 179.8714\n",
+              "ok": true
+            },
+            {
+              "argv": [
+                "node",
+                "tools/agile/repair-gate.mjs",
+                "src/provider.mjs",
+                "298b52abcc9b91886265b24e41400d461efde7eb9c7142823aea53eeb24eabb0"
+              ],
+              "exit": 0,
+              "signal": null,
+              "output": "PASS repair target changed\n",
+              "ok": true
+            },
+            {
+              "argv": [
+                "node",
+                "tools/agile/provider-boundary.mjs"
+              ],
+              "exit": 0,
+              "signal": null,
+              "output": "PASS registry request and preformatted tools\n",
+              "ok": true
+            }
+          ],
+          "documentation": {
+            "ok": true,
+            "source": "src/provider.test.mjs",
+            "repair": null,
+            "codeHash": "c1b7d36bb6a13ddfae079b96ede6ab8995c37f6f31333c691329f97c706bc201"
+          },
+          "answer": {
+            "result": {
+              "report": "All five criteria verified. src/provider.mjs POSTs {model,messages,tools?} to baseUrl+'/chat/completions' with content-type and Bearer auth; tools omitted when empty (provider.test.mjs tests 1,2,4 pass). Malformed response/invalid argument JSON throw ProviderError (test 3). parseReactToolCall first-block, null, and throw cases pass (test 5). tools/agile/provider-boundary.mjs passes: real registry.list() reaches transport as {type:'function',function:{name,description,parameters}}, input unmutated, preformatted tools unchanged. repair-gate confirms target changed, so no unchanged target passed. 5/5 tests green.",
+              "verdict": "PASS"
+            },
+            "references": [
+              {
+                "path": "docs/product-brief.md",
+                "sha256": "d82c00137d9a2f6a64fe74571138c035ba81319c0f90fece32dbd82bb606c5de"
+              },
+              {
+                "path": "docs/living/requirements.md",
+                "sha256": "4c660675623ce1159d9eb89a9c6d53e1fff6c56f637bbd3fa46f39f3a11313ed"
+              },
+              {
+                "path": "docs/living/decisions.md",
+                "sha256": "ae88a5dad4a512b487968b52bbb030bab1cd137e139168193efa8449ff5cbe16"
+              },
+              {
+                "path": "docs/living/capabilities.md",
+                "sha256": "d44db3567e73d4f8fd30b22623ddd6b28c6456ea13cab335da281a7171d3d7af"
+              },
+              {
+                "path": "docs/living/issues.md",
+                "sha256": "eaac899dbac8e283955beabfb41eca0c88105aa6f3b21de5ae0566672746e301"
+              }
+            ],
+            "usage": {
+              "completion_tokens": 1836,
+              "prompt_tokens": 6274,
+              "total_tokens": 8110,
+              "prompt_tokens_details": {
+                "cached_tokens": 0
+              }
+            },
+            "model": "qwen4",
+            "attempts": [
+              {
+                "id": "89b45b1c-32aa-41d1-b756-7b068c86c845",
+                "role": "review",
+                "goal": "northstar-core",
+                "pid": 16028,
+                "stage": "whole",
+                "attempt": 0,
+                "tokens": 16384,
+                "seconds": 1666,
+                "effort": "xhigh",
+                "reason": "planning or independent review",
+                "sprint": "ns21-provider-2-d6ec19",
+                "task": "provider",
+                "status": "stop",
+                "ms": 120582,
+                "usage": {
+                  "completion_tokens": 1836,
+                  "prompt_tokens": 6274,
+                  "total_tokens": 8110,
+                  "prompt_tokens_details": {
+                    "cached_tokens": 0
+                  }
+                },
+                "tps": 15,
+                "chunks": 1836
+              }
+            ],
+            "effort": "xhigh",
+            "role": "review",
+            "at": "2026-12-21T12:08:10.385Z"
+          }
+        }
+      ],
+      "digest": "65626fcc2966c8fabc90087fa2cb56965c38bc049fc32f27b5af7286e6324224"
+    }
+  ]
+}

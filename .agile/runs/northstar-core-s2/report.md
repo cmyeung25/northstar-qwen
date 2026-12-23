@@ -1,0 +1,9 @@
+# northstar-core-s2
+North Star core: a deterministic family cashflow analysis engine plus the LLM harness, so a user can onboard a family profile through natural-language conversation with the local Qwen4 model. The engine covers family members with lifecycle rules (retirement stops salary income, education expenses from age 3 to 18, all configurable), a unified base currency (platform default HKD, overridable per client, rates injected as a table), income and expenses attributed to members or categories (salary, non-salary income, food, transport, travel, education, tax, loans, regular investments, housing, insurance, one-off life events), monthly and annual schedules, cashflow projection with optional-event scenarios, asset and liability (loan amortization) projection, and assessment metrics. The harness provides an OpenAI-compatible provider adapter with injectable transport, a tool registry with call logging, a JSONL session store, an agent loop and a CLI. Onboarding tools let the LLM fill the profile precisely from conversation and ask for missing data instead of inventing numbers. All sprint acceptance is deterministic and offline; live-model behavior is verified afterwards as a manual owner gate.
+Current sprint only: money
+Binding requirements: createMoney({baseCurrency='HKD', rates={}}) exposes baseCurrency and toBase(amount, code), convert(amount, from, to), round(n). toBase converts via rates[code]; base currency passes through unchanged; unknown currency throws /Unknown currency/; non-finite amount or empty currency throws. convert routes through the base currency (amount * rate[from] / rate[to]); same currency returns the amount unchanged; unknown currency throws. round(n) rounds half away from zero to exactly 2 decimal places: 2.675 -> 2.68, -2.675 -> -2.68, 0.125 -> 0.13.
+Task | Next phase | Blocked by | Repairs | Bugs | Drift
+---|---|---|---|---|---
+money | done | - | 0 | 0 | 
+
+Next: none

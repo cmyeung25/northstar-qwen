@@ -1,0 +1,239 @@
+{
+  "id": "northstar-core-s2",
+  "goal": "North Star core: a deterministic family cashflow analysis engine plus the LLM harness, so a user can onboard a family profile through natural-language conversation with the local Qwen4 model. The engine covers family members with lifecycle rules (retirement stops salary income, education expenses from age 3 to 18, all configurable), a unified base currency (platform default HKD, overridable per client, rates injected as a table), income and expenses attributed to members or categories (salary, non-salary income, food, transport, travel, education, tax, loans, regular investments, housing, insurance, one-off life events), monthly and annual schedules, cashflow projection with optional-event scenarios, asset and liability (loan amortization) projection, and assessment metrics. The harness provides an OpenAI-compatible provider adapter with injectable transport, a tool registry with call logging, a JSONL session store, an agent loop and a CLI. Onboarding tools let the LLM fill the profile precisely from conversation and ask for missing data instead of inventing numbers. All sprint acceptance is deterministic and offline; live-model behavior is verified afterwards as a manual owner gate.\nCurrent sprint only: money\nBinding requirements: createMoney({baseCurrency='HKD', rates={}}) exposes baseCurrency and toBase(amount, code), convert(amount, from, to), round(n). toBase converts via rates[code]; base currency passes through unchanged; unknown currency throws /Unknown currency/; non-finite amount or empty currency throws. convert routes through the base currency (amount * rate[from] / rate[to]); same currency returns the amount unchanged; unknown currency throws. round(n) rounds half away from zero to exactly 2 decimal places: 2.675 -> 2.68, -2.675 -> -2.68, 0.125 -> 0.13.",
+  "ownerGoal": "northstar-core",
+  "demo": false,
+  "chief": {
+    "result": {
+      "report": "Plan (1 active step): implement src/money.mjs exporting createMoney({baseCurrency='HKD',rates={}}) -> {baseCurrency,toBase,convert,round}; then src/money.test.mjs covering each criterion.\nOrder: round first (largest uncertainty), then toBase, convert.\nRisks: 2.675/0.125 are not exact binary floats — toFixed fails; use scaled string/decimal-safe half-away-from-zero. Validate finite amount and non-empty code before lookup; throw /Unknown currency/.\nChecks: node --check src/money.mjs; node --test src/money.test.mjs.\nNo writes performed; awaiting your go-ahead."
+    },
+    "usage": {
+      "completion_tokens": 263,
+      "prompt_tokens": 1039,
+      "total_tokens": 1302,
+      "prompt_tokens_details": {
+        "cached_tokens": 559
+      }
+    },
+    "model": "qwen4",
+    "role": "chief",
+    "at": "2026-12-20T19:05:51.481Z"
+  },
+  "tasks": [
+    {
+      "id": "money",
+      "criteria": [
+        "createMoney({baseCurrency='HKD', rates={}}) exposes baseCurrency and toBase(amount, code), convert(amount, from, to), round(n).",
+        "toBase converts via rates[code]; base currency passes through unchanged; unknown currency throws /Unknown currency/; non-finite amount or empty currency throws.",
+        "convert routes through the base currency (amount * rate[from] / rate[to]); same currency returns the amount unchanged; unknown currency throws.",
+        "round(n) rounds half away from zero to exactly 2 decimal places: 2.675 -> 2.68, -2.675 -> -2.68, 0.125 -> 0.13."
+      ],
+      "files": [
+        "src/money.mjs"
+      ],
+      "context": [
+        "src/money.test.mjs"
+      ],
+      "checks": [
+        [
+          "node",
+          "--check",
+          "src/money.mjs"
+        ],
+        [
+          "node",
+          "--test",
+          "src/money.test.mjs"
+        ]
+      ],
+      "depends": [],
+      "priority": 0,
+      "phase": "done",
+      "bugs": [],
+      "repairs": 0,
+      "history": [
+        {
+          "phase": "ba",
+          "stamp": "bf33178a02b8e90b79f05017f895ab7295a2e0dd55fd28664886823fc93e9a31",
+          "at": "2026-12-20T19:05:51.712Z",
+          "answer": {
+            "result": {
+              "report": "Story: as a user I get deterministic money conversion/rounding for cashflow.\nAC: mirror the 4 binding criteria verbatim (src/money.test.mjs observed).\nEdge cases: rate 0 or missing key for non-base code (divide-by-zero vs Unknown currency — unspecified); Infinity amount; negative amounts; round(±0.005); non-string code; rates mutated after creation.\nMissing: rate direction (per-unit vs per-100), rounding of toBase/convert outputs, whether round applies automatically. src/money.mjs absent (null)."
+            },
+            "usage": {
+              "completion_tokens": 155,
+              "prompt_tokens": 1816,
+              "total_tokens": 1971,
+              "prompt_tokens_details": {
+                "cached_tokens": 0
+              }
+            },
+            "model": "qwen4",
+            "role": "ba",
+            "at": "2026-12-20T19:06:08.820Z"
+          }
+        },
+        {
+          "phase": "designer",
+          "stamp": "bf33178a02b8e90b79f05017f895ab7295a2e0dd55fd28664886823fc93e9a31",
+          "at": "2026-12-20T19:06:09.075Z",
+          "answer": {
+            "result": {
+              "report": "Observed: src/money.test.mjs defines the contract; src/money.mjs is null (absent). Caller experience: createMoney({baseCurrency='HKD',rates={}}) returns {baseCurrency,toBase,convert,round}; no auto-rounding of toBase/convert (tests assert raw 780, 780/8.4). Error contract: /Unknown currency/ for codes absent from rates (incl. non-base); generic throw for non-finite amount or empty/null code. Unknowns needing owner decision: rate direction, whether toBase/convert round, rate 0 or missing non-base key. No UI flow; no empty state. No writes made."
+            },
+            "usage": {
+              "completion_tokens": 226,
+              "prompt_tokens": 1946,
+              "total_tokens": 2172,
+              "prompt_tokens_details": {
+                "cached_tokens": 0
+              }
+            },
+            "model": "qwen4",
+            "role": "designer",
+            "at": "2026-12-20T19:06:31.588Z"
+          }
+        },
+        {
+          "phase": "lead",
+          "stamp": "bf33178a02b8e90b79f05017f895ab7295a2e0dd55fd28664886823fc93e9a31",
+          "at": "2026-12-20T19:06:31.807Z",
+          "answer": {
+            "result": {
+              "report": "Contract: createMoney -> {baseCurrency,toBase,convert,round}; no auto-rounding (tests assert raw 780, 780/8.4). Options for round: Math.round(n*100)/100 (fails 2.675/0.125) vs decimal-safe exponent-shift string scaling. Choose the latter: no deps, reversible, keeps math independent of display. Steps: (1) round via sign + scaled string; (2) validate finite amount, non-empty code; (3) toBase passthrough/lookup, throw /Unknown currency/; (4) convert = amount*rate[from]/rate[to]. Checks: node --check, node --test. Unspecified: rate direction, zero rate — owner gate."
+            },
+            "usage": {
+              "completion_tokens": 305,
+              "prompt_tokens": 2087,
+              "total_tokens": 2392,
+              "prompt_tokens_details": {
+                "cached_tokens": 0
+              }
+            },
+            "model": "qwen4",
+            "role": "lead",
+            "at": "2026-12-20T19:06:58.739Z"
+          }
+        },
+        {
+          "phase": "dev",
+          "stamp": "bf33178a02b8e90b79f05017f895ab7295a2e0dd55fd28664886823fc93e9a31",
+          "at": "2026-12-20T19:06:58.934Z",
+          "answer": {
+            "result": {
+              "report": "Implemented src/money.mjs: createMoney({baseCurrency='HKD',rates={}}) returns {baseCurrency,toBase,convert,round}. Rates copied at creation. toBase passes base through, else amount*rate[code]; unknown code throws /Unknown currency/; non-finite amount or empty/non-string code throws. convert routes via base (amount*rate[from]/rate[to]); same code returns amount. round uses sign + string exponent shift (Number(`${abs}e2`)) so 2.675→2.68, -2.675→-2.68, 0.125→0.13; non-finite throws. No auto-rounding in toBase/convert. Checks: node --check, node --test src/money.test.mjs (not run here; runner owns writes).",
+              "file0": "export function createMoney({ baseCurrency = 'HKD', rates = {} } = {}) {\n  const rateTable = { ...rates }\n\n  function assertFiniteAmount(amount) {\n    if (typeof amount !== 'number' || !Number.isFinite(amount)) {\n      throw new Error(`Amount must be a finite number, got: ${String(amount)}`)\n    }\n  }\n\n  function assertCurrencyCode(code) {\n    if (typeof code !== 'string' || code.trim() === '') {\n      throw new Error(`Currency code must be a non-empty string, got: ${String(code)}`)\n    }\n  }\n\n  function rateFor(code) {\n    if (code === baseCurrency) return 1\n    if (!Object.prototype.hasOwnProperty.call(rateTable, code)) {\n      throw new Error(`Unknown currency: ${code}`)\n    }\n    return rateTable[code]\n  }\n\n  function toBase(amount, code) {\n    assertFiniteAmount(amount)\n    assertCurrencyCode(code)\n    if (code === baseCurrency) return amount\n    return amount * rateFor(code)\n  }\n\n  function convert(amount, from, to) {\n    assertFiniteAmount(amount)\n    assertCurrencyCode(from)\n    assertCurrencyCode(to)\n    if (from === to) return amount\n    return (amount * rateFor(from)) / rateFor(to)\n  }\n\n  function round(n) {\n    if (typeof n !== 'number' || !Number.isFinite(n)) {\n      throw new Error(`Cannot round non-finite value: ${String(n)}`)\n    }\n    const sign = n < 0 ? -1 : 1\n    const abs = Math.abs(n)\n    // Shift the decimal point via string exponent to avoid binary float\n    // representation errors (e.g. 2.675 is stored slightly below 2.675).\n    let scaled = Number(`${abs}e2`)\n    if (!Number.isFinite(scaled)) scaled = abs * 100\n    return (sign * Math.round(scaled)) / 100\n  }\n\n  return { baseCurrency, toBase, convert, round }\n}\n"
+            },
+            "usage": {
+              "completion_tokens": 1470,
+              "prompt_tokens": 2155,
+              "total_tokens": 3625,
+              "prompt_tokens_details": {
+                "cached_tokens": 0
+              }
+            },
+            "model": "qwen4",
+            "role": "dev",
+            "at": "2026-12-20T19:08:29.738Z"
+          },
+          "original": {
+            "src/money.mjs": null
+          }
+        },
+        {
+          "phase": "qa",
+          "stamp": "f17ae6b2fdf14f7df2841b6faa43dfc649ca157e76e986de32dbe2d62e811e7f",
+          "at": "2026-12-20T19:08:29.957Z",
+          "checks": [
+            {
+              "argv": [
+                "node",
+                "--check",
+                "src/money.mjs"
+              ],
+              "exit": 0,
+              "signal": null,
+              "output": "",
+              "ok": true
+            },
+            {
+              "argv": [
+                "node",
+                "--test",
+                "src/money.test.mjs"
+              ],
+              "exit": 0,
+              "signal": null,
+              "output": "TAP version 13\n# Subtest: default base currency is HKD\nok 1 - default base currency is HKD\n  ---\n  duration_ms: 1.149\n  type: 'test'\n  ...\n# Subtest: toBase: base currency passes through\nok 2 - toBase: base currency passes through\n  ---\n  duration_ms: 0.1876\n  type: 'test'\n  ...\n# Subtest: toBase converts and rejects unknown or invalid input\nok 3 - toBase converts and rejects unknown or invalid input\n  ---\n  duration_ms: 0.6905\n  type: 'test'\n  ...\n# Subtest: convert across currencies via base\nok 4 - convert across currencies via base\n  ---\n  duration_ms: 0.3349\n  type: 'test'\n  ...\n# Subtest: round half away from zero to exactly 2 decimals\nok 5 - round half away from zero to exactly 2 decimals\n  ---\n  duration_ms: 0.2837\n  type: 'test'\n  ...\n# Subtest: custom base currency\nok 6 - custom base currency\n  ---\n  duration_ms: 0.1978\n  type: 'test'\n  ...\n1..6\n# tests 6\n# suites 0\n# pass 6\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 175.8294\n",
+              "ok": true
+            }
+          ],
+          "answer": {
+            "result": {
+              "report": "Independently recomputed from the brief: round uses `${abs}e2` string scaling, so 2.675→267.5→2.68, -2.675→-2.68, 0.125→0.13, 1234.567→1234.57, 10→10 — matches. toBase passes base through, multiplies by rates[code], throws /Unknown currency/ for JPY, and rejects NaN/''/null. convert returns amount when from===to, else amount*rate[from]/rate[to] (100 USD→EUR = 780/8.4). Custom base USD works. Both checks exit 0 against the delivered source. No demonstrable defect in the specified domain.",
+              "verdict": "PASS"
+            },
+            "usage": {
+              "completion_tokens": 867,
+              "prompt_tokens": 2642,
+              "total_tokens": 3509,
+              "prompt_tokens_details": {
+                "cached_tokens": 0
+              }
+            },
+            "model": "qwen4",
+            "role": "qa",
+            "at": "2026-12-20T19:09:28.428Z"
+          }
+        },
+        {
+          "phase": "review",
+          "stamp": "f17ae6b2fdf14f7df2841b6faa43dfc649ca157e76e986de32dbe2d62e811e7f",
+          "at": "2026-12-20T19:09:28.664Z",
+          "checks": [
+            {
+              "argv": [
+                "node",
+                "--check",
+                "src/money.mjs"
+              ],
+              "exit": 0,
+              "signal": null,
+              "output": "",
+              "ok": true
+            },
+            {
+              "argv": [
+                "node",
+                "--test",
+                "src/money.test.mjs"
+              ],
+              "exit": 0,
+              "signal": null,
+              "output": "TAP version 13\n# Subtest: default base currency is HKD\nok 1 - default base currency is HKD\n  ---\n  duration_ms: 1.2475\n  type: 'test'\n  ...\n# Subtest: toBase: base currency passes through\nok 2 - toBase: base currency passes through\n  ---\n  duration_ms: 0.1899\n  type: 'test'\n  ...\n# Subtest: toBase converts and rejects unknown or invalid input\nok 3 - toBase converts and rejects unknown or invalid input\n  ---\n  duration_ms: 0.6493\n  type: 'test'\n  ...\n# Subtest: convert across currencies via base\nok 4 - convert across currencies via base\n  ---\n  duration_ms: 0.3397\n  type: 'test'\n  ...\n# Subtest: round half away from zero to exactly 2 decimals\nok 5 - round half away from zero to exactly 2 decimals\n  ---\n  duration_ms: 0.3002\n  type: 'test'\n  ...\n# Subtest: custom base currency\nok 6 - custom base currency\n  ---\n  duration_ms: 0.1985\n  type: 'test'\n  ...\n1..6\n# tests 6\n# suites 0\n# pass 6\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 171.3444\n",
+              "ok": true
+            }
+          ],
+          "answer": {
+            "result": {
+              "report": "Audited src/money.mjs against the four criteria. All four API members exist with defaults HKD/{}. toBase: base passthrough, rates[code] multiply, /Unknown currency/ throw, non-finite/empty guards present. convert: from===to passthrough; else amount*rate[from]/rate[to] (hand-check 100 USD→EUR = 780/8.4 ✓). round uses string-exponent scaling: 2.675→267.5→2.68, -2.675→-2.68, 0.125→12.5→0.13 ✓. Both checks exit 0; 6/6 tests pass. Note: convert(x,'JPY','JPY') returns amount without unknown-currency check — unspecified edge, not a stated failure.",
+              "verdict": "PASS"
+            },
+            "usage": {
+              "completion_tokens": 1205,
+              "prompt_tokens": 2661,
+              "total_tokens": 3866,
+              "prompt_tokens_details": {
+                "cached_tokens": 0
+              }
+            },
+            "model": "qwen4",
+            "role": "review",
+            "at": "2026-12-20T19:10:47.803Z"
+          }
+        }
+      ],
+      "digest": "f17ae6b2fdf14f7df2841b6faa43dfc649ca157e76e986de32dbe2d62e811e7f"
+    }
+  ]
+}

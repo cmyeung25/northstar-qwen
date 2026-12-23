@@ -1,0 +1,35 @@
+{
+  "id": "northstar-core-s15",
+  "goal": "North Star core: a deterministic family cashflow analysis engine plus the LLM harness, so a user can onboard a family profile through natural-language conversation with the local Qwen4 model. The engine covers family members with lifecycle rules (retirement stops salary income, education expenses from age 3 to 18, all configurable), a unified base currency (platform default HKD, overridable per client, rates injected as a table), income and expenses attributed to members or categories (salary, non-salary income, food, transport, travel, education, tax, loans, regular investments, housing, insurance, one-off life events), monthly and annual schedules, cashflow projection with optional-event scenarios, asset and liability (loan amortization) projection, and assessment metrics. The harness provides an OpenAI-compatible provider adapter with injectable transport, a tool registry with call logging, a JSONL session store, an agent loop and a CLI. Onboarding tools let the LLM fill the profile precisely from conversation and ask for missing data instead of inventing numbers. All sprint acceptance is deterministic and offline; live-model behavior is verified afterwards as a manual owner gate.\nCurrent sprint only: cli\nBinding requirements: async runCli({argv, provider, platform, log?}) supports --help (prints usage, never calls the provider) and --mode once --message <text> [--session <safe-slug>]; unknown flags, unknown mode, missing message and invalid session ids throw. once mode persists the incoming user message when --session is given, runs platform.onboard, prints each assistant content through log, and returns {exitCode: 0, output, messages}. Running cli.mjs as a program wires a provider from NS_PROVIDER_BASE_URL (default https://qwen4.localhost:1355/v1) and NS_PROVIDER_MODEL (default qwen4) with createPlatform({sessionDir: '.agile/sessions'}); this top-level path must not run on import.",
+  "stories": [
+    {
+      "id": "cli",
+      "criteria": [
+        "async runCli({argv, provider, platform, log?}) supports --help (prints usage, never calls the provider) and --mode once --message <text> [--session <safe-slug>]; unknown flags, unknown mode, missing message and invalid session ids throw.",
+        "once mode persists the incoming user message when --session is given, runs platform.onboard, prints each assistant content through log, and returns {exitCode: 0, output, messages}.",
+        "Running cli.mjs as a program wires a provider from NS_PROVIDER_BASE_URL (default https://qwen4.localhost:1355/v1) and NS_PROVIDER_MODEL (default qwen4) with createPlatform({sessionDir: '.agile/sessions'}); this top-level path must not run on import."
+      ],
+      "files": [
+        "src/cli.mjs"
+      ],
+      "context": [
+        "src/cli.test.mjs",
+        "src/platform.test.mjs",
+        "src/agentloop.test.mjs"
+      ],
+      "depends": [],
+      "checks": [
+        [
+          "node",
+          "--check",
+          "src/cli.mjs"
+        ],
+        [
+          "node",
+          "--test",
+          "src/cli.test.mjs"
+        ]
+      ]
+    }
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "goal": "northstar-core",
+  "messages": [],
+  "memory": "",
+  "limit": 16384,
+  "primary": true,
+  "cycle": {
+    "tail": [
+      {
+        "key": "c0cd6450b031bb7b6e8d8ab04b9438220e83bf272255f5fc0da9b1eebf65d252",
+        "name": "finish_goal"
+      }
+    ],
+    "warnings": 0
+  },
+  "guardVersion": 1,
+  "notice": "Use the latest acceptance evidence only. No changes outside the existing contract."
+}

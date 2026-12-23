@@ -1,0 +1,15 @@
+{
+  "stage": "deep",
+  "effort": "high",
+  "limit": 8192,
+  "finish": "length",
+  "usage": {
+    "completion_tokens": 8192,
+    "prompt_tokens": 29745,
+    "total_tokens": 37937,
+    "prompt_tokens_details": {
+      "cached_tokens": 0
+    }
+  },
+  "content": ""
+}

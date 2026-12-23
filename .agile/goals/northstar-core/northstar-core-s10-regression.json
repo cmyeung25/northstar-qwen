@@ -1,0 +1,48 @@
+{
+  "at": "2026-12-23T11:56:23.979Z",
+  "proof": [
+    {
+      "id": "assessment",
+      "criteria": [
+        "savingsRate(projection) returns (totalIncome - totalExpense) / totalIncome over projection.periods, or null when total income is 0.",
+        "categoryBreakdown(events) sums expense amounts by category; memberBreakdown(events) nets income minus expense per memberId with unassigned events under 'household'.",
+        "upcomingOneoffs(events, {fromYear, fromMonth, horizonMonths}) returns one-off expense events inside [from, from + horizonMonths) sorted by date.",
+        "scenarioComparison({events, from, to}) uses projectCashflow and returns {withOptional: {endingBalance}, withoutOptional: {endingBalance}, delta} where delta = withOptional - withoutOptional."
+      ],
+      "phase": "done",
+      "stamp": "8852d2d8442732e3980b24255791aa0a332cfbd296ea1bd4fa6e6d3846ee2a87",
+      "verified": true,
+      "review": "All four criteria verified against src/assessment.mjs and executed tests (5/5 pass). Hand-derived: savingsRate (2000−800)/2000=0.6, null on zero income; categoryBreakdown {food:200,travel:50}; memberBreakdown {m1:70,household:−20}; upcomingOneoffs half-open window [Jul,Sep)→Aug only, sorted; scenarioComparison delta −20000 via real projectCashflow (assessment.test.mjs #5). Usage guide figures (0.6; 42000/62000/−20000) match implementation plus projection.test.mjs defaults (includeOptional default true, initialBalance 0). No demonstrable failures."
+    }
+  ],
+  "results": [
+    {
+      "id": "assessment",
+      "checks": [
+        {
+          "argv": [
+            "node",
+            "--check",
+            "src/assessment.mjs"
+          ],
+          "exit": 0,
+          "signal": null,
+          "output": "",
+          "ok": true
+        },
+        {
+          "argv": [
+            "node",
+            "--test",
+            "src/assessment.test.mjs"
+          ],
+          "exit": 0,
+          "signal": null,
+          "output": "TAP version 13\n# Subtest: savingsRate ratio and zero-income guard\nok 1 - savingsRate ratio and zero-income guard\n  ---\n  duration_ms: 2.4774\n  type: 'test'\n  ...\n# Subtest: categoryBreakdown sums expenses only\nok 2 - categoryBreakdown sums expenses only\n  ---\n  duration_ms: 3.4584\n  type: 'test'\n  ...\n# Subtest: memberBreakdown nets income minus expense per member\nok 3 - memberBreakdown nets income minus expense per member\n  ---\n  duration_ms: 0.6605\n  type: 'test'\n  ...\n# Subtest: upcomingOneoffs window and filters\nok 4 - upcomingOneoffs window and filters\n  ---\n  duration_ms: 1.2682\n  type: 'test'\n  ...\n# Subtest: scenarioComparison delta equals optional impact\nok 5 - scenarioComparison delta equals optional impact\n  ---\n  duration_ms: 2.1117\n  type: 'test'\n  ...\n1..5\n# tests 5\n# suites 0\n# pass 5\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 369.2133\n",
+          "ok": true
+        }
+      ]
+    }
+  ],
+  "ok": true
+}

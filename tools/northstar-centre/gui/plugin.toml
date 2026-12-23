@@ -1,0 +1,6 @@
+id = "northstar-centre"
+name = "North Star"
+version = "1.0.0"
+contract = "1.22"
+entry = "init.ts"
+capabilities = ["workspace-write"]

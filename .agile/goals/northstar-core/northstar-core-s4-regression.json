@@ -1,0 +1,47 @@
+{
+  "at": "2026-12-21T10:47:14.236Z",
+  "proof": [
+    {
+      "id": "provider",
+      "criteria": [
+        "createProvider({baseUrl, model, apiKey?, transport}) exposes chat({messages, tools?}) which POSTs JSON {model, messages, tools?} to baseUrl + '/chat/completions' with content-type application/json and authorization Bearer apiKey when apiKey is set; tools omitted when empty.",
+        "chat returns {content, toolCalls: [{id, name, arguments (parsed object)}]} from choices[0].message; malformed response or invalid tool argument JSON throws ProviderError.",
+        "parseReactToolCall(text) returns {name, arguments} from the first ```tool fenced block, null when absent, and throws ProviderError when the block is malformed or missing name."
+      ],
+      "phase": "done",
+      "stamp": "492244eaa0072a2b5a6606dc8be5c9b74637d4469a86b0aff3b3c6238b29a003",
+      "verified": true,
+      "review": "Reviewed src/provider.mjs and provider.test.mjs against the three acceptance criteria. Criterion 1: URL join, POST, content-type, Bearer header, tools omitted when empty — asserted in tests 1, 2, 4. Criterion 2: normalization to {content, toolCalls:[{id,name,arguments}]}, ProviderError on empty choices and invalid argument JSON — tests 1 and 3. Criterion 3: first fenced block extraction, null when absent, ProviderError on malformed/missing name — test 5. Independent check: FENCE regex is non-global with exec, so it matches the first block; parseArguments rejects arrays/scalars. No demonstrable failures. Note: no test for multiple blocks or trailing-slash baseUrl, but neither is required."
+    }
+  ],
+  "results": [
+    {
+      "id": "provider",
+      "checks": [
+        {
+          "argv": [
+            "node",
+            "--check",
+            "src/provider.mjs"
+          ],
+          "exit": 0,
+          "signal": null,
+          "output": "",
+          "ok": true
+        },
+        {
+          "argv": [
+            "node",
+            "--test",
+            "src/provider.test.mjs"
+          ],
+          "exit": 0,
+          "signal": null,
+          "output": "TAP version 13\n# Subtest: chat builds OpenAI-compatible request and normalizes response\nok 1 - chat builds OpenAI-compatible request and normalizes response\n  ---\n  duration_ms: 2.5086\n  type: 'test'\n  ...\n# Subtest: chat omits tools when empty and handles plain text\nok 2 - chat omits tools when empty and handles plain text\n  ---\n  duration_ms: 0.6089\n  type: 'test'\n  ...\n# Subtest: chat throws on malformed response or arguments\nok 3 - chat throws on malformed response or arguments\n  ---\n  duration_ms: 1.0016\n  type: 'test'\n  ...\n# Subtest: no apiKey means no authorization header\nok 4 - no apiKey means no authorization header\n  ---\n  duration_ms: 0.2827\n  type: 'test'\n  ...\n# Subtest: parseReactToolCall extracts first tool block\nok 5 - parseReactToolCall extracts first tool block\n  ---\n  duration_ms: 0.7457\n  type: 'test'\n  ...\n1..5\n# tests 5\n# suites 0\n# pass 5\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 166.6687\n",
+          "ok": true
+        }
+      ]
+    }
+  ],
+  "ok": true
+}

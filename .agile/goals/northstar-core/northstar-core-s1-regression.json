@@ -1,0 +1,48 @@
+{
+  "at": "2026-12-23T11:56:15.073Z",
+  "proof": [
+    {
+      "id": "members",
+      "criteria": [
+        "createMember validates {id (slug pattern ^[a-z][a-z0-9-]{0,49}$), name (non-blank string), birthYear (integer 1900-2200), role (default 'other', one of self/spouse/child/dependent/other)} and returns the member object.",
+        "ageAt(member, year) returns year minus birthYear; non-integer year throws.",
+        "isSalaryActive(member, year, config) is true while member age is below retirementAge (default 65, configurable positive integer).",
+        "isEducationActive(member, year, config) is true for ages from educationStartAge (default 3) up to educationEndAge-1 (default 18); invalid config (start >= end) throws."
+      ],
+      "phase": "done",
+      "stamp": "45d573efe29277de7e6eb7ac5cf7f5e2f383addc4d057ac130a32cdafad60874",
+      "verified": true,
+      "review": "All four acceptance criteria are supported by src/members.mjs and the 8/8 passing node:test run. Independent checks: 2026-1990=36; birthYear 1961 → age 64 in 2025 (salary true), 65 in 2026 (false); birthYear 2020 → education true at ages 3..17, false at 2 and 18; start>=end and retirementAge 0 throw. Regex, defaults and integer guards match the spec literally. Advisory gaps (not failures): no test for 50-char id, birthYear 1900/2200 boundaries, or negative education ages. No regressions or unit errors found."
+    }
+  ],
+  "results": [
+    {
+      "id": "members",
+      "checks": [
+        {
+          "argv": [
+            "node",
+            "--check",
+            "src/members.mjs"
+          ],
+          "exit": 0,
+          "signal": null,
+          "output": "",
+          "ok": true
+        },
+        {
+          "argv": [
+            "node",
+            "--test",
+            "src/members.test.mjs"
+          ],
+          "exit": 0,
+          "signal": null,
+          "output": "TAP version 13\n# Subtest: createMember valid with default role\nok 1 - createMember valid with default role\n  ---\n  duration_ms: 5.5693\n  type: 'test'\n  ...\n# Subtest: createMember explicit role\nok 2 - createMember explicit role\n  ---\n  duration_ms: 0.6611\n  type: 'test'\n  ...\n# Subtest: createMember rejects bad input\nok 3 - createMember rejects bad input\n  ---\n  duration_ms: 2.5782\n  type: 'test'\n  ...\n# Subtest: ageAt\nok 4 - ageAt\n  ---\n  duration_ms: 0.784\n  type: 'test'\n  ...\n# Subtest: isSalaryActive default retirement age 65\nok 5 - isSalaryActive default retirement age 65\n  ---\n  duration_ms: 0.8874\n  type: 'test'\n  ...\n# Subtest: isSalaryActive custom retirementAge\nok 6 - isSalaryActive custom retirementAge\n  ---\n  duration_ms: 0.553\n  type: 'test'\n  ...\n# Subtest: isEducationActive default ages 3..17\nok 7 - isEducationActive default ages 3..17\n  ---\n  duration_ms: 1.114\n  type: 'test'\n  ...\n# Subtest: isEducationActive custom config and invalid config\nok 8 - isEducationActive custom config and invalid config\n  ---\n  duration_ms: 0.687\n  type: 'test'\n  ...\n1..8\n# tests 8\n# suites 0\n# pass 8\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 400.8888\n",
+          "ok": true
+        }
+      ]
+    }
+  ],
+  "ok": true
+}

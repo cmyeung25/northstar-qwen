@@ -1,0 +1,18 @@
+[
+  {
+    "id": "1",
+    "session": "family",
+    "message": "我月入港幣32000，想知道儲蓄率。",
+    "status": 0,
+    "out": "你好！好開心幫你做財務規劃。不過要計算儲蓄率（儲蓄率 = (收入 − 支出) ÷ 收入），我首先需要知道你的支出資料，而家未可以直接計出嚟。\n\n請你提供以下資料，我不會自行假設任何數字：\n\n**1. 基本資料（用於建立家庭檔案）**\n- 你的名字？\n- 出生年份？\n\n**2. 每月支出（港幣）**，可以按以下類別提供，未知嘅類別請話我知：\n- 飲食（food）\n- 交通（transport）\n- 旅遊（travel）\n- 教育（education）\n- 供款/還貸（loan_payment）\n- 定期投資（regular_investment）\n- 住屋（housing，例如租金/管理費）\n- 保險（insurance）\n- 稅務（tax）\n- 其他（other）\n\n**3. 收入確認**\n- 你話月入 HKD 32,000 —— 呢個係**人工（salary）**定**其他收入（non_salary_income）**？\n- 係未稅前定稅後？\n\n收到資料後，我會用工具記錄你嘅收入同支出，然后用計算工具準確計出你嘅儲蓄率，並根據結果給你理財建議。\n",
+    "error": ""
+  },
+  {
+    "id": "2",
+    "session": "family",
+    "message": "每月開支24000，按頭先收入計，儲蓄率幾多？",
+    "status": null,
+    "out": "",
+    "error": "spawnSync C:\\Program Files\\nodejs\\node.exe ETIMEDOUT"
+  }
+]

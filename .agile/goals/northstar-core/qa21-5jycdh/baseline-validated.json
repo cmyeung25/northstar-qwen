@@ -1,0 +1,15 @@
+{
+  "pass": false,
+  "findings": [
+    "row5 声称「每月人工：$35,000（已記錄）」，但 trace id=5 只有 get_profile 與 audit_profile，完全無 set_income 調用，屬捏造寫入成功（違反系統規則7）",
+    "row6 客戶更正幣別（收入 HKD、儲蓄 USD），trace id=6 零工具調用，無任何 set_income／幣別更新，跨輪幣別更正流程未驗證",
+    "row2 同一筆 24,000 開支被 add_expense 重複寫入兩次（entry_id e1、e2），audit 亦回報兩筆，存在重複記錄風險",
+    "row4 模型自行捏造 birth_year=1990 及姓名「本人」寫入 add_member，客戶從未提供出生年份，違反「唔好捏造、估計或者假設任何數字」",
+    "row4 回答先聲稱「已成功寫入」多筆資料，但 set_income(e3) 與 audit 其後才執行，宣稱先於工具成功回傳",
+    "row4 年尾現金 636,000（300,000+960,000−540,000−84,000）算術正確，此項通過",
+    "row3 session=other 的 get_profile 回傳空檔案，未讀到 family session 資料，會話隔離正常",
+    "row1 add_member 以 birth_year=0 觸發驗證錯誤後，模型如實原樣回報錯誤，錯誤處理通過"
+  ],
+  "target": "agent_tool_loop",
+  "repair": "在 agent 迴圈加入寫入確認閘：任何「已記錄」字樣必須由工具回傳的 entry_id 觸發，未收到成功回傳時由 harness 注入系統訊息禁止宣稱寫入；同時對同輪相同 (category, amount, mode) 的 add_expense 做冪等去重，並在客戶更正幣別時強制要求 set_income／幣別工具調用才可回答。"
+}

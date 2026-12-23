@@ -1,0 +1,13 @@
+{
+  "pass": false,
+  "findings": [
+    "行2/6/8：輸出把上一輪完整回答重複貼出（例：行2 先出現「請先話我知你嘅每月支出啦！」再接新答案）；cli.mjs 對 finalMessages 內所有 assistant 訊息一律 emit，未區分本輪新增",
+    "行8：trace id 8 為 finish=stop 且 calls 為空，模型改口後完全無工具呼叫（無 set_income/add_expense/calculate），改口＋分幣別記錄核心流程未驗證",
+    "行7/8：以姓名、出生年份作為回答前提並一次開出多題固定問卷，違反 challenge 期望（一次只追問一件事、無關欄位不得作前提）",
+    "行1：模型直接 set_base_currency HKD 卻未向客戶顯示此預設或說明可更改，屬無聲預設",
+    "行8：回答內以「90,000 + 38,000」並列而未標明 USD 5,000 未折算、亦未確認 38,000 是否全屬 HKD，幣別隔離不足",
+    "行2/4：calculate 回傳 25 與 636000，與參考檢查值一致，數值錨點通過"
+  ],
+  "target": "cli",
+  "repair": "在 cli.mjs 的 runCli 中，於呼叫 platform.onboard 前記錄 incoming history 長度，emit 時只輸出 finalMessages.slice(該長度) 內 role==='assistant' 且 content 非空的訊息，避免重播上一輪回答"
+}

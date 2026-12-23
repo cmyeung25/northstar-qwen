@@ -1,0 +1,72 @@
+{
+  "at": "2026-12-23T11:56:29.614Z",
+  "proof": [
+    {
+      "id": "cli",
+      "criteria": [
+        "async runCli({argv, provider, platform, log?}) supports --help (prints usage, never calls the provider) and --mode once --message <text> [--session <safe-slug>]; unknown flags, unknown mode, missing message and invalid session ids throw.",
+        "once mode persists the incoming user message when --session is given, runs platform.onboard, prints each assistant content through log, and returns {exitCode: 0, output, messages}.",
+        "Running cli.mjs as a program wires a provider from NS_PROVIDER_BASE_URL (default https://qwen4.localhost:1355/v1) and NS_PROVIDER_MODEL (default qwen4) with createPlatform({sessionDir: '.agile/sessions'}); this top-level path must not run on import.",
+        "Phase 21.2 required defect regression: 在 cli.mjs 的 runCli 中，於呼叫 platform.onboard 前記錄 incoming history 長度，emit 時只輸出 finalMessages.slice(該長度) 內 role==='assistant' 且 content 非空的訊息，避免重播上一輪回答 Original checks remain mandatory. No unchanged target can pass."
+      ],
+      "phase": "done",
+      "stamp": "5d068da4ed126cb4cdb1ad737073da77e53b5c51f7683d030282f5f819f9318e",
+      "verified": true,
+      "review": "PASS. src/cli.mjs meets all four criteria. Phase 21.2 fix present verbatim: incomingLength recorded before platform.onboard; emission loops finalMessages.slice(incomingLength), emitting only non-empty assistant content. cli.test.mjs 4/4 pass: --help never calls provider; invalid flags/mode/message/session throw; once mode persists user message and prints output. repair-gate confirms src/cli.mjs changed from pre-repair digest. scenario24 verified 15 assertions on a resumed session (history restore + tool results). Program mode wires NS_PROVIDER_BASE_URL/NS_PROVIDER_MODEL with specified defaults behind an isDirectRun guard; tests import cleanly. No regressions found."
+    }
+  ],
+  "results": [
+    {
+      "id": "cli",
+      "checks": [
+        {
+          "argv": [
+            "node",
+            "--check",
+            "src/cli.mjs"
+          ],
+          "exit": 0,
+          "signal": null,
+          "output": "",
+          "ok": true
+        },
+        {
+          "argv": [
+            "node",
+            "--test",
+            "src/cli.test.mjs"
+          ],
+          "exit": 0,
+          "signal": null,
+          "output": "TAP version 13\n# 已幫你記錄。\n# Usage: cli.mjs --mode once --message <text> [--session <safe-slug>]\n# Options:\n#   --mode <mode>         Run mode. Supported: once\n#   --message <text>      User message (required for --mode once)\n#   --session <slug>      Session id: letters, digits, dot, underscore, hyphen\n#   --help, -h            Show this help and exit (provider is never called)\n# Environment (program mode):\n#   NS_PROVIDER_BASE_URL  OpenAI-compatible base URL (default https://qwen4.localhost:1355/v1)\n#   NS_PROVIDER_MODEL     Model name (default qwen4)\n#   NS_PROVIDER_API_KEY   Optional API key\n# Profile 未完成，請補充。\n# Subtest: once mode runs agent, prints output and persists session\nok 1 - once mode runs agent, prints output and persists session\n  ---\n  duration_ms: 25.8838\n  type: 'test'\n  ...\n# Subtest: help mode never calls provider\nok 2 - help mode never calls provider\n  ---\n  duration_ms: 2.0016\n  type: 'test'\n  ...\n# Subtest: invalid arguments throw\nok 3 - invalid arguments throw\n  ---\n  duration_ms: 10.879\n  type: 'test'\n  ...\n# Subtest: tool-calling flow prints final and stores tool messages\nok 4 - tool-calling flow prints final and stores tool messages\n  ---\n  duration_ms: 28.9998\n  type: 'test'\n  ...\n1..4\n# tests 4\n# suites 0\n# pass 4\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 411.9772\n",
+          "ok": true
+        },
+        {
+          "argv": [
+            "node",
+            "tools/agile/repair-gate.mjs",
+            "src/cli.mjs",
+            "086d81969f00ecc537025b661779cf7f9f4705405d9df22c64c725e195ab2589"
+          ],
+          "exit": 0,
+          "signal": null,
+          "output": "PASS repair target changed\n",
+          "ok": true
+        },
+        {
+          "argv": [
+            "node",
+            "tools/agile/scenario24.mjs",
+            "tests/adaptive/d884d17e1222198901098bb116898400b0ff2a6e0d0bcd7bdb506a614be7aaa6.json",
+            "d884d17e1222198901098bb116898400b0ff2a6e0d0bcd7bdb506a614be7aaa6"
+          ],
+          "exit": 0,
+          "signal": null,
+          "output": "[{\"history\":[{\"role\":\"user\",\"content\":\"你好，我係 Alex，1990 年出世，角色係 self，每月人工 50000 港元。\"}],\"results\":[{\"id\":\"m1\",\"name\":\"Alex\"},{\"entry_id\":\"e1\"}]},{\"history\":[{\"role\":\"user\",\"content\":\"你好，我係 Alex，1990 年出世，角色係 self，每月人工 50000 港元。\"},{\"role\":\"assistant\",\"content\":\"已記錄：成員 m1（Alex，1990，self）同每月收入 e1（50000 HKD）。\"},{\"role\":\"user\",\"content\":\"而家個 profile 有咩成員同收入？\"}],\"results\":[{\"baseCurrency\":\"HKD\",\"config\":{},\"members\":[{\"id\":\"m1\",\"name\":\"Alex\",\"birthYear\":1990,\"role\":\"self\"}],\"entries\":[{\"id\":\"e1\",\"kind\":\"income\",\"category\":\"salary\",\"amount\":50000,\"currency\":\"HKD\",\"memberId\":\"m1\",\"mode\":\"recurring\",\"date\":null,\"schedule\":{\"frequency\":\"monthly\"},\"optional\":false,\"approximate\":false,\"note\":\"\",\"currencyAssumed\":false}],\"loans\":[],\"assets\":[]}]}]\nVerified 15 assertions\n",
+          "ok": true
+        }
+      ]
+    }
+  ],
+  "ok": true
+}

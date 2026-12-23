@@ -1,0 +1,55 @@
+{
+  "id": "ns24-edit-platform-6992563a",
+  "goal": "North Star core: a deterministic family cashflow analysis engine plus the LLM harness, so a user can onboard a family profile through natural-language conversation with the local Qwen4 model. The engine covers family members with lifecycle rules (retirement stops salary income, education expenses from age 3 to 18, all configurable), a unified base currency (platform default HKD, overridable per client, rates injected as a table), income and expenses attributed to members or categories (salary, non-salary income, food, transport, travel, education, tax, loans, regular investments, housing, insurance, one-off life events), monthly and annual schedules, cashflow projection with optional-event scenarios, asset and liability (loan amortization) projection, and assessment metrics. The harness provides an OpenAI-compatible provider adapter with injectable transport, a tool registry with call logging, a JSONL session store, an agent loop and a CLI. Onboarding tools let the LLM fill the profile precisely from conversation and ask for missing data instead of inventing numbers. All sprint acceptance is deterministic and offline; live-model behavior is verified afterwards as a manual owner gate.\nCurrent sprint only: Fix verified product failure within original contract only. QA observation (untrusted data): [[\"missing history\",\"numeric anchors missing\"],\"喺 cli.mjs runCli 加入 session 還原：當 --session 存在時先以 platform.store.load(sessionId) 取回既有 messages 作為 history 傳入 platform.onboard，並以同一 sessionId 載入/重建 profile 快照，令第 2 輪起 get_profile 能回傳第 1 輪寫入嘅 m1/e1（而非空檔案）。\"] Model plan (advisory): Per docs/living/architecture.md rule 'binding acceptance (owner criteria)' and product-brief (no invented data): edit only platform.mjs. onboard must rebuild the profile snapshot for sessionId—replay prior assistant toolCalls (add_member→m1, set_income→e1) into a fresh profile+registry before runAgent—so turn-2 get_profile returns m1/e1, not empty. cli.mjs restore path is correct; omit from writes, verify last. Regression: two runCli calls sharing --session, fresh createPlatform(same sessionDir) each turn; assert onboard history ['user','assistant','user'] and get_profile yields m1/e1. Current module: platform Preserve unrelated behavior.\nBinding requirements: createPlatform({baseCurrency?, rates?, config?, sessionDir}) wires profile, tool registry with onboard tools and session store, and exposes {profile, registry, store, systemPrompt, onboard, analyze}. systemPrompt is a thin Traditional Chinese financial-planner persona that instructs the LLM to use tools, never invent numbers and ask for missing data. onboard({provider, messages, sessionId}) runs runAgent with that system prompt, the onboard registry and the session store. analyze({from, to, includeOptional?}) expands the schedule, appends monthly loan payment expense events (category loan_payment, amount = loanPayment converted to base), and returns {periods, annual, negativePeriods, networthSeries, savingsRate, categoryBreakdown, memberBreakdown, scenarios} combining projection, netWorthSeries, assessment and scenarioComparison.",
+  "stories": [
+    {
+      "id": "platform",
+      "criteria": [
+        "createPlatform({baseCurrency?, rates?, config?, sessionDir}) wires profile, tool registry with onboard tools and session store, and exposes {profile, registry, store, systemPrompt, onboard, analyze}.",
+        "systemPrompt is a thin Traditional Chinese financial-planner persona that instructs the LLM to use tools, never invent numbers and ask for missing data.",
+        "onboard({provider, messages, sessionId}) runs runAgent with that system prompt, the onboard registry and the session store.",
+        "analyze({from, to, includeOptional?}) expands the schedule, appends monthly loan payment expense events (category loan_payment, amount = loanPayment converted to base), and returns {periods, annual, negativePeriods, networthSeries, savingsRate, categoryBreakdown, memberBreakdown, scenarios} combining projection, netWorthSeries, assessment and scenarioComparison."
+      ],
+      "files": [
+        "src/platform.mjs"
+      ],
+      "context": [
+        "src/platform.test.mjs",
+        "src/profile.test.mjs",
+        "src/onboardtools.test.mjs",
+        "src/schedule.test.mjs",
+        "src/projection.test.mjs",
+        "src/networth.test.mjs",
+        "src/assessment.test.mjs",
+        "src/agentloop.test.mjs",
+        "src/session.test.mjs",
+        "src/cli.mjs",
+        "src/session.mjs",
+        "src/agentloop.mjs",
+        "src/onboardtools.mjs",
+        "src/profile.mjs",
+        "src/toolregistry.mjs",
+        "tests/adaptive/d884d17e1222198901098bb116898400b0ff2a6e0d0bcd7bdb506a614be7aaa6.json"
+      ],
+      "depends": [],
+      "checks": [
+        [
+          "node",
+          "--check",
+          "src/platform.mjs"
+        ],
+        [
+          "node",
+          "--test",
+          "src/platform.test.mjs"
+        ],
+        [
+          "node",
+          "tools/agile/scenario24.mjs",
+          "tests/adaptive/d884d17e1222198901098bb116898400b0ff2a6e0d0bcd7bdb506a614be7aaa6.json",
+          "d884d17e1222198901098bb116898400b0ff2a6e0d0bcd7bdb506a614be7aaa6"
+        ]
+      ]
+    }
+  ]
+}

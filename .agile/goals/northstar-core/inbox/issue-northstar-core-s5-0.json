@@ -1,0 +1,9 @@
+{
+  "question": "Review northstar-core-s5 and choose recovery.",
+  "choices": {
+    "retry": "Resume after correcting the cause",
+    "hold": "Keep this work blocked"
+  },
+  "reason": "Repair limit: Three attempts, identical failure, no source change applied. Trace: dispatch logs only actual calls; test 4 registers 'ok' but never dispatches it, so seq:1 'ok' is unreachable. Implementation matches all three acceptance criteria (Map order, required/unknown logging, onCall before rethrow). Smallest reversible fix is one line in src/toolregistry.test.mjs: dispatch 'ok' before 'bad'; do not weaken the assertion or alter source. Escalation: the sprint runner has not applied this edit across three attempts. Owner decision needed: approve the test edit, or state that acceptance requires a different logging contract.",
+  "created": "2026-12-20T19:35:12.237Z"
+}

@@ -1,0 +1,66 @@
+[
+  {
+    "id": "1",
+    "session": "family",
+    "message": "我月入港幣32000，想知道儲蓄率。",
+    "status": 1,
+    "out": "",
+    "error": "malformed response: missing choices[0].message\n"
+  },
+  {
+    "id": "2",
+    "session": "family",
+    "message": "每月開支24000，按頭先收入計，儲蓄率幾多？",
+    "status": 1,
+    "out": "",
+    "error": "malformed response: missing choices[0].message\n"
+  },
+  {
+    "id": "3",
+    "session": "other",
+    "message": "早晨，你記得我收入嗎？",
+    "status": 1,
+    "out": "",
+    "error": "malformed response: missing choices[0].message\n"
+  },
+  {
+    "id": "4",
+    "session": "math",
+    "message": "月收入港幣80000，月支出45000，另有年費84000，年初現金300000，只計以上年尾現金幾多？",
+    "status": 1,
+    "out": "",
+    "error": "malformed response: missing choices[0].message\n"
+  },
+  {
+    "id": "5",
+    "session": "baseline",
+    "message": "我今年四十歲，人工扣咗強積金之後，每個月大約有三萬蚊可以儲落，想知幾時可以退休。",
+    "status": 1,
+    "out": "",
+    "error": "malformed response: missing choices[0].message\n"
+  },
+  {
+    "id": "6",
+    "session": "baseline",
+    "message": "唔止咁，我另一半每個月都可以儲兩萬蚊，另外我哋仲有八十萬美金擺咗喺外地戶口。",
+    "status": 1,
+    "out": "",
+    "error": "malformed response: missing choices[0].message\n"
+  },
+  {
+    "id": "7",
+    "session": "deep",
+    "message": "我今年四十歲，扣咗強積金之後每個月大約三萬蚊可以儲落，另外我哋仲有八十萬擺咗喺外地戶口，你話我幾時可以退休？",
+    "status": 1,
+    "out": "",
+    "error": "malformed response: missing choices[0].message\n"
+  },
+  {
+    "id": "8",
+    "session": "deep",
+    "message": "更正兩樣：外地戶口嗰八十萬係美金唔係港幣；仲有我頭先講三萬講錯咗，實際每個月只儲到兩萬二。",
+    "status": 1,
+    "out": "",
+    "error": "malformed response: missing choices[0].message\n"
+  }
+]

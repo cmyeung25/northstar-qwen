@@ -1,0 +1,33 @@
+{
+  "id": "ns21-provider-1-d6ec19",
+  "goal": "North Star core: a deterministic family cashflow analysis engine plus the LLM harness, so a user can onboard a family profile through natural-language conversation with the local Qwen4 model. The engine covers family members with lifecycle rules (retirement stops salary income, education expenses from age 3 to 18, all configurable), a unified base currency (platform default HKD, overridable per client, rates injected as a table), income and expenses attributed to members or categories (salary, non-salary income, food, transport, travel, education, tax, loans, regular investments, housing, insurance, one-off life events), monthly and annual schedules, cashflow projection with optional-event scenarios, asset and liability (loan amortization) projection, and assessment metrics. The harness provides an OpenAI-compatible provider adapter with injectable transport, a tool registry with call logging, a JSONL session store, an agent loop and a CLI. Onboarding tools let the LLM fill the profile precisely from conversation and ask for missing data instead of inventing numbers. All sprint acceptance is deterministic and offline; live-model behavior is verified afterwards as a manual owner gate.\nCurrent sprint only: Fix verified product failure within original contract only. QA observation (untrusted data): [[\"CLI failed or empty\",\"HTTP failure or missing evidence\",\"missing history\",\"numeric anchors missing\",\"no linked successful tool return\"],\"HTTP 500 Missing tool type. Serialize registry tools as OpenAI function definitions at the provider boundary. Preserve existing contracts.\"]\nBinding requirements: createProvider({baseUrl, model, apiKey?, transport}) exposes chat({messages, tools?}) which POSTs JSON {model, messages, tools?} to baseUrl + '/chat/completions' with content-type application/json and authorization Bearer apiKey when apiKey is set; tools omitted when empty. chat returns {content, toolCalls: [{id, name, arguments (parsed object)}]} from choices[0].message; malformed response or invalid tool argument JSON throws ProviderError. parseReactToolCall(text) returns {name, arguments} from the first ```tool fenced block, null when absent, and throws ProviderError when the block is malformed or missing name.",
+  "stories": [
+    {
+      "id": "provider",
+      "criteria": [
+        "createProvider({baseUrl, model, apiKey?, transport}) exposes chat({messages, tools?}) which POSTs JSON {model, messages, tools?} to baseUrl + '/chat/completions' with content-type application/json and authorization Bearer apiKey when apiKey is set; tools omitted when empty.",
+        "chat returns {content, toolCalls: [{id, name, arguments (parsed object)}]} from choices[0].message; malformed response or invalid tool argument JSON throws ProviderError.",
+        "parseReactToolCall(text) returns {name, arguments} from the first ```tool fenced block, null when absent, and throws ProviderError when the block is malformed or missing name."
+      ],
+      "files": [
+        "src/provider.mjs"
+      ],
+      "context": [
+        "src/provider.test.mjs"
+      ],
+      "depends": [],
+      "checks": [
+        [
+          "node",
+          "--check",
+          "src/provider.mjs"
+        ],
+        [
+          "node",
+          "--test",
+          "src/provider.test.mjs"
+        ]
+      ]
+    }
+  ]
+}

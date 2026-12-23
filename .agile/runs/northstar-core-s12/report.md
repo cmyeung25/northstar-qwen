@@ -1,0 +1,10 @@
+# northstar-core-s12
+North Star core: a deterministic family cashflow analysis engine plus the LLM harness, so a user can onboard a family profile through natural-language conversation with the local Qwen4 model. The engine covers family members with lifecycle rules (retirement stops salary income, education expenses from age 3 to 18, all configurable), a unified base currency (platform default HKD, overridable per client, rates injected as a table), income and expenses attributed to members or categories (salary, non-salary income, food, transport, travel, education, tax, loans, regular investments, housing, insurance, one-off life events), monthly and annual schedules, cashflow projection with optional-event scenarios, asset and liability (loan amortization) projection, and assessment metrics. The harness provides an OpenAI-compatible provider adapter with injectable transport, a tool registry with call logging, a JSONL session store, an agent loop and a CLI. Onboarding tools let the LLM fill the profile precisely from conversation and ask for missing data instead of inventing numbers. All sprint acceptance is deterministic and offline; live-model behavior is verified afterwards as a manual owner gate.
+Current sprint only: agentloop
+Binding requirements: runAgent({provider, registry, systemPrompt, messages, store?, sessionId?, maxSteps=8}) calls provider.chat with the system prompt first and registry.list() as tools; empty systemPrompt throws. Tool calls are appended as an assistant message, then one {role:'tool', tool_call_id, content} per call carrying JSON of the dispatch result, or {error} JSON when dispatch throws; the loop ends with stopReason 'final' on a response without tool calls or 'max_steps' after maxSteps provider calls; steps counts provider calls. When store and sessionId are given, every message appended by the loop is persisted (incoming user messages are not).
+Task | Next phase | Blocked by | Repairs | Bugs | Drift
+---|---|---|---|---|---
+agentloop | done | - | 0 | 0 | 
+
+Next: none
+Docs 93deec8c90ad

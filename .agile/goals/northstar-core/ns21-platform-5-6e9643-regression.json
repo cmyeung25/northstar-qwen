@@ -1,0 +1,61 @@
+{
+  "at": "2026-12-22T12:53:33.662Z",
+  "proof": [
+    {
+      "id": "platform",
+      "criteria": [
+        "createPlatform({baseCurrency?, rates?, config?, sessionDir}) wires profile, tool registry with onboard tools and session store, and exposes {profile, registry, store, systemPrompt, onboard, analyze}.",
+        "systemPrompt is a thin Traditional Chinese financial-planner persona that instructs the LLM to use tools, never invent numbers and ask for missing data.",
+        "onboard({provider, messages, sessionId}) runs runAgent with that system prompt, the onboard registry and the session store.",
+        "analyze({from, to, includeOptional?}) expands the schedule, appends monthly loan payment expense events (category loan_payment, amount = loanPayment converted to base), and returns {periods, annual, negativePeriods, networthSeries, savingsRate, categoryBreakdown, memberBreakdown, scenarios} combining projection, netWorthSeries, assessment and scenarioComparison.",
+        "Phase 21.2 required defect regression: 喺 platform.mjs 嘅 SYSTEM_PROMPT 規則 7 加硬性限制：每輪生成最終回答前必須核對本輪工具回傳，若無成功 entry_id 則禁止輸出「已記錄／已登記」等字詞，並改為向客戶追問缺料；add_member 的 birth_year 必須來自客戶明確提供，禁止填 0 或猜測。 Original checks remain mandatory. No unchanged target can pass."
+      ],
+      "phase": "done",
+      "stamp": "12a9f0ba067824cb5263b9ad31b7c344993fb73d1c649ae6d4cf71e42ebac586",
+      "verified": true,
+      "review": "PASS. src/platform.mjs rule 7 adds the required hard constraint: verify tool returns, forbid 已記錄/已登記 without entry_id, ask for missing data, birth_year only from explicit customer input (criterion 5). createPlatform exposes {profile, registry, store, systemPrompt, onboard, analyze}; onboard runs runAgent with prompt, onboard registry and store; analyze returns all eight keys with base-converted loan_payment events (criteria 1–4). Evidence: node --test src/platform.test.mjs 2/2 pass; repair-gate PASS (target changed, no-op rejected). Independent amortization recomputation (14322.46/month; 2951652.52 balance) matches test anchors. No regressions found."
+    }
+  ],
+  "results": [
+    {
+      "id": "platform",
+      "checks": [
+        {
+          "argv": [
+            "node",
+            "--check",
+            "src/platform.mjs"
+          ],
+          "exit": 0,
+          "signal": null,
+          "output": "",
+          "ok": true
+        },
+        {
+          "argv": [
+            "node",
+            "--test",
+            "src/platform.test.mjs"
+          ],
+          "exit": 0,
+          "signal": null,
+          "output": "TAP version 13\n# Subtest: end to end: natural language onboarding fills profile and asks for missing data\nok 1 - end to end: natural language onboarding fills profile and asks for missing data\n  ---\n  duration_ms: 30.293\n  type: 'test'\n  ...\n# Subtest: end to end: full family analysis with loan, tax and optional travel\nok 2 - end to end: full family analysis with loan, tax and optional travel\n  ---\n  duration_ms: 4.7032\n  type: 'test'\n  ...\n1..2\n# tests 2\n# suites 0\n# pass 2\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 204.2754\n",
+          "ok": true
+        },
+        {
+          "argv": [
+            "node",
+            "tools/agile/repair-gate.mjs",
+            "src/platform.mjs",
+            "9c1b0db2185e8a389f53c9a4e90ce8a99a78a6e9d0261ff070fba3e82c8e3cd6"
+          ],
+          "exit": 0,
+          "signal": null,
+          "output": "PASS repair target changed\n",
+          "ok": true
+        }
+      ]
+    }
+  ],
+  "ok": true
+}

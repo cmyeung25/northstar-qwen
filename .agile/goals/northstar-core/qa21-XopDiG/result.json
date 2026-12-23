@@ -1,0 +1,16 @@
+{
+  "expected": {
+    "rate": 25,
+    "cash": 636000
+  },
+  "failures": [],
+  "state": "failed",
+  "failedStages": [
+    "baseline",
+    "deep"
+  ],
+  "digest": "3c8688cde7db3fbef2f27dde70a6098b82b6e87f540548ede879c24fa46e0df9",
+  "dir": "Z:\\northstar-qwen\\.agile\\goals\\northstar-core\\qa21-XopDiG",
+  "target": "cli",
+  "repair": "在 cli.mjs 的 runCli 中，於呼叫 platform.onboard 前記錄 incoming history 長度，emit 時只輸出 finalMessages.slice(該長度) 內 role==='assistant' 且 content 非空的訊息，避免重播上一輪回答"
+}

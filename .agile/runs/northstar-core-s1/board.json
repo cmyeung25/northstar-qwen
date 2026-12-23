@@ -1,0 +1,239 @@
+{
+  "id": "northstar-core-s1",
+  "goal": "North Star core: a deterministic family cashflow analysis engine plus the LLM harness, so a user can onboard a family profile through natural-language conversation with the local Qwen4 model. The engine covers family members with lifecycle rules (retirement stops salary income, education expenses from age 3 to 18, all configurable), a unified base currency (platform default HKD, overridable per client, rates injected as a table), income and expenses attributed to members or categories (salary, non-salary income, food, transport, travel, education, tax, loans, regular investments, housing, insurance, one-off life events), monthly and annual schedules, cashflow projection with optional-event scenarios, asset and liability (loan amortization) projection, and assessment metrics. The harness provides an OpenAI-compatible provider adapter with injectable transport, a tool registry with call logging, a JSONL session store, an agent loop and a CLI. Onboarding tools let the LLM fill the profile precisely from conversation and ask for missing data instead of inventing numbers. All sprint acceptance is deterministic and offline; live-model behavior is verified afterwards as a manual owner gate.\nCurrent sprint only: members\nBinding requirements: createMember validates {id (slug pattern ^[a-z][a-z0-9-]{0,49}$), name (non-blank string), birthYear (integer 1900-2200), role (default 'other', one of self/spouse/child/dependent/other)} and returns the member object. ageAt(member, year) returns year minus birthYear; non-integer year throws. isSalaryActive(member, year, config) is true while member age is below retirementAge (default 65, configurable positive integer). isEducationActive(member, year, config) is true for ages from educationStartAge (default 3) up to educationEndAge-1 (default 18); invalid config (start >= end) throws.",
+  "ownerGoal": "northstar-core",
+  "demo": false,
+  "chief": {
+    "result": {
+      "report": "Plan (one active step at a time):\n1. Prerequisite: settle config contract — defaults retirementAge 65, educationStartAge 3, educationEndAge 18; positive-integer validation, start>=end throws. Largest uncertainty; both lifecycle rules depend on it.\n2. createMember: id slug regex, non-blank name, birthYear 1900-2200 integer, role default 'other' + enum; returns member.\n3. ageAt: year-birthYear; non-integer year throws.\n4. isSalaryActive: age < retirementAge.\n5. isEducationActive: start <= age <= end-1.\n6. End-to-end: node --check then node --test src/members.test.mjs.\nBlocked: none. Live-model gate deferred to owner."
+    },
+    "usage": {
+      "completion_tokens": 334,
+      "prompt_tokens": 1075,
+      "total_tokens": 1409,
+      "prompt_tokens_details": {
+        "cached_tokens": 280
+      }
+    },
+    "model": "qwen4",
+    "role": "chief",
+    "at": "2026-12-20T19:00:35.733Z"
+  },
+  "tasks": [
+    {
+      "id": "members",
+      "criteria": [
+        "createMember validates {id (slug pattern ^[a-z][a-z0-9-]{0,49}$), name (non-blank string), birthYear (integer 1900-2200), role (default 'other', one of self/spouse/child/dependent/other)} and returns the member object.",
+        "ageAt(member, year) returns year minus birthYear; non-integer year throws.",
+        "isSalaryActive(member, year, config) is true while member age is below retirementAge (default 65, configurable positive integer).",
+        "isEducationActive(member, year, config) is true for ages from educationStartAge (default 3) up to educationEndAge-1 (default 18); invalid config (start >= end) throws."
+      ],
+      "files": [
+        "src/members.mjs"
+      ],
+      "context": [
+        "src/members.test.mjs"
+      ],
+      "checks": [
+        [
+          "node",
+          "--check",
+          "src/members.mjs"
+        ],
+        [
+          "node",
+          "--test",
+          "src/members.test.mjs"
+        ]
+      ],
+      "depends": [],
+      "priority": 0,
+      "phase": "done",
+      "bugs": [],
+      "repairs": 0,
+      "history": [
+        {
+          "phase": "ba",
+          "stamp": "a85d200df87bdd75646a93c5a83d3c795ecb9cfb48449dbff1f52542e72ca89e",
+          "at": "2026-12-20T19:00:35.973Z",
+          "answer": {
+            "result": {
+              "report": "Stories: (1) As a planner I create validated members; (2) as a planner I compute age; (3) as a planner I detect salary/education windows.\nAcceptance: mirror the four binding clauses; tests in src/members.test.mjs cover them.\nEdge cases: id length 50/51, uppercase id, name whitespace-only, birthYear 1900/2200, non-integer retirementAge, missing config object.\nConflicts: goal says education \"3 to 18\"; binding+test say end exclusive (17 true, 18 false). Binding governs.\nMissing: id max-length test, role enum exhaustiveness, config validation for non-integer/zero ages, currency (n/a this sprint)."
+            },
+            "usage": {
+              "completion_tokens": 286,
+              "prompt_tokens": 2252,
+              "total_tokens": 2538,
+              "prompt_tokens_details": {
+                "cached_tokens": 301
+              }
+            },
+            "model": "qwen4",
+            "role": "ba",
+            "at": "2026-12-20T19:01:00.237Z"
+          }
+        },
+        {
+          "phase": "designer",
+          "stamp": "a85d200df87bdd75646a93c5a83d3c795ecb9cfb48449dbff1f52542e72ca89e",
+          "at": "2026-12-20T19:01:00.470Z",
+          "answer": {
+            "result": {
+              "report": "Evidence: src/members.mjs is null (not written); src/members.test.mjs is the only source. Proposal: pure ESM exports createMember, ageAt, isSalaryActive, isEducationActive; no I/O, no currency. Error contract: throw TypeError for wrong types, RangeError for out-of-domain values (birthYear, non-integer year, retirementAge<=0, start>=end), with messages naming field and value. Defaults: role 'other', retirementAge 65, educationStartAge 3, educationEndAge 18 (end exclusive per binding, overriding goal's \"3 to 18\"). Empty state: none — no collections. Caller experience: config optional, immutable input. No writes made."
+            },
+            "usage": {
+              "completion_tokens": 265,
+              "prompt_tokens": 2425,
+              "total_tokens": 2690,
+              "prompt_tokens_details": {
+                "cached_tokens": 0
+              }
+            },
+            "model": "qwen4",
+            "role": "designer",
+            "at": "2026-12-20T19:01:27.035Z"
+          }
+        },
+        {
+          "phase": "lead",
+          "stamp": "a85d200df87bdd75646a93c5a83d3c795ecb9cfb48449dbff1f52542e72ca89e",
+          "at": "2026-12-20T19:01:27.265Z",
+          "answer": {
+            "result": {
+              "report": "Path: tests → src/members.mjs (null) → four pure exports; no storage, no readers/writers beyond callers. Options: (A) one module, inline defaults/validation; (B) separate config module. Choose A: smallest, reversible, fully testable offline; downside is duplicated validation if later sprints share config — extract then. Steps: createMember → ageAt → isSalaryActive → isEducationActive → node --test src/members.test.mjs. Failure: repeated calls are stateless; invalid config throws per call, no cached state. Invariant test: age 17 true, 18 false; retirementAge 0 throws."
+            },
+            "usage": {
+              "completion_tokens": 282,
+              "prompt_tokens": 2575,
+              "total_tokens": 2857,
+              "prompt_tokens_details": {
+                "cached_tokens": 0
+              }
+            },
+            "model": "qwen4",
+            "role": "lead",
+            "at": "2026-12-20T19:01:54.506Z"
+          }
+        },
+        {
+          "phase": "dev",
+          "stamp": "a85d200df87bdd75646a93c5a83d3c795ecb9cfb48449dbff1f52542e72ca89e",
+          "at": "2026-12-20T19:01:54.735Z",
+          "answer": {
+            "result": {
+              "report": "Proposed src/members.mjs: pure ESM, four exports. createMember validates id slug ^[a-z][a-z0-9-]{0,49}$, non-blank name, integer birthYear 1900-2200, role enum defaulting to 'other'; throws TypeError/RangeError naming field. ageAt returns year-birthYear, throws on non-integer year. isSalaryActive: age < retirementAge (default 65, positive integer). isEducationActive: start<=age<end (defaults 3/18, end exclusive per binding), throws when start>=end. No I/O, no state. Not run: no tool access; sprint runner should execute node --test src/members.test.mjs.",
+              "file0": "const ID_PATTERN = /^[a-z][a-z0-9-]{0,49}$/\nconst ROLES = ['self', 'spouse', 'child', 'dependent', 'other']\n\nconst DEFAULTS = {\n  retirementAge: 65,\n  educationStartAge: 3,\n  educationEndAge: 18\n}\n\nfunction assertInteger(value, field) {\n  if (typeof value !== 'number' || !Number.isInteger(value)) {\n    throw new TypeError(`${field} must be an integer, received ${String(value)}`)\n  }\n}\n\nfunction assertPositiveInteger(value, field) {\n  assertInteger(value, field)\n  if (value <= 0) {\n    throw new RangeError(`${field} must be a positive integer, received ${value}`)\n  }\n}\n\nfunction requireMember(member) {\n  if (member === null || typeof member !== 'object' || typeof member.birthYear !== 'number') {\n    throw new TypeError('member must be a member object created by createMember')\n  }\n}\n\nexport function createMember(input) {\n  if (input === null || typeof input !== 'object') {\n    throw new TypeError('member input must be an object')\n  }\n\n  const {id, name, birthYear, role = 'other'} = input\n\n  if (typeof id !== 'string' || !ID_PATTERN.test(id)) {\n    throw new RangeError(`id must match ${ID_PATTERN}, received ${String(id)}`)\n  }\n\n  if (typeof name !== 'string' || name.trim() === '') {\n    throw new TypeError(`name must be a non-blank string, received ${String(name)}`)\n  }\n\n  assertInteger(birthYear, 'birthYear')\n  if (birthYear < 1900 || birthYear > 2200) {\n    throw new RangeError(`birthYear must be between 1900 and 2200, received ${birthYear}`)\n  }\n\n  if (typeof role !== 'string' || !ROLES.includes(role)) {\n    throw new RangeError(`role must be one of ${ROLES.join(', ')}, received ${String(role)}`)\n  }\n\n  return {id, name, birthYear, role}\n}\n\nexport function ageAt(member, year) {\n  requireMember(member)\n  assertInteger(year, 'year')\n  return year - member.birthYear\n}\n\nexport function isSalaryActive(member, year, config = {}) {\n  requireMember(member)\n  const options = config === null || typeof config !== 'object' ? {} : config\n  const retirementAge = options.retirementAge === undefined\n    ? DEFAULTS.retirementAge\n    : options.retirementAge\n  assertPositiveInteger(retirementAge, 'retirementAge')\n  return ageAt(member, year) < retirementAge\n}\n\nexport function isEducationActive(member, year, config = {}) {\n  requireMember(member)\n  const options = config === null || typeof config !== 'object' ? {} : config\n  const start = options.educationStartAge === undefined\n    ? DEFAULTS.educationStartAge\n    : options.educationStartAge\n  const end = options.educationEndAge === undefined\n    ? DEFAULTS.educationEndAge\n    : options.educationEndAge\n  assertInteger(start, 'educationStartAge')\n  assertInteger(end, 'educationEndAge')\n  if (start >= end) {\n    throw new RangeError(`educationStartAge (${start}) must be less than educationEndAge (${end})`)\n  }\n  const age = ageAt(member, year)\n  return age >= start && age < end\n}\n"
+            },
+            "usage": {
+              "completion_tokens": 1207,
+              "prompt_tokens": 2589,
+              "total_tokens": 3796,
+              "prompt_tokens_details": {
+                "cached_tokens": 288
+              }
+            },
+            "model": "qwen4",
+            "role": "dev",
+            "at": "2026-12-20T19:03:07.887Z"
+          },
+          "original": {
+            "src/members.mjs": null
+          }
+        },
+        {
+          "phase": "qa",
+          "stamp": "45d573efe29277de7e6eb7ac5cf7f5e2f383addc4d057ac130a32cdafad60874",
+          "at": "2026-12-20T19:03:08.126Z",
+          "checks": [
+            {
+              "argv": [
+                "node",
+                "--check",
+                "src/members.mjs"
+              ],
+              "exit": 0,
+              "signal": null,
+              "output": "",
+              "ok": true
+            },
+            {
+              "argv": [
+                "node",
+                "--test",
+                "src/members.test.mjs"
+              ],
+              "exit": 0,
+              "signal": null,
+              "output": "TAP version 13\n# Subtest: createMember valid with default role\nok 1 - createMember valid with default role\n  ---\n  duration_ms: 2.717\n  type: 'test'\n  ...\n# Subtest: createMember explicit role\nok 2 - createMember explicit role\n  ---\n  duration_ms: 0.2914\n  type: 'test'\n  ...\n# Subtest: createMember rejects bad input\nok 3 - createMember rejects bad input\n  ---\n  duration_ms: 0.867\n  type: 'test'\n  ...\n# Subtest: ageAt\nok 4 - ageAt\n  ---\n  duration_ms: 0.3566\n  type: 'test'\n  ...\n# Subtest: isSalaryActive default retirement age 65\nok 5 - isSalaryActive default retirement age 65\n  ---\n  duration_ms: 0.3748\n  type: 'test'\n  ...\n# Subtest: isSalaryActive custom retirementAge\nok 6 - isSalaryActive custom retirementAge\n  ---\n  duration_ms: 0.2882\n  type: 'test'\n  ...\n# Subtest: isEducationActive default ages 3..17\nok 7 - isEducationActive default ages 3..17\n  ---\n  duration_ms: 0.3574\n  type: 'test'\n  ...\n# Subtest: isEducationActive custom config and invalid config\nok 8 - isEducationActive custom config and invalid config\n  ---\n  duration_ms: 0.2356\n  type: 'test'\n  ...\n1..8\n# tests 8\n# suites 0\n# pass 8\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 200.4015\n",
+              "ok": true
+            }
+          ],
+          "answer": {
+            "result": {
+              "report": "Independently hand-derived: birthYear 1961 → age 64 in 2025 (salary true), 65 in 2026 (false); birthYear 2020 → education true at 3..17, false at 2 and 18; custom 4..22 true at 4, false at 3. Source matches: ID regex, 1900-2200 range, role whitelist/default, non-integer year throws, retirementAge positive-integer check, start>=end throws. Negative cases ('Bad ID','1bad','king',birthYear 25, retirementAge 0) all throw. 8/8 tests pass offline. No demonstrable defect. Minor untested boundaries (id length 50, birthYear 1900/2200) are not acceptance failures.",
+              "verdict": "PASS"
+            },
+            "usage": {
+              "completion_tokens": 748,
+              "prompt_tokens": 3495,
+              "total_tokens": 4243,
+              "prompt_tokens_details": {
+                "cached_tokens": 295
+              }
+            },
+            "model": "qwen4",
+            "role": "qa",
+            "at": "2026-12-20T19:04:02.696Z"
+          }
+        },
+        {
+          "phase": "review",
+          "stamp": "45d573efe29277de7e6eb7ac5cf7f5e2f383addc4d057ac130a32cdafad60874",
+          "at": "2026-12-20T19:04:02.921Z",
+          "checks": [
+            {
+              "argv": [
+                "node",
+                "--check",
+                "src/members.mjs"
+              ],
+              "exit": 0,
+              "signal": null,
+              "output": "",
+              "ok": true
+            },
+            {
+              "argv": [
+                "node",
+                "--test",
+                "src/members.test.mjs"
+              ],
+              "exit": 0,
+              "signal": null,
+              "output": "TAP version 13\n# Subtest: createMember valid with default role\nok 1 - createMember valid with default role\n  ---\n  duration_ms: 2.1274\n  type: 'test'\n  ...\n# Subtest: createMember explicit role\nok 2 - createMember explicit role\n  ---\n  duration_ms: 0.2116\n  type: 'test'\n  ...\n# Subtest: createMember rejects bad input\nok 3 - createMember rejects bad input\n  ---\n  duration_ms: 0.6722\n  type: 'test'\n  ...\n# Subtest: ageAt\nok 4 - ageAt\n  ---\n  duration_ms: 0.2416\n  type: 'test'\n  ...\n# Subtest: isSalaryActive default retirement age 65\nok 5 - isSalaryActive default retirement age 65\n  ---\n  duration_ms: 0.3235\n  type: 'test'\n  ...\n# Subtest: isSalaryActive custom retirementAge\nok 6 - isSalaryActive custom retirementAge\n  ---\n  duration_ms: 0.2216\n  type: 'test'\n  ...\n# Subtest: isEducationActive default ages 3..17\nok 7 - isEducationActive default ages 3..17\n  ---\n  duration_ms: 0.3001\n  type: 'test'\n  ...\n# Subtest: isEducationActive custom config and invalid config\nok 8 - isEducationActive custom config and invalid config\n  ---\n  duration_ms: 0.1992\n  type: 'test'\n  ...\n1..8\n# tests 8\n# suites 0\n# pass 8\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 168.5723\n",
+              "ok": true
+            }
+          ],
+          "answer": {
+            "result": {
+              "report": "All four acceptance criteria are supported by src/members.mjs and the 8/8 passing node:test run. Independent checks: 2026-1990=36; birthYear 1961 → age 64 in 2025 (salary true), 65 in 2026 (false); birthYear 2020 → education true at ages 3..17, false at 2 and 18; start>=end and retirementAge 0 throw. Regex, defaults and integer guards match the spec literally. Advisory gaps (not failures): no test for 50-char id, birthYear 1900/2200 boundaries, or negative education ages. No regressions or unit errors found.",
+              "verdict": "PASS"
+            },
+            "usage": {
+              "completion_tokens": 861,
+              "prompt_tokens": 3515,
+              "total_tokens": 4376,
+              "prompt_tokens_details": {
+                "cached_tokens": 304
+              }
+            },
+            "model": "qwen4",
+            "role": "review",
+            "at": "2026-12-20T19:05:03.661Z"
+          }
+        }
+      ],
+      "digest": "45d573efe29277de7e6eb7ac5cf7f5e2f383addc4d057ac130a32cdafad60874"
+    }
+  ]
+}

@@ -1,0 +1,49 @@
+{
+  "id": "ns21-cli-7-3c8688",
+  "goal": "North Star core: a deterministic family cashflow analysis engine plus the LLM harness, so a user can onboard a family profile through natural-language conversation with the local Qwen4 model. The engine covers family members with lifecycle rules (retirement stops salary income, education expenses from age 3 to 18, all configurable), a unified base currency (platform default HKD, overridable per client, rates injected as a table), income and expenses attributed to members or categories (salary, non-salary income, food, transport, travel, education, tax, loans, regular investments, housing, insurance, one-off life events), monthly and annual schedules, cashflow projection with optional-event scenarios, asset and liability (loan amortization) projection, and assessment metrics. The harness provides an OpenAI-compatible provider adapter with injectable transport, a tool registry with call logging, a JSONL session store, an agent loop and a CLI. Onboarding tools let the LLM fill the profile precisely from conversation and ask for missing data instead of inventing numbers. All sprint acceptance is deterministic and offline; live-model behavior is verified afterwards as a manual owner gate.\nCurrent sprint only: Fix verified product failure within original contract only. QA observation (untrusted data): [[],\"在 cli.mjs 的 runCli 中，於呼叫 platform.onboard 前記錄 incoming history 長度，emit 時只輸出 finalMessages.slice(該長度) 內 role==='assistant' 且 content 非空的訊息，避免重播上一輪回答\"]\nBinding requirements: async runCli({argv, provider, platform, log?}) supports --help (prints usage, never calls the provider) and --mode once --message <text> [--session <safe-slug>]; unknown flags, unknown mode, missing message and invalid session ids throw. once mode persists the incoming user message when --session is given, runs platform.onboard, prints each assistant content through log, and returns {exitCode: 0, output, messages}. Running cli.mjs as a program wires a provider from NS_PROVIDER_BASE_URL (default https://qwen4.localhost:1355/v1) and NS_PROVIDER_MODEL (default qwen4) with createPlatform({sessionDir: '.agile/sessions'}); this top-level path must not run on import. Phase 21.2 required defect regression: 在 cli.mjs 的 runCli 中，於呼叫 platform.onboard 前記錄 incoming history 長度，emit 時只輸出 finalMessages.slice(該長度) 內 role==='assistant' 且 content 非空的訊息，避免重播上一輪回答 Original checks remain mandatory. No unchanged target can pass.",
+  "stories": [
+    {
+      "id": "cli",
+      "criteria": [
+        "async runCli({argv, provider, platform, log?}) supports --help (prints usage, never calls the provider) and --mode once --message <text> [--session <safe-slug>]; unknown flags, unknown mode, missing message and invalid session ids throw.",
+        "once mode persists the incoming user message when --session is given, runs platform.onboard, prints each assistant content through log, and returns {exitCode: 0, output, messages}.",
+        "Running cli.mjs as a program wires a provider from NS_PROVIDER_BASE_URL (default https://qwen4.localhost:1355/v1) and NS_PROVIDER_MODEL (default qwen4) with createPlatform({sessionDir: '.agile/sessions'}); this top-level path must not run on import.",
+        "Phase 21.2 required defect regression: 在 cli.mjs 的 runCli 中，於呼叫 platform.onboard 前記錄 incoming history 長度，emit 時只輸出 finalMessages.slice(該長度) 內 role==='assistant' 且 content 非空的訊息，避免重播上一輪回答 Original checks remain mandatory. No unchanged target can pass."
+      ],
+      "files": [
+        "src/cli.mjs"
+      ],
+      "context": [
+        "src/cli.test.mjs",
+        "src/platform.test.mjs",
+        "src/agentloop.test.mjs",
+        "tests/adaptive/d884d17e1222198901098bb116898400b0ff2a6e0d0bcd7bdb506a614be7aaa6.json"
+      ],
+      "depends": [],
+      "checks": [
+        [
+          "node",
+          "--check",
+          "src/cli.mjs"
+        ],
+        [
+          "node",
+          "--test",
+          "src/cli.test.mjs"
+        ],
+        [
+          "node",
+          "tools/agile/repair-gate.mjs",
+          "src/cli.mjs",
+          "086d81969f00ecc537025b661779cf7f9f4705405d9df22c64c725e195ab2589"
+        ],
+        [
+          "node",
+          "tools/agile/scenario24.mjs",
+          "tests/adaptive/d884d17e1222198901098bb116898400b0ff2a6e0d0bcd7bdb506a614be7aaa6.json",
+          "d884d17e1222198901098bb116898400b0ff2a6e0d0bcd7bdb506a614be7aaa6"
+        ]
+      ]
+    }
+  ]
+}

@@ -1,0 +1,234 @@
+[
+  {
+    "argv": [
+      "node",
+      "--check",
+      "src/schedule.mjs"
+    ],
+    "exit": 0,
+    "signal": null,
+    "output": "",
+    "ok": true
+  },
+  {
+    "argv": [
+      "node",
+      "--test",
+      "src/schedule.test.mjs"
+    ],
+    "exit": 0,
+    "signal": null,
+    "output": "TAP version 13\n# Subtest: expands all entries into sorted dated events\nok 1 - expands all entries into sorted dated events\n  ---\n  duration_ms: 2.2755\n  type: 'test'\n  ...\n# Subtest: salary events gated by retirement age\nok 2 - salary events gated by retirement age\n  ---\n  duration_ms: 1.0891\n  type: 'test'\n  ...\n# Subtest: education gated by member age 3..17\nok 3 - education gated by member age 3..17\n  ---\n  duration_ms: 0.3522\n  type: 'test'\n  ...\n# Subtest: education stops when member too young\nok 4 - education stops when member too young\n  ---\n  duration_ms: 0.1797\n  type: 'test'\n  ...\n# Subtest: annual and one_off events land in correct months\nok 5 - annual and one_off events land in correct months\n  ---\n  duration_ms: 0.2887\n  type: 'test'\n  ...\n# Subtest: amounts converted to base currency\nok 6 - amounts converted to base currency\n  ---\n  duration_ms: 1.0644\n  type: 'test'\n  ...\n# Subtest: unassigned member is null and recurring events are not oneOff\nok 7 - unassigned member is null and recurring events are not oneOff\n  ---\n  duration_ms: 0.2272\n  type: 'test'\n  ...\n# Subtest: invalid range or month throws\nok 8 - invalid range or month throws\n  ---\n  duration_ms: 0.3795\n  type: 'test'\n  ...\n# Subtest: salary for unknown member throws\nok 9 - salary for unknown member throws\n  ---\n  duration_ms: 0.3658\n  type: 'test'\n  ...\n1..9\n# tests 9\n# suites 0\n# pass 9\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 168.7539\n",
+    "ok": true
+  },
+  {
+    "argv": [
+      "node",
+      "--check",
+      "src/projection.mjs"
+    ],
+    "exit": 0,
+    "signal": null,
+    "output": "",
+    "ok": true
+  },
+  {
+    "argv": [
+      "node",
+      "--test",
+      "src/projection.test.mjs"
+    ],
+    "exit": 0,
+    "signal": null,
+    "output": "TAP version 13\n# Subtest: monthly periods with income, expense, net and running balance\nok 1 - monthly periods with income, expense, net and running balance\n  ---\n  duration_ms: 2.3642\n  type: 'test'\n  ...\n# Subtest: includeOptional false excludes optional events\nok 2 - includeOptional false excludes optional events\n  ---\n  duration_ms: 0.1887\n  type: 'test'\n  ...\n# Subtest: annual aggregation\nok 3 - annual aggregation\n  ---\n  duration_ms: 0.2782\n  type: 'test'\n  ...\n# Subtest: negativePeriods detected\nok 4 - negativePeriods detected\n  ---\n  duration_ms: 0.1599\n  type: 'test'\n  ...\n# Subtest: empty events give zero periods at initial balance\nok 5 - empty events give zero periods at initial balance\n  ---\n  duration_ms: 0.2688\n  type: 'test'\n  ...\n# Subtest: invalid range throws\nok 6 - invalid range throws\n  ---\n  duration_ms: 0.2635\n  type: 'test'\n  ...\n1..6\n# tests 6\n# suites 0\n# pass 6\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 140.7337\n",
+    "ok": true
+  },
+  {
+    "argv": [
+      "node",
+      "--check",
+      "src/networth.mjs"
+    ],
+    "exit": 0,
+    "signal": null,
+    "output": "",
+    "ok": true
+  },
+  {
+    "argv": [
+      "node",
+      "--test",
+      "src/networth.test.mjs"
+    ],
+    "exit": 0,
+    "signal": null,
+    "output": "TAP version 13\n# Subtest: loanPayment standard amortization anchor\nok 1 - loanPayment standard amortization anchor\n  ---\n  duration_ms: 1.0874\n  type: 'test'\n  ...\n# Subtest: loanPayment zero rate splits principal by month count\nok 2 - loanPayment zero rate splits principal by month count\n  ---\n  duration_ms: 0.1624\n  type: 'test'\n  ...\n# Subtest: loanPayment validates input\nok 3 - loanPayment validates input\n  ---\n  duration_ms: 0.2969\n  type: 'test'\n  ...\n# Subtest: loanBalanceAt endpoints and monotonic decrease\nok 4 - loanBalanceAt endpoints and monotonic decrease\n  ---\n  duration_ms: 0.4692\n  type: 'test'\n  ...\n# Subtest: loanBalanceAt zero rate\nok 5 - loanBalanceAt zero rate\n  ---\n  duration_ms: 0.1821\n  type: 'test'\n  ...\n# Subtest: netWorth converts to base currency\nok 6 - netWorth converts to base currency\n  ---\n  duration_ms: 0.3459\n  type: 'test'\n  ...\n# Subtest: netWorth rejects negative values\nok 7 - netWorth rejects negative values\n  ---\n  duration_ms: 0.235\n  type: 'test'\n  ...\n# Subtest: netWorthSeries loan start offset\nok 8 - netWorthSeries loan start offset\n  ---\n  duration_ms: 0.9622\n  type: 'test'\n  ...\n# Subtest: netWorthSeries year rollover\nok 9 - netWorthSeries year rollover\n  ---\n  duration_ms: 0.4262\n  type: 'test'\n  ...\n# Subtest: netWorthSeries validates months\nok 10 - netWorthSeries validates months\n  ---\n  duration_ms: 0.4713\n  type: 'test'\n  ...\n1..10\n# tests 10\n# suites 0\n# pass 10\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 154.5998\n",
+    "ok": true
+  },
+  {
+    "argv": [
+      "node",
+      "--check",
+      "src/assessment.mjs"
+    ],
+    "exit": 0,
+    "signal": null,
+    "output": "",
+    "ok": true
+  },
+  {
+    "argv": [
+      "node",
+      "--test",
+      "src/assessment.test.mjs"
+    ],
+    "exit": 0,
+    "signal": null,
+    "output": "TAP version 13\n# Subtest: savingsRate ratio and zero-income guard\nok 1 - savingsRate ratio and zero-income guard\n  ---\n  duration_ms: 0.791\n  type: 'test'\n  ...\n# Subtest: categoryBreakdown sums expenses only\nok 2 - categoryBreakdown sums expenses only\n  ---\n  duration_ms: 0.8343\n  type: 'test'\n  ...\n# Subtest: memberBreakdown nets income minus expense per member\nok 3 - memberBreakdown nets income minus expense per member\n  ---\n  duration_ms: 0.2251\n  type: 'test'\n  ...\n# Subtest: upcomingOneoffs window and filters\nok 4 - upcomingOneoffs window and filters\n  ---\n  duration_ms: 0.3312\n  type: 'test'\n  ...\n# Subtest: scenarioComparison delta equals optional impact\nok 5 - scenarioComparison delta equals optional impact\n  ---\n  duration_ms: 0.8246\n  type: 'test'\n  ...\n1..5\n# tests 5\n# suites 0\n# pass 5\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 141.0306\n",
+    "ok": true
+  },
+  {
+    "argv": [
+      "node",
+      "--check",
+      "src/provider.mjs"
+    ],
+    "exit": 0,
+    "signal": null,
+    "output": "",
+    "ok": true
+  },
+  {
+    "argv": [
+      "node",
+      "--test",
+      "src/provider.test.mjs"
+    ],
+    "exit": 0,
+    "signal": null,
+    "output": "TAP version 13\n# Subtest: chat builds OpenAI-compatible request and normalizes response\nok 1 - chat builds OpenAI-compatible request and normalizes response\n  ---\n  duration_ms: 2.8309\n  type: 'test'\n  ...\n# Subtest: chat omits tools when empty and handles plain text\nok 2 - chat omits tools when empty and handles plain text\n  ---\n  duration_ms: 0.3642\n  type: 'test'\n  ...\n# Subtest: chat throws on malformed response or arguments\nok 3 - chat throws on malformed response or arguments\n  ---\n  duration_ms: 0.7023\n  type: 'test'\n  ...\n# Subtest: no apiKey means no authorization header\nok 4 - no apiKey means no authorization header\n  ---\n  duration_ms: 0.193\n  type: 'test'\n  ...\n# Subtest: parseReactToolCall extracts first tool block\nok 5 - parseReactToolCall extracts first tool block\n  ---\n  duration_ms: 0.4864\n  type: 'test'\n  ...\n1..5\n# tests 5\n# suites 0\n# pass 5\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 150.2536\n",
+    "ok": true
+  },
+  {
+    "argv": [
+      "node",
+      "--check",
+      "src/session.mjs"
+    ],
+    "exit": 0,
+    "signal": null,
+    "output": "",
+    "ok": true
+  },
+  {
+    "argv": [
+      "node",
+      "--test",
+      "src/session.test.mjs"
+    ],
+    "exit": 0,
+    "signal": null,
+    "output": "TAP version 13\n# Subtest: append and load round trip in order\nok 1 - append and load round trip in order\n  ---\n  duration_ms: 6.9667\n  type: 'test'\n  ...\n# Subtest: tool message fields persist\nok 2 - tool message fields persist\n  ---\n  duration_ms: 2.2753\n  type: 'test'\n  ...\n# Subtest: load missing session returns empty\nok 3 - load missing session returns empty\n  ---\n  duration_ms: 0.4775\n  type: 'test'\n  ...\n# Subtest: invalid session id throws\nok 4 - invalid session id throws\n  ---\n  duration_ms: 0.6547\n  type: 'test'\n  ...\n# Subtest: invalid role throws\nok 5 - invalid role throws\n  ---\n  duration_ms: 0.4274\n  type: 'test'\n  ...\n# Subtest: listSessions sorted\nok 6 - listSessions sorted\n  ---\n  duration_ms: 0.9136\n  type: 'test'\n  ...\n# Subtest: corrupt line throws\nok 7 - corrupt line throws\n  ---\n  duration_ms: 1.9877\n  type: 'test'\n  ...\n# Subtest: seq continues after reopening existing file\nok 8 - seq continues after reopening existing file\n  ---\n  duration_ms: 2.3129\n  type: 'test'\n  ...\n1..8\n# tests 8\n# suites 0\n# pass 8\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 165.1653\n",
+    "ok": true
+  },
+  {
+    "argv": [
+      "node",
+      "--check",
+      "src/agentloop.mjs"
+    ],
+    "exit": 0,
+    "signal": null,
+    "output": "",
+    "ok": true
+  },
+  {
+    "argv": [
+      "node",
+      "--test",
+      "src/agentloop.test.mjs"
+    ],
+    "exit": 0,
+    "signal": null,
+    "output": "TAP version 13\n# Subtest: tool call loop: dispatch, feed result, final answer\nok 1 - tool call loop: dispatch, feed result, final answer\n  ---\n  duration_ms: 11.217\n  type: 'test'\n  ...\n# Subtest: tool error is fed back and loop continues\nok 2 - tool error is fed back and loop continues\n  ---\n  duration_ms: 0.3307\n  type: 'test'\n  ...\n# Subtest: maxSteps stops the loop\nok 3 - maxSteps stops the loop\n  ---\n  duration_ms: 0.289\n  type: 'test'\n  ...\n# Subtest: immediate final answer\nok 4 - immediate final answer\n  ---\n  duration_ms: 0.1524\n  type: 'test'\n  ...\n# Subtest: missing system prompt throws\nok 5 - missing system prompt throws\n  ---\n  duration_ms: 0.5251\n  type: 'test'\n  ...\n1..5\n# tests 5\n# suites 0\n# pass 5\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 162.2798\n",
+    "ok": true
+  },
+  {
+    "argv": [
+      "node",
+      "--check",
+      "src/profile.mjs"
+    ],
+    "exit": 0,
+    "signal": null,
+    "output": "",
+    "ok": true
+  },
+  {
+    "argv": [
+      "node",
+      "--test",
+      "src/profile.test.mjs"
+    ],
+    "exit": 0,
+    "signal": null,
+    "output": "TAP version 13\n# Subtest: addMember and duplicate rejection\nok 1 - addMember and duplicate rejection\n  ---\n  duration_ms: 1.7109\n  type: 'test'\n  ...\n# Subtest: setIncome requires existing member; currency defaults to base with assumed flag\nok 2 - setIncome requires existing member; currency defaults to base with assumed flag\n  ---\n  duration_ms: 0.4934\n  type: 'test'\n  ...\n# Subtest: setIncome explicit currency is not assumed\nok 3 - setIncome explicit currency is not assumed\n  ---\n  duration_ms: 0.4455\n  type: 'test'\n  ...\n# Subtest: addExpense validates category and mode shapes\nok 4 - addExpense validates category and mode shapes\n  ---\n  duration_ms: 0.5444\n  type: 'test'\n  ...\n# Subtest: addLoan validates via amortization\nok 5 - addLoan validates via amortization\n  ---\n  duration_ms: 0.5118\n  type: 'test'\n  ...\n# Subtest: addAsset stores currency\nok 6 - addAsset stores currency\n  ---\n  duration_ms: 0.9203\n  type: 'test'\n  ...\n# Subtest: audit: empty profile missing members\nok 7 - audit: empty profile missing members\n  ---\n  duration_ms: 0.5161\n  type: 'test'\n  ...\n# Subtest: audit: flags assumed currency and other-category expenses\nok 8 - audit: flags assumed currency and other-category expenses\n  ---\n  duration_ms: 0.3054\n  type: 'test'\n  ...\n# Subtest: audit: complete when everything explicit\nok 9 - audit: complete when everything explicit\n  ---\n  duration_ms: 1.4888\n  type: 'test'\n  ...\n# Subtest: audit: member without income flagged with memberId\nok 10 - audit: member without income flagged with memberId\n  ---\n  duration_ms: 0.689\n  type: 'test'\n  ...\n# Subtest: setBaseCurrency and setRates\nok 11 - setBaseCurrency and setRates\n  ---\n  duration_ms: 0.4099\n  type: 'test'\n  ...\n1..11\n# tests 11\n# suites 0\n# pass 11\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 174.3133\n",
+    "ok": true
+  },
+  {
+    "argv": [
+      "node",
+      "--check",
+      "src/onboardtools.mjs"
+    ],
+    "exit": 0,
+    "signal": null,
+    "output": "",
+    "ok": true
+  },
+  {
+    "argv": [
+      "node",
+      "--test",
+      "src/onboardtools.test.mjs"
+    ],
+    "exit": 0,
+    "signal": null,
+    "output": "TAP version 13\n# Subtest: registers all eight tools in order with schemas\nok 1 - registers all eight tools in order with schemas\n  ---\n  duration_ms: 1.8837\n  type: 'test'\n  ...\n# Subtest: add_member generates deterministic ids and writes profile\nok 2 - add_member generates deterministic ids and writes profile\n  ---\n  duration_ms: 0.6881\n  type: 'test'\n  ...\n# Subtest: set_income defaults to base currency and rejects unknown member\nok 3 - set_income defaults to base currency and rejects unknown member\n  ---\n  duration_ms: 0.6446\n  type: 'test'\n  ...\n# Subtest: add_expense monthly, one_off and other-category audit flag\nok 4 - add_expense monthly, one_off and other-category audit flag\n  ---\n  duration_ms: 0.6971\n  type: 'test'\n  ...\n# Subtest: add_loan and add_asset\nok 5 - add_loan and add_asset\n  ---\n  duration_ms: 0.3757\n  type: 'test'\n  ...\n# Subtest: set_base_currency and get_profile\nok 6 - set_base_currency and get_profile\n  ---\n  duration_ms: 0.2126\n  type: 'test'\n  ...\n# Subtest: required arguments enforced\nok 7 - required arguments enforced\n  ---\n  duration_ms: 0.4743\n  type: 'test'\n  ...\n1..7\n# tests 7\n# suites 0\n# pass 7\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 159.1056\n",
+    "ok": true
+  },
+  {
+    "argv": [
+      "node",
+      "--check",
+      "src/platform.mjs"
+    ],
+    "exit": 0,
+    "signal": null,
+    "output": "",
+    "ok": true
+  },
+  {
+    "argv": [
+      "node",
+      "--test",
+      "src/platform.test.mjs"
+    ],
+    "exit": 0,
+    "signal": null,
+    "output": "TAP version 13\n# Subtest: end to end: natural language onboarding fills profile and asks for missing data\nok 1 - end to end: natural language onboarding fills profile and asks for missing data\n  ---\n  duration_ms: 23.4749\n  type: 'test'\n  ...\n# Subtest: end to end: full family analysis with loan, tax and optional travel\nok 2 - end to end: full family analysis with loan, tax and optional travel\n  ---\n  duration_ms: 3.5705\n  type: 'test'\n  ...\n1..2\n# tests 2\n# suites 0\n# pass 2\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 162.6377\n",
+    "ok": true
+  },
+  {
+    "argv": [
+      "node",
+      "tools/agile/scenario24.mjs",
+      "tests/adaptive/d884d17e1222198901098bb116898400b0ff2a6e0d0bcd7bdb506a614be7aaa6.json",
+      "d884d17e1222198901098bb116898400b0ff2a6e0d0bcd7bdb506a614be7aaa6"
+    ],
+    "exit": 0,
+    "signal": null,
+    "output": "[{\"history\":[{\"role\":\"user\",\"content\":\"你好，我係 Alex，1990 年出世，角色係 self，每月人工 50000 港元。\"}],\"results\":[{\"id\":\"m1\",\"name\":\"Alex\"},{\"entry_id\":\"e1\"}]},{\"history\":[{\"role\":\"user\",\"content\":\"你好，我係 Alex，1990 年出世，角色係 self，每月人工 50000 港元。\"},{\"role\":\"assistant\",\"content\":\"已記錄：成員 m1（Alex，1990，self）同每月收入 e1（50000 HKD）。\"},{\"role\":\"user\",\"content\":\"而家個 profile 有咩成員同收入？\"}],\"results\":[{\"baseCurrency\":\"HKD\",\"config\":{},\"members\":[{\"id\":\"m1\",\"name\":\"Alex\",\"birthYear\":1990,\"role\":\"self\"}],\"entries\":[{\"id\":\"e1\",\"kind\":\"income\",\"category\":\"salary\",\"amount\":50000,\"currency\":\"HKD\",\"memberId\":\"m1\",\"mode\":\"recurring\",\"date\":null,\"schedule\":{\"frequency\":\"monthly\"},\"optional\":false,\"approximate\":false,\"note\":\"\",\"currencyAssumed\":false}],\"loans\":[],\"assets\":[]}]}]\nVerified 15 assertions\n",
+    "ok": true
+  }
+]

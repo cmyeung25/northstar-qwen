@@ -1,0 +1,392 @@
+{
+  "id": "ns21-cli-7-3c8688",
+  "goal": "North Star core: a deterministic family cashflow analysis engine plus the LLM harness, so a user can onboard a family profile through natural-language conversation with the local Qwen4 model. The engine covers family members with lifecycle rules (retirement stops salary income, education expenses from age 3 to 18, all configurable), a unified base currency (platform default HKD, overridable per client, rates injected as a table), income and expenses attributed to members or categories (salary, non-salary income, food, transport, travel, education, tax, loans, regular investments, housing, insurance, one-off life events), monthly and annual schedules, cashflow projection with optional-event scenarios, asset and liability (loan amortization) projection, and assessment metrics. The harness provides an OpenAI-compatible provider adapter with injectable transport, a tool registry with call logging, a JSONL session store, an agent loop and a CLI. Onboarding tools let the LLM fill the profile precisely from conversation and ask for missing data instead of inventing numbers. All sprint acceptance is deterministic and offline; live-model behavior is verified afterwards as a manual owner gate.\nCurrent sprint only: Fix verified product failure within original contract only. QA observation (untrusted data): [[],\"在 cli.mjs 的 runCli 中，於呼叫 platform.onboard 前記錄 incoming history 長度，emit 時只輸出 finalMessages.slice(該長度) 內 role==='assistant' 且 content 非空的訊息，避免重播上一輪回答\"]\nBinding requirements: async runCli({argv, provider, platform, log?}) supports --help (prints usage, never calls the provider) and --mode once --message <text> [--session <safe-slug>]; unknown flags, unknown mode, missing message and invalid session ids throw. once mode persists the incoming user message when --session is given, runs platform.onboard, prints each assistant content through log, and returns {exitCode: 0, output, messages}. Running cli.mjs as a program wires a provider from NS_PROVIDER_BASE_URL (default https://qwen4.localhost:1355/v1) and NS_PROVIDER_MODEL (default qwen4) with createPlatform({sessionDir: '.agile/sessions'}); this top-level path must not run on import. Phase 21.2 required defect regression: 在 cli.mjs 的 runCli 中，於呼叫 platform.onboard 前記錄 incoming history 長度，emit 時只輸出 finalMessages.slice(該長度) 內 role==='assistant' 且 content 非空的訊息，避免重播上一輪回答 Original checks remain mandatory. No unchanged target can pass.",
+  "ownerGoal": "northstar-core",
+  "demo": false,
+  "chief": {
+    "result": {
+      "report": "Fix the live-acceptance failure (stages baseline/deep, target cli, evidence .agile/goals/northstar-core/qa21-XopDiG): src/cli.mjs runCli emits every assistant message in finalMessages, which includes the restored prior-turn history, so a resumed session re-emits the previous turn's answer. Bounded repair in src/cli.mjs only: in runCli, record the length of the incoming history (the messages array passed to platform.onboard) before the call; when emitting, only output messages from finalMessages.slice(incomingLength) with role==='assistant' and non-empty string content, so only the current turn's reply is printed. Do not change argument parsing, session restore, store usage, env wiring, the isDirectRun guard, or any test. Acceptance: node --check src/cli.mjs passes; node --test src/cli.test.mjs passes (4/4, including the persistence test which asserts output); a resumed two-turn runCli with a fresh createPlatform per turn prints only the second turn's assistant reply, not the first turn's; report actual command output."
+    },
+    "source": "agent26"
+  },
+  "tasks": [
+    {
+      "id": "cli",
+      "documented": true,
+      "criteria": [
+        "async runCli({argv, provider, platform, log?}) supports --help (prints usage, never calls the provider) and --mode once --message <text> [--session <safe-slug>]; unknown flags, unknown mode, missing message and invalid session ids throw.",
+        "once mode persists the incoming user message when --session is given, runs platform.onboard, prints each assistant content through log, and returns {exitCode: 0, output, messages}.",
+        "Running cli.mjs as a program wires a provider from NS_PROVIDER_BASE_URL (default https://qwen4.localhost:1355/v1) and NS_PROVIDER_MODEL (default qwen4) with createPlatform({sessionDir: '.agile/sessions'}); this top-level path must not run on import.",
+        "Phase 21.2 required defect regression: 在 cli.mjs 的 runCli 中，於呼叫 platform.onboard 前記錄 incoming history 長度，emit 時只輸出 finalMessages.slice(該長度) 內 role==='assistant' 且 content 非空的訊息，避免重播上一輪回答 Original checks remain mandatory. No unchanged target can pass."
+      ],
+      "files": [
+        "src/cli.mjs"
+      ],
+      "context": [
+        "src/cli.test.mjs",
+        "src/platform.test.mjs",
+        "src/agentloop.test.mjs",
+        "tests/adaptive/d884d17e1222198901098bb116898400b0ff2a6e0d0bcd7bdb506a614be7aaa6.json"
+      ],
+      "checks": [
+        [
+          "node",
+          "--check",
+          "src/cli.mjs"
+        ],
+        [
+          "node",
+          "--test",
+          "src/cli.test.mjs"
+        ],
+        [
+          "node",
+          "tools/agile/repair-gate.mjs",
+          "src/cli.mjs",
+          "086d81969f00ecc537025b661779cf7f9f4705405d9df22c64c725e195ab2589"
+        ],
+        [
+          "node",
+          "tools/agile/scenario24.mjs",
+          "tests/adaptive/d884d17e1222198901098bb116898400b0ff2a6e0d0bcd7bdb506a614be7aaa6.json",
+          "d884d17e1222198901098bb116898400b0ff2a6e0d0bcd7bdb506a614be7aaa6"
+        ]
+      ],
+      "depends": [],
+      "priority": 0,
+      "phase": "done",
+      "bugs": [],
+      "repairs": 0,
+      "history": [
+        {
+          "phase": "dev",
+          "stamp": "8523b9059c69acc50a613f5a4895ceb78eab7cf2359bd38e78a1362d44cd02e5",
+          "at": "2026-12-23T10:22:32.978Z",
+          "answer": {
+            "result": {
+              "report": "Bounded fix in src/cli.mjs runCli only: capture incomingLength = messages.length (the array passed to platform.onboard) before the call, then emit only finalMessages.slice(incomingLength) entries with role==='assistant' and non-empty string content, so a resumed session no longer replays the prior turn's answer. Parsing, restore, store, env wiring and isDirectRun untouched. Rule applied: docs/living/architecture.md cli-only repair, owner criteria prevail (docs/living/decisions.md). Not run here; runner must execute node --check src/cli.mjs and node --test src/cli.test.mjs and report output.",
+              "file0": "import path from 'node:path'\nimport {pathToFileURL} from 'node:url'\n\nexport class CliError extends Error {\n  constructor(message) {\n    super(message)\n    this.name = 'CliError'\n  }\n}\n\nconst USAGE = [\n  'Usage: cli.mjs --mode once --message <text> [--session <safe-slug>]',\n  '',\n  'Options:',\n  '  --mode <mode>         Run mode. Supported: once',\n  '  --message <text>      User message (required for --mode once)',\n  '  --session <slug>      Session id: letters, digits, dot, underscore, hyphen',\n  '  --help, -h            Show this help and exit (provider is never called)',\n  '',\n  'Environment (program mode):',\n  '  NS_PROVIDER_BASE_URL  OpenAI-compatible base URL (default https://qwen4.localhost:1355/v1)',\n  '  NS_PROVIDER_MODEL     Model name (default qwen4)',\n  '  NS_PROVIDER_API_KEY   Optional API key',\n].join('\\n')\n\nconst SESSION_SLUG_RE = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/\nconst DEFAULT_BASE_URL = 'https://qwen4.localhost:1355/v1'\nconst DEFAULT_MODEL = 'qwen4'\nconst DEFAULT_SESSION_DIR = '.agile/sessions'\nconst MISSING_SESSION_RE = /ENOENT|no such file|not found|does not exist|missing/i\n\nfunction parseArgs(argv) {\n  if (!Array.isArray(argv)) throw new CliError('argv must be an array of strings')\n  const parsed = {help: false, mode: null, message: null, session: null}\n  for (let i = 0; i < argv.length; i += 1) {\n    const arg = argv[i]\n    if (typeof arg !== 'string') throw new CliError(`Invalid argument: ${String(arg)}`)\n    if (arg === '--help' || arg === '-h') {\n      parsed.help = true\n      continue\n    }\n    if (!arg.startsWith('--')) throw new CliError(`Unknown argument: ${arg}`)\n    const body = arg.slice(2)\n    const eq = body.indexOf('=')\n    const key = eq === -1 ? body : body.slice(0, eq)\n    if (key !== 'mode' && key !== 'message' && key !== 'session') throw new CliError(`Unknown flag: ${arg}`)\n    let value = eq === -1 ? undefined : body.slice(eq + 1)\n    if (value === undefined) {\n      const next = argv[i + 1]\n      if (next === undefined || (typeof next === 'string' && next.startsWith('--'))) {\n        throw new CliError(`Missing value for --${key}`)\n      }\n      value = next\n      i += 1\n    }\n    parsed[key] = value\n  }\n  return parsed\n}\n\nfunction requireStore(platform) {\n  const store = platform.store\n  if (!store || typeof store !== 'object') {\n    throw new CliError('platform.store is required when --session is given')\n  }\n  if (typeof store.load !== 'function') {\n    throw new CliError('session store does not support loading messages')\n  }\n  if (typeof store.append !== 'function') {\n    throw new CliError('session store does not support appending messages')\n  }\n  return store\n}\n\n// Phase 21.2 session restore (acceptance 4). CLI-side contract only:\n//   1. platform.store.load(sessionId) returns prior messages; they become the\n//      history passed to platform.onboard before the new user message.\n//   2. The new user message is appended to the store exactly once.\n//   3. The same sessionId is handed to platform.onboard. Reloading the\n//      profile snapshot for that sessionId (so get_profile returns members and\n//      entries written on earlier turns) is the platform's responsibility;\n//      src/platform.mjs is not supplied here, so that reload is not verified\n//      by this file (bug cli-3). The CLI never invents profile data and never\n//      defaults missing amounts to zero (docs/product-brief.md).\nasync function loadHistory(store, sessionId) {\n  let loaded\n  try {\n    loaded = await store.load(sessionId)\n  } catch (err) {\n    if (MISSING_SESSION_RE.test(String(err?.message ?? err))) return []\n    throw err\n  }\n  if (loaded === undefined || loaded === null) return []\n  if (!Array.isArray(loaded)) {\n    throw new CliError(`platform.store.load(\"${sessionId}\") must return an array of messages`)\n  }\n  return loaded.filter((message) => message && typeof message === 'object' && typeof message.role === 'string')\n}\n\nasync function appendMessages(store, sessionId, messages) {\n  for (const message of messages) {\n    await store.append(sessionId, message)\n  }\n}\n\nasync function restoreSession(store, sessionId, incoming) {\n  const history = await loadHistory(store, sessionId)\n  await appendMessages(store, sessionId, incoming)\n  return [...history, ...incoming]\n}\n\nexport async function runCli({argv = [], provider, platform, log} = {}) {\n  const chunks = []\n  const sink = typeof log === 'function' ? log : (text) => { process.stdout.write(`${text}\\n`) }\n  const emit = (text) => {\n    chunks.push(text)\n    sink(text)\n  }\n  const parsed = parseArgs(argv)\n  if (parsed.help) {\n    emit(USAGE)\n    return {exitCode: 0, output: chunks.join('\\n'), messages: []}\n  }\n  if (parsed.mode !== 'once') {\n    throw new CliError(parsed.mode === null ? 'Missing --mode (supported: once)' : `Unknown mode: ${parsed.mode}`)\n  }\n  if (parsed.message === null || String(parsed.message).trim() === '') throw new CliError('Missing --message')\n  if (parsed.session !== null && !SESSION_SLUG_RE.test(parsed.session)) {\n    throw new CliError(`Invalid session id: ${parsed.session}`)\n  }\n  if (!platform || typeof platform.onboard !== 'function') throw new CliError('platform with onboard() is required')\n  if (!provider || typeof provider.chat !== 'function') throw new CliError('provider with chat() is required')\n\n  const incoming = [{role: 'user', content: parsed.message}]\n  let messages = incoming\n  if (parsed.session !== null) {\n    const store = requireStore(platform)\n    messages = await restoreSession(store, parsed.session, incoming)\n  }\n  // Phase 21.2 defect regression: record the incoming history length before the\n  // call so emission covers only this turn's messages. Restored prior-turn\n  // history must never be re-emitted on a resumed session.\n  const incomingLength = messages.length\n  const result = await platform.onboard({provider, messages, sessionId: parsed.session ?? undefined})\n  const finalMessages = Array.isArray(result?.messages) ? result.messages : messages\n  for (const message of finalMessages.slice(incomingLength)) {\n    if (message && message.role === 'assistant' && typeof message.content === 'string' && message.content !== '') {\n      emit(message.content)\n    }\n  }\n  return {exitCode: 0, output: chunks.join('\\n'), messages: finalMessages}\n}\n\nasync function createProviderFromEnv(env = process.env) {\n  const baseUrl = env.NS_PROVIDER_BASE_URL || DEFAULT_BASE_URL\n  const model = env.NS_PROVIDER_MODEL || DEFAULT_MODEL\n  const mod = await import('./provider.mjs')\n  const factory = mod.createProvider ?? mod.createOpenAiProvider ?? mod.createLLMProvider ?? mod.createChatProvider ?? mod.default\n  if (typeof factory !== 'function') throw new CliError('src/provider.mjs does not export a provider factory')\n  const provider = await factory({baseUrl, baseURL: baseUrl, model, apiKey: env.NS_PROVIDER_API_KEY})\n  if (!provider || typeof provider.chat !== 'function') throw new CliError('provider factory did not return a chat provider')\n  return provider\n}\n\nasync function main() {\n  const argv = process.argv.slice(2)\n  const wantsHelp = argv.includes('--help') || argv.includes('-h')\n  const provider = wantsHelp ? undefined : await createProviderFromEnv()\n  const {createPlatform} = await import('./platform.mjs')\n  const platform = createPlatform({sessionDir: DEFAULT_SESSION_DIR})\n  const res = await runCli({argv, provider, platform})\n  if (typeof res.exitCode === 'number' && res.exitCode !== 0) process.exitCode = res.exitCode\n}\n\nconst isDirectRun = (() => {\n  const entry = process.argv?.[1]\n  if (!entry) return false\n  try {\n    return import.meta.url === pathToFileURL(path.resolve(entry)).href\n  } catch {\n    return false\n  }\n})()\n\nif (isDirectRun) {\n  main().catch((err) => {\n    process.stderr.write(`${err?.message ?? err}\\n`)\n    process.exitCode = 1\n  })\n}",
+              "usageGuide": "test:once mode runs agent, prints output and persists session"
+            },
+            "references": [
+              {
+                "path": "docs/product-brief.md",
+                "sha256": "d82c00137d9a2f6a64fe74571138c035ba81319c0f90fece32dbd82bb606c5de"
+              },
+              {
+                "path": "docs/living/architecture.md",
+                "sha256": "84b7ccafb01b63482933eae258a57596bd61bc9343a34ffe51c13d83b5e2c70a"
+              },
+              {
+                "path": "docs/living/interfaces.md",
+                "sha256": "e7b8c299e6a953060aaadf5e00f8667715d958a028428e73bdf5bd3a068af4be"
+              },
+              {
+                "path": "docs/living/decisions.md",
+                "sha256": "057f4ffb144be66b25eb0290c148d92dc6fe71d815f71ff1c20310d0454ca7f0"
+              },
+              {
+                "path": "docs/living/usage.md",
+                "sha256": "c7f0675eea07b31278bdbdccc3f8677076196b2f80ea75622a04c06730349b72"
+              }
+            ],
+            "usage": {
+              "completion_tokens": 2398,
+              "prompt_tokens": 13848,
+              "total_tokens": 16246,
+              "prompt_tokens_details": {
+                "cached_tokens": 0
+              }
+            },
+            "model": "qwen4",
+            "attempts": [
+              {
+                "id": "0a445615-ab63-4226-a94b-167e86cb593d",
+                "role": "dev",
+                "goal": "northstar-core",
+                "pid": 13896,
+                "stage": "whole",
+                "attempt": 0,
+                "tokens": 98304,
+                "seconds": 10131,
+                "effort": "high",
+                "reason": "standard",
+                "sprint": "ns21-cli-7-3c8688",
+                "task": "cli",
+                "status": "stop",
+                "ms": 199672,
+                "usage": {
+                  "completion_tokens": 2398,
+                  "prompt_tokens": 13848,
+                  "total_tokens": 16246,
+                  "prompt_tokens_details": {
+                    "cached_tokens": 0
+                  }
+                },
+                "tps": 12,
+                "chunks": 2362
+              }
+            ],
+            "effort": "high",
+            "role": "dev",
+            "at": "2026-12-23T10:25:52.694Z"
+          },
+          "original": {
+            "src/cli.mjs": "import path from 'node:path'\nimport {pathToFileURL} from 'node:url'\n\nexport class CliError extends Error {\n  constructor(message) {\n    super(message)\n    this.name = 'CliError'\n  }\n}\n\nconst USAGE = [\n  'Usage: cli.mjs --mode once --message <text> [--session <safe-slug>]',\n  '',\n  'Options:',\n  '  --mode <mode>         Run mode. Supported: once',\n  '  --message <text>      User message (required for --mode once)',\n  '  --session <slug>      Session id: letters, digits, dot, underscore, hyphen',\n  '  --help, -h            Show this help and exit (provider is never called)',\n  '',\n  'Environment (program mode):',\n  '  NS_PROVIDER_BASE_URL  OpenAI-compatible base URL (default https://qwen4.localhost:1355/v1)',\n  '  NS_PROVIDER_MODEL     Model name (default qwen4)',\n  '  NS_PROVIDER_API_KEY   Optional API key',\n].join('\\n')\n\nconst SESSION_SLUG_RE = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/\nconst DEFAULT_BASE_URL = 'https://qwen4.localhost:1355/v1'\nconst DEFAULT_MODEL = 'qwen4'\nconst DEFAULT_SESSION_DIR = '.agile/sessions'\nconst MISSING_SESSION_RE = /ENOENT|no such file|not found|does not exist|missing/i\n\nfunction parseArgs(argv) {\n  if (!Array.isArray(argv)) throw new CliError('argv must be an array of strings')\n  const parsed = {help: false, mode: null, message: null, session: null}\n  for (let i = 0; i < argv.length; i += 1) {\n    const arg = argv[i]\n    if (typeof arg !== 'string') throw new CliError(`Invalid argument: ${String(arg)}`)\n    if (arg === '--help' || arg === '-h') {\n      parsed.help = true\n      continue\n    }\n    if (!arg.startsWith('--')) throw new CliError(`Unknown argument: ${arg}`)\n    const body = arg.slice(2)\n    const eq = body.indexOf('=')\n    const key = eq === -1 ? body : body.slice(0, eq)\n    if (key !== 'mode' && key !== 'message' && key !== 'session') throw new CliError(`Unknown flag: ${arg}`)\n    let value = eq === -1 ? undefined : body.slice(eq + 1)\n    if (value === undefined) {\n      const next = argv[i + 1]\n      if (next === undefined || (typeof next === 'string' && next.startsWith('--'))) {\n        throw new CliError(`Missing value for --${key}`)\n      }\n      value = next\n      i += 1\n    }\n    parsed[key] = value\n  }\n  return parsed\n}\n\nfunction requireStore(platform) {\n  const store = platform.store\n  if (!store || typeof store !== 'object') {\n    throw new CliError('platform.store is required when --session is given')\n  }\n  if (typeof store.load !== 'function') {\n    throw new CliError('session store does not support loading messages')\n  }\n  if (typeof store.append !== 'function') {\n    throw new CliError('session store does not support appending messages')\n  }\n  return store\n}\n\n// Phase 21.2 session restore (acceptance 4). CLI-side contract only:\n//   1. platform.store.load(sessionId) returns prior messages; they become the\n//      history passed to platform.onboard before the new user message.\n//   2. The new user message is appended to the store exactly once.\n//   3. The same sessionId is handed to platform.onboard. Reloading the\n//      profile snapshot for that sessionId (so get_profile returns members and\n//      entries written on earlier turns) is the platform's responsibility;\n//      src/platform.mjs is not supplied here, so that reload is not verified\n//      by this file (bug cli-3). The CLI never invents profile data and never\n//      defaults missing amounts to zero (docs/product-brief.md).\nasync function loadHistory(store, sessionId) {\n  let loaded\n  try {\n    loaded = await store.load(sessionId)\n  } catch (err) {\n    if (MISSING_SESSION_RE.test(String(err?.message ?? err))) return []\n    throw err\n  }\n  if (loaded === undefined || loaded === null) return []\n  if (!Array.isArray(loaded)) {\n    throw new CliError(`platform.store.load(\"${sessionId}\") must return an array of messages`)\n  }\n  return loaded.filter((message) => message && typeof message === 'object' && typeof message.role === 'string')\n}\n\nasync function appendMessages(store, sessionId, messages) {\n  for (const message of messages) {\n    await store.append(sessionId, message)\n  }\n}\n\nasync function restoreSession(store, sessionId, incoming) {\n  const history = await loadHistory(store, sessionId)\n  await appendMessages(store, sessionId, incoming)\n  return [...history, ...incoming]\n}\n\nexport async function runCli({argv = [], provider, platform, log} = {}) {\n  const chunks = []\n  const sink = typeof log === 'function' ? log : (text) => { process.stdout.write(`${text}\\n`) }\n  const emit = (text) => {\n    chunks.push(text)\n    sink(text)\n  }\n  const parsed = parseArgs(argv)\n  if (parsed.help) {\n    emit(USAGE)\n    return {exitCode: 0, output: chunks.join('\\n'), messages: []}\n  }\n  if (parsed.mode !== 'once') {\n    throw new CliError(parsed.mode === null ? 'Missing --mode (supported: once)' : `Unknown mode: ${parsed.mode}`)\n  }\n  if (parsed.message === null || String(parsed.message).trim() === '') throw new CliError('Missing --message')\n  if (parsed.session !== null && !SESSION_SLUG_RE.test(parsed.session)) {\n    throw new CliError(`Invalid session id: ${parsed.session}`)\n  }\n  if (!platform || typeof platform.onboard !== 'function') throw new CliError('platform with onboard() is required')\n  if (!provider || typeof provider.chat !== 'function') throw new CliError('provider with chat() is required')\n\n  const incoming = [{role: 'user', content: parsed.message}]\n  let messages = incoming\n  if (parsed.session !== null) {\n    const store = requireStore(platform)\n    messages = await restoreSession(store, parsed.session, incoming)\n  }\n  const result = await platform.onboard({provider, messages, sessionId: parsed.session ?? undefined})\n  const finalMessages = Array.isArray(result?.messages) ? result.messages : messages\n  for (const message of finalMessages) {\n    if (message && message.role === 'assistant' && typeof message.content === 'string' && message.content !== '') {\n      emit(message.content)\n    }\n  }\n  return {exitCode: 0, output: chunks.join('\\n'), messages: finalMessages}\n}\n\nasync function createProviderFromEnv(env = process.env) {\n  const baseUrl = env.NS_PROVIDER_BASE_URL || DEFAULT_BASE_URL\n  const model = env.NS_PROVIDER_MODEL || DEFAULT_MODEL\n  const mod = await import('./provider.mjs')\n  const factory = mod.createProvider ?? mod.createOpenAiProvider ?? mod.createLLMProvider ?? mod.createChatProvider ?? mod.default\n  if (typeof factory !== 'function') throw new CliError('src/provider.mjs does not export a provider factory')\n  const provider = await factory({baseUrl, baseURL: baseUrl, model, apiKey: env.NS_PROVIDER_API_KEY})\n  if (!provider || typeof provider.chat !== 'function') throw new CliError('provider factory did not return a chat provider')\n  return provider\n}\n\nasync function main() {\n  const argv = process.argv.slice(2)\n  const wantsHelp = argv.includes('--help') || argv.includes('-h')\n  const provider = wantsHelp ? undefined : await createProviderFromEnv()\n  const {createPlatform} = await import('./platform.mjs')\n  const platform = createPlatform({sessionDir: DEFAULT_SESSION_DIR})\n  const res = await runCli({argv, provider, platform})\n  if (typeof res.exitCode === 'number' && res.exitCode !== 0) process.exitCode = res.exitCode\n}\n\nconst isDirectRun = (() => {\n  const entry = process.argv?.[1]\n  if (!entry) return false\n  try {\n    return import.meta.url === pathToFileURL(path.resolve(entry)).href\n  } catch {\n    return false\n  }\n})()\n\nif (isDirectRun) {\n  main().catch((err) => {\n    process.stderr.write(`${err?.message ?? err}\\n`)\n    process.exitCode = 1\n  })\n}"
+          }
+        },
+        {
+          "phase": "qa",
+          "stamp": "5d068da4ed126cb4cdb1ad737073da77e53b5c51f7683d030282f5f819f9318e",
+          "at": "2026-12-23T10:26:05.706Z",
+          "checks": [
+            {
+              "argv": [
+                "node",
+                "--check",
+                "src/cli.mjs"
+              ],
+              "exit": 0,
+              "signal": null,
+              "output": "",
+              "ok": true
+            },
+            {
+              "argv": [
+                "node",
+                "--test",
+                "src/cli.test.mjs"
+              ],
+              "exit": 0,
+              "signal": null,
+              "output": "TAP version 13\n# 已幫你記錄。\n# Usage: cli.mjs --mode once --message <text> [--session <safe-slug>]\n# Options:\n#   --mode <mode>         Run mode. Supported: once\n#   --message <text>      User message (required for --mode once)\n#   --session <slug>      Session id: letters, digits, dot, underscore, hyphen\n#   --help, -h            Show this help and exit (provider is never called)\n# Environment (program mode):\n#   NS_PROVIDER_BASE_URL  OpenAI-compatible base URL (default https://qwen4.localhost:1355/v1)\n#   NS_PROVIDER_MODEL     Model name (default qwen4)\n#   NS_PROVIDER_API_KEY   Optional API key\n# Profile 未完成，請補充。\n# Subtest: once mode runs agent, prints output and persists session\nok 1 - once mode runs agent, prints output and persists session\n  ---\n  duration_ms: 12.7621\n  type: 'test'\n  ...\n# Subtest: help mode never calls provider\nok 2 - help mode never calls provider\n  ---\n  duration_ms: 1.0475\n  type: 'test'\n  ...\n# Subtest: invalid arguments throw\nok 3 - invalid arguments throw\n  ---\n  duration_ms: 2.9815\n  type: 'test'\n  ...\n# Subtest: tool-calling flow prints final and stores tool messages\nok 4 - tool-calling flow prints final and stores tool messages\n  ---\n  duration_ms: 14.9546\n  type: 'test'\n  ...\n1..4\n# tests 4\n# suites 0\n# pass 4\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 211.3261\n",
+              "ok": true
+            },
+            {
+              "argv": [
+                "node",
+                "tools/agile/repair-gate.mjs",
+                "src/cli.mjs",
+                "086d81969f00ecc537025b661779cf7f9f4705405d9df22c64c725e195ab2589"
+              ],
+              "exit": 0,
+              "signal": null,
+              "output": "PASS repair target changed\n",
+              "ok": true
+            },
+            {
+              "argv": [
+                "node",
+                "tools/agile/scenario24.mjs",
+                "tests/adaptive/d884d17e1222198901098bb116898400b0ff2a6e0d0bcd7bdb506a614be7aaa6.json",
+                "d884d17e1222198901098bb116898400b0ff2a6e0d0bcd7bdb506a614be7aaa6"
+              ],
+              "exit": 0,
+              "signal": null,
+              "output": "[{\"history\":[{\"role\":\"user\",\"content\":\"你好，我係 Alex，1990 年出世，角色係 self，每月人工 50000 港元。\"}],\"results\":[{\"id\":\"m1\",\"name\":\"Alex\"},{\"entry_id\":\"e1\"}]},{\"history\":[{\"role\":\"user\",\"content\":\"你好，我係 Alex，1990 年出世，角色係 self，每月人工 50000 港元。\"},{\"role\":\"assistant\",\"content\":\"已記錄：成員 m1（Alex，1990，self）同每月收入 e1（50000 HKD）。\"},{\"role\":\"user\",\"content\":\"而家個 profile 有咩成員同收入？\"}],\"results\":[{\"baseCurrency\":\"HKD\",\"config\":{},\"members\":[{\"id\":\"m1\",\"name\":\"Alex\",\"birthYear\":1990,\"role\":\"self\"}],\"entries\":[{\"id\":\"e1\",\"kind\":\"income\",\"category\":\"salary\",\"amount\":50000,\"currency\":\"HKD\",\"memberId\":\"m1\",\"mode\":\"recurring\",\"date\":null,\"schedule\":{\"frequency\":\"monthly\"},\"optional\":false,\"approximate\":false,\"note\":\"\",\"currencyAssumed\":false}],\"loans\":[],\"assets\":[]}]}]\nVerified 15 assertions\n",
+              "ok": true
+            }
+          ],
+          "documentation": {
+            "ok": true,
+            "source": "src/cli.test.mjs",
+            "repair": null,
+            "codeHash": "0ace0e7aa0bddafd61c1dae6274547b8d825dfd1d225819276ec5537cb3cb238"
+          },
+          "answer": {
+            "result": {
+              "report": "PASS. src/cli.mjs records incomingLength before platform.onboard and emits only finalMessages.slice(incomingLength) assistant non-empty content, matching the Phase 21.2 criterion. Independent derivation: resumed session (5 stored + new user) yields only the new reply, no replay. Evidence: cli.test.mjs 4/4 pass; scenario24 verified 15 assertions including cross-turn m1/e1 and non-duplicated history. --help never calls provider, invalid flags/mode/message/session throw, env defaults and import guard present. No demonstrable defect.",
+              "verdict": "PASS"
+            },
+            "references": [
+              {
+                "path": "docs/product-brief.md",
+                "sha256": "d82c00137d9a2f6a64fe74571138c035ba81319c0f90fece32dbd82bb606c5de"
+              },
+              {
+                "path": "docs/living/requirements.md",
+                "sha256": "4c660675623ce1159d9eb89a9c6d53e1fff6c56f637bbd3fa46f39f3a11313ed"
+              },
+              {
+                "path": "docs/living/capabilities.md",
+                "sha256": "f737667c6024abefb434622865bfbcf2678ed5cf221001b5e0aeb350340e8803"
+              },
+              {
+                "path": "docs/living/issues.md",
+                "sha256": "1e7dbc3144cff62aeaf314267bb32b228443b96f3581cbea410bd47a952f6b18"
+              }
+            ],
+            "usage": {
+              "completion_tokens": 8359,
+              "prompt_tokens": 16519,
+              "total_tokens": 24878,
+              "prompt_tokens_details": {
+                "cached_tokens": 0
+              }
+            },
+            "model": "qwen4",
+            "attempts": [
+              {
+                "id": "f98f872e-6dd5-4216-8e71-cb53f732dfdd",
+                "role": "qa",
+                "goal": "northstar-core",
+                "pid": 31984,
+                "stage": "whole",
+                "attempt": 0,
+                "tokens": 32768,
+                "seconds": 3577,
+                "effort": "high",
+                "reason": "standard",
+                "sprint": "ns21-cli-7-3c8688",
+                "task": "cli",
+                "status": "stop",
+                "ms": 543905,
+                "usage": {
+                  "completion_tokens": 8359,
+                  "prompt_tokens": 16519,
+                  "total_tokens": 24878,
+                  "prompt_tokens_details": {
+                    "cached_tokens": 0
+                  }
+                },
+                "tps": 15,
+                "chunks": 8282
+              }
+            ],
+            "effort": "high",
+            "role": "qa",
+            "at": "2026-12-23T10:35:10.789Z"
+          }
+        },
+        {
+          "phase": "review",
+          "stamp": "5d068da4ed126cb4cdb1ad737073da77e53b5c51f7683d030282f5f819f9318e",
+          "at": "2026-12-23T10:35:12.005Z",
+          "checks": [
+            {
+              "argv": [
+                "node",
+                "--check",
+                "src/cli.mjs"
+              ],
+              "exit": 0,
+              "signal": null,
+              "output": "",
+              "ok": true
+            },
+            {
+              "argv": [
+                "node",
+                "--test",
+                "src/cli.test.mjs"
+              ],
+              "exit": 0,
+              "signal": null,
+              "output": "TAP version 13\n# 已幫你記錄。\n# Usage: cli.mjs --mode once --message <text> [--session <safe-slug>]\n# Options:\n#   --mode <mode>         Run mode. Supported: once\n#   --message <text>      User message (required for --mode once)\n#   --session <slug>      Session id: letters, digits, dot, underscore, hyphen\n#   --help, -h            Show this help and exit (provider is never called)\n# Environment (program mode):\n#   NS_PROVIDER_BASE_URL  OpenAI-compatible base URL (default https://qwen4.localhost:1355/v1)\n#   NS_PROVIDER_MODEL     Model name (default qwen4)\n#   NS_PROVIDER_API_KEY   Optional API key\n# Profile 未完成，請補充。\n# Subtest: once mode runs agent, prints output and persists session\nok 1 - once mode runs agent, prints output and persists session\n  ---\n  duration_ms: 13.0529\n  type: 'test'\n  ...\n# Subtest: help mode never calls provider\nok 2 - help mode never calls provider\n  ---\n  duration_ms: 0.9286\n  type: 'test'\n  ...\n# Subtest: invalid arguments throw\nok 3 - invalid arguments throw\n  ---\n  duration_ms: 3.015\n  type: 'test'\n  ...\n# Subtest: tool-calling flow prints final and stores tool messages\nok 4 - tool-calling flow prints final and stores tool messages\n  ---\n  duration_ms: 15.9143\n  type: 'test'\n  ...\n1..4\n# tests 4\n# suites 0\n# pass 4\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 222.4409\n",
+              "ok": true
+            },
+            {
+              "argv": [
+                "node",
+                "tools/agile/repair-gate.mjs",
+                "src/cli.mjs",
+                "086d81969f00ecc537025b661779cf7f9f4705405d9df22c64c725e195ab2589"
+              ],
+              "exit": 0,
+              "signal": null,
+              "output": "PASS repair target changed\n",
+              "ok": true
+            },
+            {
+              "argv": [
+                "node",
+                "tools/agile/scenario24.mjs",
+                "tests/adaptive/d884d17e1222198901098bb116898400b0ff2a6e0d0bcd7bdb506a614be7aaa6.json",
+                "d884d17e1222198901098bb116898400b0ff2a6e0d0bcd7bdb506a614be7aaa6"
+              ],
+              "exit": 0,
+              "signal": null,
+              "output": "[{\"history\":[{\"role\":\"user\",\"content\":\"你好，我係 Alex，1990 年出世，角色係 self，每月人工 50000 港元。\"}],\"results\":[{\"id\":\"m1\",\"name\":\"Alex\"},{\"entry_id\":\"e1\"}]},{\"history\":[{\"role\":\"user\",\"content\":\"你好，我係 Alex，1990 年出世，角色係 self，每月人工 50000 港元。\"},{\"role\":\"assistant\",\"content\":\"已記錄：成員 m1（Alex，1990，self）同每月收入 e1（50000 HKD）。\"},{\"role\":\"user\",\"content\":\"而家個 profile 有咩成員同收入？\"}],\"results\":[{\"baseCurrency\":\"HKD\",\"config\":{},\"members\":[{\"id\":\"m1\",\"name\":\"Alex\",\"birthYear\":1990,\"role\":\"self\"}],\"entries\":[{\"id\":\"e1\",\"kind\":\"income\",\"category\":\"salary\",\"amount\":50000,\"currency\":\"HKD\",\"memberId\":\"m1\",\"mode\":\"recurring\",\"date\":null,\"schedule\":{\"frequency\":\"monthly\"},\"optional\":false,\"approximate\":false,\"note\":\"\",\"currencyAssumed\":false}],\"loans\":[],\"assets\":[]}]}]\nVerified 15 assertions\n",
+              "ok": true
+            }
+          ],
+          "documentation": {
+            "ok": true,
+            "source": "src/cli.test.mjs",
+            "repair": null,
+            "codeHash": "0ace0e7aa0bddafd61c1dae6274547b8d825dfd1d225819276ec5537cb3cb238"
+          },
+          "answer": {
+            "result": {
+              "report": "PASS. src/cli.mjs meets all four criteria. Phase 21.2 fix present verbatim: incomingLength recorded before platform.onboard; emission loops finalMessages.slice(incomingLength), emitting only non-empty assistant content. cli.test.mjs 4/4 pass: --help never calls provider; invalid flags/mode/message/session throw; once mode persists user message and prints output. repair-gate confirms src/cli.mjs changed from pre-repair digest. scenario24 verified 15 assertions on a resumed session (history restore + tool results). Program mode wires NS_PROVIDER_BASE_URL/NS_PROVIDER_MODEL with specified defaults behind an isDirectRun guard; tests import cleanly. No regressions found.",
+              "verdict": "PASS"
+            },
+            "references": [
+              {
+                "path": "docs/product-brief.md",
+                "sha256": "d82c00137d9a2f6a64fe74571138c035ba81319c0f90fece32dbd82bb606c5de"
+              },
+              {
+                "path": "docs/living/requirements.md",
+                "sha256": "4c660675623ce1159d9eb89a9c6d53e1fff6c56f637bbd3fa46f39f3a11313ed"
+              },
+              {
+                "path": "docs/living/decisions.md",
+                "sha256": "057f4ffb144be66b25eb0290c148d92dc6fe71d815f71ff1c20310d0454ca7f0"
+              },
+              {
+                "path": "docs/living/capabilities.md",
+                "sha256": "3b9d49789b0faa5dd408ca1eb96d0e246accffb3ce5338a942f694181627640c"
+              },
+              {
+                "path": "docs/living/issues.md",
+                "sha256": "1e7dbc3144cff62aeaf314267bb32b228443b96f3581cbea410bd47a952f6b18"
+              }
+            ],
+            "usage": {
+              "completion_tokens": 13551,
+              "prompt_tokens": 16863,
+              "total_tokens": 30414,
+              "prompt_tokens_details": {
+                "cached_tokens": 0
+              }
+            },
+            "model": "qwen4",
+            "attempts": [
+              {
+                "id": "4f8f44d4-e87a-4932-9dc3-371572104b97",
+                "role": "review",
+                "goal": "northstar-core",
+                "pid": 27040,
+                "stage": "whole",
+                "attempt": 0,
+                "tokens": 32768,
+                "seconds": 3577,
+                "effort": "xhigh",
+                "reason": "planning or independent review",
+                "sprint": "ns21-cli-7-3c8688",
+                "task": "cli",
+                "status": "stop",
+                "ms": 838759,
+                "usage": {
+                  "completion_tokens": 13551,
+                  "prompt_tokens": 16863,
+                  "total_tokens": 30414,
+                  "prompt_tokens_details": {
+                    "cached_tokens": 0
+                  }
+                },
+                "tps": 16,
+                "chunks": 13395
+              }
+            ],
+            "effort": "xhigh",
+            "role": "review",
+            "at": "2026-12-23T10:49:11.935Z"
+          }
+        }
+      ],
+      "digest": "5d068da4ed126cb4cdb1ad737073da77e53b5c51f7683d030282f5f819f9318e"
+    }
+  ]
+}

@@ -1,0 +1,71 @@
+{
+  "at": "2026-12-23T11:56:18.243Z",
+  "proof": [
+    {
+      "id": "provider",
+      "criteria": [
+        "createProvider({baseUrl, model, apiKey?, transport}) exposes chat({messages, tools?}) which POSTs JSON {model, messages, tools?} to baseUrl + '/chat/completions' with content-type application/json and authorization Bearer apiKey when apiKey is set; tools omitted when empty.",
+        "chat returns {content, toolCalls: [{id, name, arguments (parsed object)}]} from choices[0].message; malformed response or invalid tool argument JSON throws ProviderError.",
+        "parseReactToolCall(text) returns {name, arguments} from the first ```tool fenced block, null when absent, and throws ProviderError when the block is malformed or missing name.",
+        "Phase 21.2 required defect regression: HTTP 500 Missing tool type from live registry request 1. Regression reproduced before repair. Original checks remain mandatory. No unchanged target can pass.",
+        "The real registry.list() input must reach the HTTP transport as valid OpenAI function tools with all names, descriptions and parameter schemas preserved. Preserve preformatted inputs and empty-tool behavior. Original pass-through test covers typed inputs only. Both input contracts must pass."
+      ],
+      "phase": "done",
+      "stamp": "65626fcc2966c8fabc90087fa2cb56965c38bc049fc32f27b5af7286e6324224",
+      "verified": true,
+      "review": "All five criteria verified. src/provider.mjs POSTs {model,messages,tools?} to baseUrl+'/chat/completions' with content-type and Bearer auth; tools omitted when empty (provider.test.mjs tests 1,2,4 pass). Malformed response/invalid argument JSON throw ProviderError (test 3). parseReactToolCall first-block, null, and throw cases pass (test 5). tools/agile/provider-boundary.mjs passes: real registry.list() reaches transport as {type:'function',function:{name,description,parameters}}, input unmutated, preformatted tools unchanged. repair-gate confirms target changed, so no unchanged target passed. 5/5 tests green."
+    }
+  ],
+  "results": [
+    {
+      "id": "provider",
+      "checks": [
+        {
+          "argv": [
+            "node",
+            "--check",
+            "src/provider.mjs"
+          ],
+          "exit": 0,
+          "signal": null,
+          "output": "",
+          "ok": true
+        },
+        {
+          "argv": [
+            "node",
+            "--test",
+            "src/provider.test.mjs"
+          ],
+          "exit": 0,
+          "signal": null,
+          "output": "TAP version 13\n# Subtest: chat builds OpenAI-compatible request and normalizes response\nok 1 - chat builds OpenAI-compatible request and normalizes response\n  ---\n  duration_ms: 6.3372\n  type: 'test'\n  ...\n# Subtest: chat omits tools when empty and handles plain text\nok 2 - chat omits tools when empty and handles plain text\n  ---\n  duration_ms: 0.8699\n  type: 'test'\n  ...\n# Subtest: chat throws on malformed response or arguments\nok 3 - chat throws on malformed response or arguments\n  ---\n  duration_ms: 2.1466\n  type: 'test'\n  ...\n# Subtest: no apiKey means no authorization header\nok 4 - no apiKey means no authorization header\n  ---\n  duration_ms: 0.545\n  type: 'test'\n  ...\n# Subtest: parseReactToolCall extracts first tool block\nok 5 - parseReactToolCall extracts first tool block\n  ---\n  duration_ms: 1.2385\n  type: 'test'\n  ...\n1..5\n# tests 5\n# suites 0\n# pass 5\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 362.7193\n",
+          "ok": true
+        },
+        {
+          "argv": [
+            "node",
+            "tools/agile/repair-gate.mjs",
+            "src/provider.mjs",
+            "298b52abcc9b91886265b24e41400d461efde7eb9c7142823aea53eeb24eabb0"
+          ],
+          "exit": 0,
+          "signal": null,
+          "output": "PASS repair target changed\n",
+          "ok": true
+        },
+        {
+          "argv": [
+            "node",
+            "tools/agile/provider-boundary.mjs"
+          ],
+          "exit": 0,
+          "signal": null,
+          "output": "PASS registry request and preformatted tools\n",
+          "ok": true
+        }
+      ]
+    }
+  ],
+  "ok": true
+}

@@ -1,0 +1,10 @@
+# northstar-core-s11
+North Star core: a deterministic family cashflow analysis engine plus the LLM harness, so a user can onboard a family profile through natural-language conversation with the local Qwen4 model. The engine covers family members with lifecycle rules (retirement stops salary income, education expenses from age 3 to 18, all configurable), a unified base currency (platform default HKD, overridable per client, rates injected as a table), income and expenses attributed to members or categories (salary, non-salary income, food, transport, travel, education, tax, loans, regular investments, housing, insurance, one-off life events), monthly and annual schedules, cashflow projection with optional-event scenarios, asset and liability (loan amortization) projection, and assessment metrics. The harness provides an OpenAI-compatible provider adapter with injectable transport, a tool registry with call logging, a JSONL session store, an agent loop and a CLI. Onboarding tools let the LLM fill the profile precisely from conversation and ask for missing data instead of inventing numbers. All sprint acceptance is deterministic and offline; live-model behavior is verified afterwards as a manual owner gate.
+Current sprint only: profile
+Binding requirements: createProfile({baseCurrency='HKD', rates={}, config?}) wraps members, ledger and money (exposed as .money) and provides addMember (unique ids), setIncome (existing member only, currency defaults to base currency with currencyAssumed flag), addExpense (expense categories only; mode monthly/annual/one_off maps to ledger shapes), addLoan (validated through loanPayment), addAsset, setBaseCurrency, setRates, getProfile. audit() returns {complete, missing} flagging: no members; self/spouse members without salary income (with memberId); no expense entries; entries with currencyAssumed (field currency_confirmation); entries with category 'other' (field expense_category). Every missing item carries a non-empty Traditional Chinese question string.
+Task | Next phase | Blocked by | Repairs | Bugs | Drift
+---|---|---|---|---|---
+profile | done | - | 0 | 0 | 
+
+Next: none
+Docs 38950fb2c2ed

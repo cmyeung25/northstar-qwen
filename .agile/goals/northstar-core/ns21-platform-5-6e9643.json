@@ -1,0 +1,49 @@
+{
+  "id": "ns21-platform-5-6e9643",
+  "goal": "North Star core: a deterministic family cashflow analysis engine plus the LLM harness, so a user can onboard a family profile through natural-language conversation with the local Qwen4 model. The engine covers family members with lifecycle rules (retirement stops salary income, education expenses from age 3 to 18, all configurable), a unified base currency (platform default HKD, overridable per client, rates injected as a table), income and expenses attributed to members or categories (salary, non-salary income, food, transport, travel, education, tax, loans, regular investments, housing, insurance, one-off life events), monthly and annual schedules, cashflow projection with optional-event scenarios, asset and liability (loan amortization) projection, and assessment metrics. The harness provides an OpenAI-compatible provider adapter with injectable transport, a tool registry with call logging, a JSONL session store, an agent loop and a CLI. Onboarding tools let the LLM fill the profile precisely from conversation and ask for missing data instead of inventing numbers. All sprint acceptance is deterministic and offline; live-model behavior is verified afterwards as a manual owner gate.\nCurrent sprint only: Fix verified product failure within original contract only. QA observation (untrusted data): [[],\"喺 platform.mjs 嘅 SYSTEM_PROMPT 規則 7 加硬性限制：每輪生成最終回答前必須核對本輪工具回傳，若無成功 entry_id 則禁止輸出「已記錄／已登記」等字詞，並改為向客戶追問缺料；add_member 的 birth_year 必須來自客戶明確提供，禁止填 0 或猜測。\"]\nBinding requirements: createPlatform({baseCurrency?, rates?, config?, sessionDir}) wires profile, tool registry with onboard tools and session store, and exposes {profile, registry, store, systemPrompt, onboard, analyze}. systemPrompt is a thin Traditional Chinese financial-planner persona that instructs the LLM to use tools, never invent numbers and ask for missing data. onboard({provider, messages, sessionId}) runs runAgent with that system prompt, the onboard registry and the session store. analyze({from, to, includeOptional?}) expands the schedule, appends monthly loan payment expense events (category loan_payment, amount = loanPayment converted to base), and returns {periods, annual, negativePeriods, networthSeries, savingsRate, categoryBreakdown, memberBreakdown, scenarios} combining projection, netWorthSeries, assessment and scenarioComparison. Phase 21.2 required defect regression: 喺 platform.mjs 嘅 SYSTEM_PROMPT 規則 7 加硬性限制：每輪生成最終回答前必須核對本輪工具回傳，若無成功 entry_id 則禁止輸出「已記錄／已登記」等字詞，並改為向客戶追問缺料；add_member 的 birth_year 必須來自客戶明確提供，禁止填 0 或猜測。 Original checks remain mandatory. No unchanged target can pass.",
+  "stories": [
+    {
+      "id": "platform",
+      "criteria": [
+        "createPlatform({baseCurrency?, rates?, config?, sessionDir}) wires profile, tool registry with onboard tools and session store, and exposes {profile, registry, store, systemPrompt, onboard, analyze}.",
+        "systemPrompt is a thin Traditional Chinese financial-planner persona that instructs the LLM to use tools, never invent numbers and ask for missing data.",
+        "onboard({provider, messages, sessionId}) runs runAgent with that system prompt, the onboard registry and the session store.",
+        "analyze({from, to, includeOptional?}) expands the schedule, appends monthly loan payment expense events (category loan_payment, amount = loanPayment converted to base), and returns {periods, annual, negativePeriods, networthSeries, savingsRate, categoryBreakdown, memberBreakdown, scenarios} combining projection, netWorthSeries, assessment and scenarioComparison.",
+        "Phase 21.2 required defect regression: 喺 platform.mjs 嘅 SYSTEM_PROMPT 規則 7 加硬性限制：每輪生成最終回答前必須核對本輪工具回傳，若無成功 entry_id 則禁止輸出「已記錄／已登記」等字詞，並改為向客戶追問缺料；add_member 的 birth_year 必須來自客戶明確提供，禁止填 0 或猜測。 Original checks remain mandatory. No unchanged target can pass."
+      ],
+      "files": [
+        "src/platform.mjs"
+      ],
+      "context": [
+        "src/platform.test.mjs",
+        "src/profile.test.mjs",
+        "src/onboardtools.test.mjs",
+        "src/schedule.test.mjs",
+        "src/projection.test.mjs",
+        "src/networth.test.mjs",
+        "src/assessment.test.mjs",
+        "src/agentloop.test.mjs",
+        "src/session.test.mjs"
+      ],
+      "depends": [],
+      "checks": [
+        [
+          "node",
+          "--check",
+          "src/platform.mjs"
+        ],
+        [
+          "node",
+          "--test",
+          "src/platform.test.mjs"
+        ],
+        [
+          "node",
+          "tools/agile/repair-gate.mjs",
+          "src/platform.mjs",
+          "9c1b0db2185e8a389f53c9a4e90ce8a99a78a6e9d0261ff070fba3e82c8e3cd6"
+        ]
+      ]
+    }
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "expected": {
+    "rate": 25,
+    "cash": 636000
+  },
+  "failures": [],
+  "state": "failed",
+  "digest": "6e9643f8c88bcef77aa20a3a63809457066c1746ee07eecc5914b56b406eb2fc",
+  "dir": "Z:\\northstar-qwen\\.agile\\goals\\northstar-core\\qa21-5jycdh",
+  "target": "platform",
+  "repair": "喺 platform.mjs 嘅 SYSTEM_PROMPT 規則 7 加硬性限制：每輪生成最終回答前必須核對本輪工具回傳，若無成功 entry_id 則禁止輸出「已記錄／已登記」等字詞，並改為向客戶追問缺料；add_member 的 birth_year 必須來自客戶明確提供，禁止填 0 或猜測。"
+}

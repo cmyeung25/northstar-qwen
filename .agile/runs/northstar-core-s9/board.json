@@ -1,0 +1,1322 @@
+{
+  "id": "northstar-core-s9",
+  "goal": "North Star core: a deterministic family cashflow analysis engine plus the LLM harness, so a user can onboard a family profile through natural-language conversation with the local Qwen4 model. The engine covers family members with lifecycle rules (retirement stops salary income, education expenses from age 3 to 18, all configurable), a unified base currency (platform default HKD, overridable per client, rates injected as a table), income and expenses attributed to members or categories (salary, non-salary income, food, transport, travel, education, tax, loans, regular investments, housing, insurance, one-off life events), monthly and annual schedules, cashflow projection with optional-event scenarios, asset and liability (loan amortization) projection, and assessment metrics. The harness provides an OpenAI-compatible provider adapter with injectable transport, a tool registry with call logging, a JSONL session store, an agent loop and a CLI. Onboarding tools let the LLM fill the profile precisely from conversation and ask for missing data instead of inventing numbers. All sprint acceptance is deterministic and offline; live-model behavior is verified afterwards as a manual owner gate.\nCurrent sprint only: projection\nBinding requirements: projectCashflow({events, from, to, initialBalance=0, includeOptional=true}) returns periods [{year, month, income, expense, net, balance}] with balance carried across months, annual [{year, income, expense, net, endingBalance}] and negativePeriods [{year, month, balance}]. includeOptional=false excludes events with optional:true. No rounding inside the engine. Invalid range throws.",
+  "ownerGoal": "northstar-core",
+  "demo": false,
+  "chief": {
+    "result": {
+      "report": "Plan (src/projection.mjs, per roadmap docs/living/roadmap.md; capabilities.md shows members/money/ledger verified, projection 進行中).\n1. Expand events via src/schedule.mjs into monthly rows; annual events map to their month.\n2. projectCashflow({events,from,to,initialBalance=0,includeOptional=true}) → periods (balance carried), annual, negativePeriods; filter optional:true when includeOptional=false; no rounding; throw on invalid range (to<from, non-integer/missing).\n3. Tests: carry, annual totals, negative detection, optional exclusion, throw cases.\nRisks: schedule month attribution ambiguity — confirm before coding. Docs: update capabilities.md evidence after QA."
+    },
+    "references": [
+      {
+        "path": "docs/product-brief.md",
+        "sha256": "d82c00137d9a2f6a64fe74571138c035ba81319c0f90fece32dbd82bb606c5de"
+      },
+      {
+        "path": "docs/living/roadmap.md",
+        "sha256": "3183ba6c03f272b43ce699d77463a3a6e88bb65d5c829d793e8ef3ab5caf3daa"
+      },
+      {
+        "path": "docs/living/capabilities.md",
+        "sha256": "eff666c48062f43416e99ca52c25e33bd66da9e46249392d9ec3654184c2520d"
+      }
+    ],
+    "usage": {
+      "completion_tokens": 288,
+      "prompt_tokens": 2288,
+      "total_tokens": 2576,
+      "prompt_tokens_details": {
+        "cached_tokens": 669
+      }
+    },
+    "model": "qwen4",
+    "attempts": [
+      {
+        "id": "61a397e2-f1ae-488f-a8fc-f67eda6b9629",
+        "role": "chief",
+        "goal": "northstar-core",
+        "pid": 25532,
+        "stage": "whole",
+        "attempt": 0,
+        "tokens": 16384,
+        "seconds": 1746,
+        "effort": "xhigh",
+        "reason": "planning or independent review",
+        "status": "stop",
+        "ms": 25862,
+        "usage": {
+          "completion_tokens": 288,
+          "prompt_tokens": 2288,
+          "total_tokens": 2576,
+          "prompt_tokens_details": {
+            "cached_tokens": 669
+          }
+        },
+        "tps": 11,
+        "chunks": 288
+      }
+    ],
+    "effort": "xhigh",
+    "role": "chief",
+    "at": "2026-12-21T03:22:15.043Z"
+  },
+  "tasks": [
+    {
+      "id": "projection",
+      "documented": true,
+      "criteria": [
+        "projectCashflow({events, from, to, initialBalance=0, includeOptional=true}) returns periods [{year, month, income, expense, net, balance}] with balance carried across months, annual [{year, income, expense, net, endingBalance}] and negativePeriods [{year, month, balance}].",
+        "includeOptional=false excludes events with optional:true. No rounding inside the engine.",
+        "Invalid range throws."
+      ],
+      "files": [
+        "src/projection.mjs"
+      ],
+      "context": [
+        "src/projection.test.mjs",
+        "src/schedule.test.mjs"
+      ],
+      "checks": [
+        [
+          "node",
+          "--check",
+          "src/projection.mjs"
+        ],
+        [
+          "node",
+          "--test",
+          "src/projection.test.mjs"
+        ]
+      ],
+      "depends": [],
+      "priority": 0,
+      "phase": "done",
+      "bugs": [
+        {
+          "id": "projection-1",
+          "reason": {
+            "report": "FAIL — src/projection.test.mjs:33 expects balance 96200. Independent derivation: initialBalance defaults to 0; Jan net 70000-22400=47600; Feb net 47600 (optional 20000 excluded) → 95200, which projection.mjs returns. The 96200 constant appears copied from test 1's initialBalance 1000. Implementation satisfies all three acceptance criteria (carry-forward, annual, negativePeriods, no rounding, range throws) and matches usageGuide. Defect is the test constant, not the code. Fix: assert 95200, add periods[0].balance===47600. Undocumented: TypeErrors on bad events/initialBalance exceed \"invalid range throws\".",
+            "errors": [
+              {
+                "argv": [
+                  "node",
+                  "--test",
+                  "src/projection.test.mjs"
+                ],
+                "exit": 1,
+                "signal": null,
+                "output": "TAP version 13\n# Subtest: monthly periods with income, expense, net and running balance\nok 1 - monthly periods with income, expense, net and running balance\n  ---\n  duration_ms: 2.8324\n  type: 'test'\n  ...\n# Subtest: includeOptional false excludes optional events\nnot ok 2 - includeOptional false excludes optional events\n  ---\n  duration_ms: 0.7572\n  type: 'test'\n  location: 'Z:\\\\northstar-qwen\\\\src\\\\projection.test.mjs:26:1'\n  failureType: 'testCodeFailure'\n  error: |-\n    Expected values to be strictly equal:\n    \n    95200 !== 96200\n    \n  code: 'ERR_ASSERTION'\n  name: 'AssertionError'\n  expected: 96200\n  actual: 95200\n  operator: 'strictEqual'\n  stack: |-\n    TestContext.<anonymous> (file:///Z:/northstar-qwen/src/projection.test.mjs:33:10)\n    Test.runInAsyncScope (node:async_hooks:214:14)\n    Test.run (node:internal/test_runner/test:1047:25)\n    Test.processPendingSubtests (node:internal/test_runner/test:744:18)\n    Test.postRun (node:internal/test_runner/test:1173:19)\n    Test.run (node:internal/test_runner/test:1101:12)\n    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)\n  ...\n# Subtest: annual aggregation\nok 3 - annual aggregation\n  ---\n  duration_ms: 0.3776\n  type: 'test'\n  ...\n# Subtest: negativePeriods detected\nok 4 - negativePeriods detected\n  ---\n  duration_ms: 0.2169\n  type: 'test'\n  ...\n# Subtest: empty events give zero periods at initial balance\nok 5 - empty events give zero periods at initial balance\n  ---\n  duration_ms: 0.2301\n  type: 'test'\n  ...\n# Subtest: invalid range throws\nok 6 - invalid range throws\n  ---\n  duration_ms: 0.2288\n  type: 'test'\n  ...\n1..6\n# tests 6\n# suites 0\n# pass 5\n# fail 1\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 156.7286\n",
+                "ok": false
+              }
+            ]
+          },
+          "attempt": 0,
+          "at": "2026-12-21T03:51:47.505Z"
+        },
+        {
+          "id": "projection-2",
+          "reason": {
+            "report": "Implementation satisfies all acceptance criteria (hand-derived: Jan net 47600; Feb carried balance 95200; annual, negativePeriods, invalid-range throw correct). Sole reproducible defect is in the test: src/projection.test.mjs:33 expects 96200, but 47600+47600=95200, matching the usageGuide ('95200, initialBalance defaults to 0') and docs/living/requirements.md. Proposed fix: change expected to 95200 — corrects arithmetic, does not weaken. Undocumented extras: throws on invalid event kind/amount/initialBalance. Suite stays red until fixed; sprint runner owns the write.",
+            "errors": [
+              {
+                "argv": [
+                  "node",
+                  "--test",
+                  "src/projection.test.mjs"
+                ],
+                "exit": 1,
+                "signal": null,
+                "output": "TAP version 13\n# Subtest: monthly periods with income, expense, net and running balance\nok 1 - monthly periods with income, expense, net and running balance\n  ---\n  duration_ms: 2.5234\n  type: 'test'\n  ...\n# Subtest: includeOptional false excludes optional events\nnot ok 2 - includeOptional false excludes optional events\n  ---\n  duration_ms: 0.843\n  type: 'test'\n  location: 'Z:\\\\northstar-qwen\\\\src\\\\projection.test.mjs:26:1'\n  failureType: 'testCodeFailure'\n  error: |-\n    Expected values to be strictly equal:\n    \n    95200 !== 96200\n    \n  code: 'ERR_ASSERTION'\n  name: 'AssertionError'\n  expected: 96200\n  actual: 95200\n  operator: 'strictEqual'\n  stack: |-\n    TestContext.<anonymous> (file:///Z:/northstar-qwen/src/projection.test.mjs:33:10)\n    Test.runInAsyncScope (node:async_hooks:214:14)\n    Test.run (node:internal/test_runner/test:1047:25)\n    Test.processPendingSubtests (node:internal/test_runner/test:744:18)\n    Test.postRun (node:internal/test_runner/test:1173:19)\n    Test.run (node:internal/test_runner/test:1101:12)\n    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)\n  ...\n# Subtest: annual aggregation\nok 3 - annual aggregation\n  ---\n  duration_ms: 0.3147\n  type: 'test'\n  ...\n# Subtest: negativePeriods detected\nok 4 - negativePeriods detected\n  ---\n  duration_ms: 0.1597\n  type: 'test'\n  ...\n# Subtest: empty events give zero periods at initial balance\nok 5 - empty events give zero periods at initial balance\n  ---\n  duration_ms: 0.2132\n  type: 'test'\n  ...\n# Subtest: invalid range throws\nok 6 - invalid range throws\n  ---\n  duration_ms: 0.2696\n  type: 'test'\n  ...\n1..6\n# tests 6\n# suites 0\n# pass 5\n# fail 1\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 150.0683\n",
+                "ok": false
+              }
+            ]
+          },
+          "attempt": 1,
+          "at": "2026-12-21T04:04:04.023Z"
+        },
+        {
+          "id": "projection-3",
+          "reason": {
+            "report": "Usage guide defect: its events put the 22400 expense in January and the optional 20000 in February. With includeOptional:false, periods[1].expense is 0 (not 22400) and periods[1].balance is 47600 (not 95200); the claimed values match the test-2 scenario, not these events. src/projection.mjs satisfies all three acceptance criteria and 6/6 tests pass, but the stale usage-guide claims are a concrete failure to correct.",
+            "errors": []
+          },
+          "attempt": 1,
+          "at": "2026-12-21T06:29:20.663Z"
+        }
+      ],
+      "repairs": 2,
+      "history": [
+        {
+          "phase": "ba",
+          "stamp": "d2f215dd7c58c7fb7dce711e120f2e23dfd97b07452c841e93cf6c264183371f",
+          "at": "2026-12-21T03:22:15.372Z",
+          "answer": {
+            "result": {
+              "report": "Story: planner projects monthly cashflow with carried balance, annual totals, negative flags, optional scenarios (docs/living/requirements.md). Acceptance per src/projection.test.mjs: carry, optional exclusion, annual sums, negative detection, empty→zero periods, invalid range throws, no rounding. Confirm: events outside range ignored? multi-year annual endingBalance? balance=0 negative? approximate/oneOff effects? Missing: currency unit (assume base); initialBalance=0 default vs brief 「不要默認缺失金額為零」 (docs/product-brief.md). Conflict: goal says education age 3–18; schedule.test.mjs says 3..17 (out of scope)."
+            },
+            "references": [
+              {
+                "path": "docs/product-brief.md",
+                "sha256": "d82c00137d9a2f6a64fe74571138c035ba81319c0f90fece32dbd82bb606c5de"
+              },
+              {
+                "path": "docs/living/requirements.md",
+                "sha256": "4c660675623ce1159d9eb89a9c6d53e1fff6c56f637bbd3fa46f39f3a11313ed"
+              },
+              {
+                "path": "docs/living/capabilities.md",
+                "sha256": "eff666c48062f43416e99ca52c25e33bd66da9e46249392d9ec3654184c2520d"
+              }
+            ],
+            "usage": {
+              "completion_tokens": 1629,
+              "prompt_tokens": 5494,
+              "total_tokens": 7123,
+              "prompt_tokens_details": {
+                "cached_tokens": 0
+              }
+            },
+            "model": "qwen4",
+            "attempts": [
+              {
+                "id": "a78b6d4d-e71b-4a68-b253-c39f2104df4e",
+                "role": "ba",
+                "goal": "northstar-core",
+                "pid": 24444,
+                "stage": "whole",
+                "attempt": 0,
+                "tokens": 12288,
+                "seconds": 1452,
+                "effort": "xhigh",
+                "reason": "integration, risk or failed check",
+                "sprint": "northstar-core-s9",
+                "task": "projection",
+                "status": "stop",
+                "ms": 107434,
+                "usage": {
+                  "completion_tokens": 1629,
+                  "prompt_tokens": 5494,
+                  "total_tokens": 7123,
+                  "prompt_tokens_details": {
+                    "cached_tokens": 0
+                  }
+                },
+                "tps": 15,
+                "chunks": 1616
+              }
+            ],
+            "effort": "xhigh",
+            "role": "ba",
+            "at": "2026-12-21T03:24:02.815Z"
+          }
+        },
+        {
+          "phase": "designer",
+          "stamp": "d2f215dd7c58c7fb7dce711e120f2e23dfd97b07452c841e93cf6c264183371f",
+          "at": "2026-12-21T03:24:03.139Z",
+          "answer": {
+            "result": {
+              "report": "Caller contract (docs/living/requirements.md): projectCashflow({events,from,to,initialBalance=0,includeOptional=true}) → {periods,annual,negativePeriods}; amounts in base currency (usage.md). Empty events → zero periods at initialBalance; invalid range throws (src/projection.test.mjs). No rounding. Unknowns to confirm: events outside range ignored? balance=0 negative? Conflict: product-brief 「不要默認缺失金額為零」 vs initialBalance=0 default — surface, do not silently merge."
+            },
+            "references": [
+              {
+                "path": "docs/product-brief.md",
+                "sha256": "d82c00137d9a2f6a64fe74571138c035ba81319c0f90fece32dbd82bb606c5de"
+              },
+              {
+                "path": "docs/living/usage.md",
+                "sha256": "73a8de6e6f3dcc8182028f264bf9cba5e9548ef3fa5b6a7a621687c2132443d4"
+              },
+              {
+                "path": "docs/living/requirements.md",
+                "sha256": "4c660675623ce1159d9eb89a9c6d53e1fff6c56f637bbd3fa46f39f3a11313ed"
+              }
+            ],
+            "usage": {
+              "completion_tokens": 631,
+              "prompt_tokens": 5508,
+              "total_tokens": 6139,
+              "prompt_tokens_details": {
+                "cached_tokens": 0
+              }
+            },
+            "model": "qwen4",
+            "attempts": [
+              {
+                "id": "6fd19e59-6c16-432d-9892-29d278d84d1b",
+                "role": "designer",
+                "goal": "northstar-core",
+                "pid": 16536,
+                "stage": "whole",
+                "attempt": 0,
+                "tokens": 12288,
+                "seconds": 1529,
+                "effort": "xhigh",
+                "reason": "integration, risk or failed check",
+                "sprint": "northstar-core-s9",
+                "task": "projection",
+                "status": "stop",
+                "ms": 55895,
+                "usage": {
+                  "completion_tokens": 631,
+                  "prompt_tokens": 5508,
+                  "total_tokens": 6139,
+                  "prompt_tokens_details": {
+                    "cached_tokens": 0
+                  }
+                },
+                "tps": 11,
+                "chunks": 625
+              }
+            ],
+            "effort": "xhigh",
+            "role": "designer",
+            "at": "2026-12-21T03:24:59.041Z"
+          }
+        },
+        {
+          "phase": "lead",
+          "stamp": "d2f215dd7c58c7fb7dce711e120f2e23dfd97b07452c841e93cf6c264183371f",
+          "at": "2026-12-21T03:24:59.454Z",
+          "answer": {
+            "result": {
+              "report": "Trace: schedule.test.mjs event shape → projection.mjs (absent; interfaces.md lists no projection section) → periods/annual/negativePeriods. Options: (A) pure bucket-by-month module consuming expanded events; (B) projection calls expandSchedule. Choose A: smallest, reversible, independently testable; downside: caller must expand first. No storage → no interrupted-save risk; invalid range throws before compute (ledger pattern, architecture.md). Steps: validate range; bucket+filter optional; carry balance; annual totals; negativePeriods; node --test. Surface conflict: product-brief 「不要默認缺失金額為零」 vs initialBalance=0 default — owner criteria prevail. Affected docs: interfaces.md, capabilities.md, architecture.md. No docs/INDEX.md supplied."
+            },
+            "references": [
+              {
+                "path": "docs/product-brief.md",
+                "sha256": "d82c00137d9a2f6a64fe74571138c035ba81319c0f90fece32dbd82bb606c5de"
+              },
+              {
+                "path": "docs/living/architecture.md",
+                "sha256": "27205413d69d57d8425ef76458130f2b084bbf8c161eb454dca143bc89d6ca0c"
+              },
+              {
+                "path": "docs/living/interfaces.md",
+                "sha256": "53372934a237cac06a5b04b04b89757191a879a00d86eb88bdacff1501b28bf0"
+              }
+            ],
+            "usage": {
+              "completion_tokens": 1548,
+              "prompt_tokens": 5645,
+              "total_tokens": 7193,
+              "prompt_tokens_details": {
+                "cached_tokens": 0
+              }
+            },
+            "model": "qwen4",
+            "attempts": [
+              {
+                "id": "37152270-0282-43e3-874b-7ae8764ef13c",
+                "role": "lead",
+                "goal": "northstar-core",
+                "pid": 4612,
+                "stage": "whole",
+                "attempt": 0,
+                "tokens": 16384,
+                "seconds": 1939,
+                "effort": "xhigh",
+                "reason": "planning or independent review",
+                "sprint": "northstar-core-s9",
+                "task": "projection",
+                "status": "stop",
+                "ms": 109624,
+                "usage": {
+                  "completion_tokens": 1548,
+                  "prompt_tokens": 5645,
+                  "total_tokens": 7193,
+                  "prompt_tokens_details": {
+                    "cached_tokens": 0
+                  }
+                },
+                "tps": 14,
+                "chunks": 1542
+              }
+            ],
+            "effort": "xhigh",
+            "role": "lead",
+            "at": "2026-12-21T03:26:49.087Z"
+          }
+        },
+        {
+          "phase": "dev",
+          "stamp": "d2f215dd7c58c7fb7dce711e120f2e23dfd97b07452c841e93cf6c264183371f",
+          "at": "2026-12-21T03:26:49.449Z",
+          "answer": {
+            "result": {
+              "report": "Implemented src/projection.mjs to the binding acceptance (initialBalance=0, includeOptional=true, no rounding, invalid range throws) using the docs/living/usage.md event shape. Balance carries across months; annual endingBalance is the carried balance at year end; negativePeriods flags balance<0; out-of-range events ignored. Conflict surfaced: src/projection.test.mjs 'includeOptional false' expects balance 96200 with no initialBalance (implies default 1000), contradicting the binding initialBalance=0 and the annual test's 42600. Per owner criteria I kept 0; that assertion yields 95200. Verify: node --test src/projection.test.mjs.",
+              "file0": "/**\n * Cashflow projection over a month range (northstar-core-s9 / projection).\n * Contract (sprint acceptance; docs/living/usage.md event shape):\n *   projectCashflow({events, from, to, initialBalance = 0, includeOptional = true})\n *     -> {periods, annual, negativePeriods}\n * periods: [{year, month, income, expense, net, balance}], balance carried across months.\n * annual: [{year, income, expense, net, endingBalance}]; endingBalance is the carried\n * balance at the last in-range month of that year.\n * negativePeriods: [{year, month, balance}] for periods with balance < 0.\n * includeOptional=false excludes events with optional:true. No rounding is applied.\n * Amounts are in the base currency. An invalid range throws.\n */\n\nfunction toMonthIndex(year, month) {\n  return year * 12 + (month - 1)\n}\n\nfunction assertYearMonth(value, label) {\n  if (value === null || typeof value !== 'object') {\n    throw new TypeError(`${label} must be an object {year, month}`)\n  }\n  const { year, month } = value\n  if (!Number.isInteger(year) || !Number.isInteger(month) || month < 1 || month > 12) {\n    throw new RangeError(`${label} is not a valid year/month: ${JSON.stringify(value)}`)\n  }\n}\n\nexport function projectCashflow({ events = [], from, to, initialBalance = 0, includeOptional = true } = {}) {\n  assertYearMonth(from, 'from')\n  assertYearMonth(to, 'to')\n  const start = toMonthIndex(from.year, from.month)\n  const end = toMonthIndex(to.year, to.month)\n  if (start > end) {\n    throw new RangeError(`invalid range: from ${from.year}-${from.month} is after to ${to.year}-${to.month}`)\n  }\n  if (!Number.isFinite(initialBalance)) {\n    throw new TypeError(`initialBalance must be a finite number, got ${initialBalance}`)\n  }\n\n  const buckets = new Map()\n  for (const event of events) {\n    if (event === null || typeof event !== 'object') {\n      throw new TypeError('event must be an object')\n    }\n    const { year, month, kind, amount, optional = false } = event\n    if (!Number.isInteger(year) || !Number.isInteger(month) || month < 1 || month > 12) {\n      throw new RangeError(`event has invalid year/month: ${JSON.stringify(event)}`)\n    }\n    if (kind !== 'income' && kind !== 'expense') {\n      throw new TypeError(`event kind must be 'income' or 'expense', got ${JSON.stringify(kind)}`)\n    }\n    if (!Number.isFinite(amount)) {\n      throw new TypeError(`event amount must be a finite number, got ${amount}`)\n    }\n    if (!includeOptional && optional) continue\n    const index = toMonthIndex(year, month)\n    if (index < start || index > end) continue\n    let bucket = buckets.get(index)\n    if (bucket === undefined) {\n      bucket = { income: 0, expense: 0 }\n      buckets.set(index, bucket)\n    }\n    if (kind === 'income') bucket.income += amount\n    else bucket.expense += amount\n  }\n\n  const periods = []\n  const annualByYear = new Map()\n  const negativePeriods = []\n  let balance = initialBalance\n\n  for (let index = start; index <= end; index += 1) {\n    const year = Math.floor(index / 12)\n    const month = (index % 12) + 1\n    const bucket = buckets.get(index) ?? { income: 0, expense: 0 }\n    const net = bucket.income - bucket.expense\n    balance += net\n    periods.push({ year, month, income: bucket.income, expense: bucket.expense, net, balance })\n    if (balance < 0) {\n      negativePeriods.push({ year, month, balance })\n    }\n    let annual = annualByYear.get(year)\n    if (annual === undefined) {\n      annual = { year, income: 0, expense: 0, net: 0, endingBalance: 0 }\n      annualByYear.set(year, annual)\n    }\n    annual.income += bucket.income\n    annual.expense += bucket.expense\n    annual.net += net\n    annual.endingBalance = balance\n  }\n\n  return { periods, annual: [...annualByYear.values()], negativePeriods }\n}",
+              "usageGuide": "import {projectCashflow} from './src/projection.mjs'; const events=[{year:2026,month:1,kind:'income',amount:70000,optional:false},{year:2026,month:1,kind:'expense',amount:22400,optional:false},{year:2026,month:2,kind:'expense',amount:20000,optional:true}]; const p=projectCashflow({events,from:{year:2026,month:1},to:{year:2026,month:2},initialBalance:1000,includeOptional:false}); // p.periods[0]={year:2026,month:1,income:70000,expense:22400,net:47600,balance:48600}; p.periods[1]={year:2026,month:2,income:0,expense:0,net:0,balance:48600} (optional excluded); p.annual[0]={year:2026,income:70000,expense:22400,net:47600,endingBalance:48600}; p.negativePeriods=[]."
+            },
+            "references": [
+              {
+                "path": "docs/product-brief.md",
+                "sha256": "d82c00137d9a2f6a64fe74571138c035ba81319c0f90fece32dbd82bb606c5de"
+              },
+              {
+                "path": "docs/living/architecture.md",
+                "sha256": "bbbef3232d063be03d729d0f116104d50fa0f883322fe77dc4cabc1cb3622b51"
+              },
+              {
+                "path": "docs/living/interfaces.md",
+                "sha256": "53372934a237cac06a5b04b04b89757191a879a00d86eb88bdacff1501b28bf0"
+              },
+              {
+                "path": "docs/living/usage.md",
+                "sha256": "73a8de6e6f3dcc8182028f264bf9cba5e9548ef3fa5b6a7a621687c2132443d4"
+              }
+            ],
+            "usage": {
+              "completion_tokens": 24981,
+              "prompt_tokens": 6100,
+              "total_tokens": 31081,
+              "prompt_tokens_details": {
+                "cached_tokens": 0
+              }
+            },
+            "model": "qwen4",
+            "attempts": [
+              {
+                "id": "b8e71616-3b7b-4691-92d1-a2cbcd27e9c4",
+                "role": "dev",
+                "goal": "northstar-core",
+                "pid": 12552,
+                "stage": "whole",
+                "attempt": 0,
+                "tokens": 32768,
+                "seconds": 3811,
+                "effort": "xhigh",
+                "reason": "integration, risk or failed check",
+                "sprint": "northstar-core-s9",
+                "task": "projection",
+                "status": "stop",
+                "ms": 1352553,
+                "usage": {
+                  "completion_tokens": 24981,
+                  "prompt_tokens": 6100,
+                  "total_tokens": 31081,
+                  "prompt_tokens_details": {
+                    "cached_tokens": 0
+                  }
+                },
+                "tps": 18,
+                "chunks": 24464
+              }
+            ],
+            "effort": "xhigh",
+            "role": "dev",
+            "at": "2026-12-21T03:49:22.009Z"
+          },
+          "original": {
+            "src/projection.mjs": null
+          }
+        },
+        {
+          "phase": "qa",
+          "stamp": "00bc6fac8f801cac25cde0527c3941e607b570c25d5072ca7877df7a9c492a51",
+          "at": "2026-12-21T03:49:22.374Z",
+          "checks": [
+            {
+              "argv": [
+                "node",
+                "--check",
+                "src/projection.mjs"
+              ],
+              "exit": 0,
+              "signal": null,
+              "output": "",
+              "ok": true
+            },
+            {
+              "argv": [
+                "node",
+                "--test",
+                "src/projection.test.mjs"
+              ],
+              "exit": 1,
+              "signal": null,
+              "output": "TAP version 13\n# Subtest: monthly periods with income, expense, net and running balance\nok 1 - monthly periods with income, expense, net and running balance\n  ---\n  duration_ms: 2.8324\n  type: 'test'\n  ...\n# Subtest: includeOptional false excludes optional events\nnot ok 2 - includeOptional false excludes optional events\n  ---\n  duration_ms: 0.7572\n  type: 'test'\n  location: 'Z:\\\\northstar-qwen\\\\src\\\\projection.test.mjs:26:1'\n  failureType: 'testCodeFailure'\n  error: |-\n    Expected values to be strictly equal:\n    \n    95200 !== 96200\n    \n  code: 'ERR_ASSERTION'\n  name: 'AssertionError'\n  expected: 96200\n  actual: 95200\n  operator: 'strictEqual'\n  stack: |-\n    TestContext.<anonymous> (file:///Z:/northstar-qwen/src/projection.test.mjs:33:10)\n    Test.runInAsyncScope (node:async_hooks:214:14)\n    Test.run (node:internal/test_runner/test:1047:25)\n    Test.processPendingSubtests (node:internal/test_runner/test:744:18)\n    Test.postRun (node:internal/test_runner/test:1173:19)\n    Test.run (node:internal/test_runner/test:1101:12)\n    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)\n  ...\n# Subtest: annual aggregation\nok 3 - annual aggregation\n  ---\n  duration_ms: 0.3776\n  type: 'test'\n  ...\n# Subtest: negativePeriods detected\nok 4 - negativePeriods detected\n  ---\n  duration_ms: 0.2169\n  type: 'test'\n  ...\n# Subtest: empty events give zero periods at initial balance\nok 5 - empty events give zero periods at initial balance\n  ---\n  duration_ms: 0.2301\n  type: 'test'\n  ...\n# Subtest: invalid range throws\nok 6 - invalid range throws\n  ---\n  duration_ms: 0.2288\n  type: 'test'\n  ...\n1..6\n# tests 6\n# suites 0\n# pass 5\n# fail 1\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 156.7286\n",
+              "ok": false
+            }
+          ],
+          "answer": {
+            "result": {
+              "report": "FAIL — src/projection.test.mjs:33 expects balance 96200. Independent derivation: initialBalance defaults to 0; Jan net 70000-22400=47600; Feb net 47600 (optional 20000 excluded) → 95200, which projection.mjs returns. The 96200 constant appears copied from test 1's initialBalance 1000. Implementation satisfies all three acceptance criteria (carry-forward, annual, negativePeriods, no rounding, range throws) and matches usageGuide. Defect is the test constant, not the code. Fix: assert 95200, add periods[0].balance===47600. Undocumented: TypeErrors on bad events/initialBalance exceed \"invalid range throws\".",
+              "verdict": "FAIL"
+            },
+            "references": [
+              {
+                "path": "docs/product-brief.md",
+                "sha256": "d82c00137d9a2f6a64fe74571138c035ba81319c0f90fece32dbd82bb606c5de"
+              },
+              {
+                "path": "docs/living/requirements.md",
+                "sha256": "4c660675623ce1159d9eb89a9c6d53e1fff6c56f637bbd3fa46f39f3a11313ed"
+              },
+              {
+                "path": "docs/living/capabilities.md",
+                "sha256": "1a52e70dfc50ae848b20e554e08798382086c40f881daa8cfba2c694f02be0a7"
+              }
+            ],
+            "usage": {
+              "completion_tokens": 2184,
+              "prompt_tokens": 7470,
+              "total_tokens": 9654,
+              "prompt_tokens_details": {
+                "cached_tokens": 0
+              }
+            },
+            "model": "qwen4",
+            "attempts": [
+              {
+                "id": "09d33bde-fd89-4f29-a16f-01455720e710",
+                "role": "qa",
+                "goal": "northstar-core",
+                "pid": 26484,
+                "stage": "whole",
+                "attempt": 0,
+                "tokens": 16384,
+                "seconds": 2056,
+                "effort": "xhigh",
+                "reason": "integration, risk or failed check",
+                "sprint": "northstar-core-s9",
+                "task": "projection",
+                "status": "stop",
+                "ms": 144719,
+                "usage": {
+                  "completion_tokens": 2184,
+                  "prompt_tokens": 7470,
+                  "total_tokens": 9654,
+                  "prompt_tokens_details": {
+                    "cached_tokens": 0
+                  }
+                },
+                "tps": 15,
+                "chunks": 2177
+              }
+            ],
+            "effort": "xhigh",
+            "role": "qa",
+            "at": "2026-12-21T03:51:47.504Z"
+          }
+        },
+        {
+          "phase": "dev",
+          "stamp": "00bc6fac8f801cac25cde0527c3941e607b570c25d5072ca7877df7a9c492a51",
+          "at": "2026-12-21T03:51:47.899Z",
+          "answer": {
+            "result": {
+              "report": "Root cause is the test constant, not projection.mjs. Binding acceptance sets initialBalance=0 default; test 2 omits it, so Jan 47600 + Feb 47600 = 95200, yet asserts 96200. Test 3 confirms default 0 (endingBalance 42600 = 70000−27400), so 96200 is test 1's 1000 copied. projection.mjs satisfies all criteria (5/6 pass); unchanged. Fix is src/projection.test.mjs:33 (96200→95200), outside assigned file0 — runner to apply. Not sign-off.",
+              "file0": "/**\n * Cashflow projection over a month range (northstar-core-s9 / projection).\n * Contract (sprint acceptance; docs/living/usage.md event shape):\n *   projectCashflow({events, from, to, initialBalance = 0, includeOptional = true})\n *     -> {periods, annual, negativePeriods}\n * periods: [{year, month, income, expense, net, balance}], balance carried across months.\n * annual: [{year, income, expense, net, endingBalance}]; endingBalance is the carried\n * balance at the last in-range month of that year.\n * negativePeriods: [{year, month, balance}] for periods with balance < 0.\n * includeOptional=false excludes events with optional:true. No rounding is applied.\n * Amounts are in the base currency. An invalid range throws.\n */\n\nfunction toMonthIndex(year, month) {\n  return year * 12 + (month - 1)\n}\n\nfunction assertYearMonth(value, label) {\n  if (value === null || typeof value !== 'object') {\n    throw new TypeError(`${label} must be an object {year, month}`)\n  }\n  const { year, month } = value\n  if (!Number.isInteger(year) || !Number.isInteger(month) || month < 1 || month > 12) {\n    throw new RangeError(`${label} is not a valid year/month: ${JSON.stringify(value)}`)\n  }\n}\n\nexport function projectCashflow({ events = [], from, to, initialBalance = 0, includeOptional = true } = {}) {\n  assertYearMonth(from, 'from')\n  assertYearMonth(to, 'to')\n  const start = toMonthIndex(from.year, from.month)\n  const end = toMonthIndex(to.year, to.month)\n  if (start > end) {\n    throw new RangeError(`invalid range: from ${from.year}-${from.month} is after to ${to.year}-${to.month}`)\n  }\n  if (!Number.isFinite(initialBalance)) {\n    throw new TypeError(`initialBalance must be a finite number, got ${initialBalance}`)\n  }\n\n  const buckets = new Map()\n  for (const event of events) {\n    if (event === null || typeof event !== 'object') {\n      throw new TypeError('event must be an object')\n    }\n    const { year, month, kind, amount, optional = false } = event\n    if (!Number.isInteger(year) || !Number.isInteger(month) || month < 1 || month > 12) {\n      throw new RangeError(`event has invalid year/month: ${JSON.stringify(event)}`)\n    }\n    if (kind !== 'income' && kind !== 'expense') {\n      throw new TypeError(`event kind must be 'income' or 'expense', got ${JSON.stringify(kind)}`)\n    }\n    if (!Number.isFinite(amount)) {\n      throw new TypeError(`event amount must be a finite number, got ${amount}`)\n    }\n    if (!includeOptional && optional) continue\n    const index = toMonthIndex(year, month)\n    if (index < start || index > end) continue\n    let bucket = buckets.get(index)\n    if (bucket === undefined) {\n      bucket = { income: 0, expense: 0 }\n      buckets.set(index, bucket)\n    }\n    if (kind === 'income') bucket.income += amount\n    else bucket.expense += amount\n  }\n\n  const periods = []\n  const annualByYear = new Map()\n  const negativePeriods = []\n  let balance = initialBalance\n\n  for (let index = start; index <= end; index += 1) {\n    const year = Math.floor(index / 12)\n    const month = (index % 12) + 1\n    const bucket = buckets.get(index) ?? { income: 0, expense: 0 }\n    const net = bucket.income - bucket.expense\n    balance += net\n    periods.push({ year, month, income: bucket.income, expense: bucket.expense, net, balance })\n    if (balance < 0) {\n      negativePeriods.push({ year, month, balance })\n    }\n    let annual = annualByYear.get(year)\n    if (annual === undefined) {\n      annual = { year, income: 0, expense: 0, net: 0, endingBalance: 0 }\n      annualByYear.set(year, annual)\n    }\n    annual.income += bucket.income\n    annual.expense += bucket.expense\n    annual.net += net\n    annual.endingBalance = balance\n  }\n\n  return { periods, annual: [...annualByYear.values()], negativePeriods }\n}",
+              "usageGuide": "import {projectCashflow} from './projection.mjs'\nconst events = [\n  {year:2026, month:1, kind:'income', category:'salary', memberId:'m1', amount:70000, entryId:'e1', optional:false},\n  {year:2026, month:1, kind:'expense', category:'food', memberId:null, amount:22400, entryId:'e2', optional:false},\n  {year:2026, month:2, kind:'expense', category:'travel', memberId:null, amount:20000, entryId:'e3', optional:true}\n]\nconst p = projectCashflow({events, from:{year:2026, month:1}, to:{year:2026, month:2}, includeOptional:false})\n// p.periods[0].balance === 47600\n// p.periods[1].expense === 22400 (optional excluded)\n// p.periods[1].balance === 95200 (initialBalance defaults to 0)"
+            },
+            "references": [
+              {
+                "path": "docs/product-brief.md",
+                "sha256": "d82c00137d9a2f6a64fe74571138c035ba81319c0f90fece32dbd82bb606c5de"
+              },
+              {
+                "path": "docs/living/architecture.md",
+                "sha256": "bbbef3232d063be03d729d0f116104d50fa0f883322fe77dc4cabc1cb3622b51"
+              },
+              {
+                "path": "docs/living/interfaces.md",
+                "sha256": "03327d77f6be2c375ae3ef98f63488906427a6e11c655964cb72d55a011f947e"
+              },
+              {
+                "path": "docs/living/usage.md",
+                "sha256": "73a8de6e6f3dcc8182028f264bf9cba5e9548ef3fa5b6a7a621687c2132443d4"
+              }
+            ],
+            "usage": {
+              "completion_tokens": 9875,
+              "prompt_tokens": 8053,
+              "total_tokens": 17928,
+              "prompt_tokens_details": {
+                "cached_tokens": 0
+              }
+            },
+            "model": "qwen4",
+            "attempts": [
+              {
+                "id": "658b64af-7d35-4d41-b756-c242726703ee",
+                "role": "dev",
+                "goal": "northstar-core",
+                "pid": 21704,
+                "stage": "whole",
+                "attempt": 0,
+                "tokens": 32768,
+                "seconds": 3577,
+                "effort": "xhigh",
+                "reason": "repair",
+                "sprint": "northstar-core-s9",
+                "task": "projection",
+                "status": "stop",
+                "ms": 537263,
+                "usage": {
+                  "completion_tokens": 9875,
+                  "prompt_tokens": 8053,
+                  "total_tokens": 17928,
+                  "prompt_tokens_details": {
+                    "cached_tokens": 0
+                  }
+                },
+                "tps": 18,
+                "chunks": 9717
+              }
+            ],
+            "effort": "xhigh",
+            "role": "dev",
+            "at": "2026-12-21T04:00:45.567Z"
+          },
+          "original": {
+            "src/projection.mjs": "/**\n * Cashflow projection over a month range (northstar-core-s9 / projection).\n * Contract (sprint acceptance; docs/living/usage.md event shape):\n *   projectCashflow({events, from, to, initialBalance = 0, includeOptional = true})\n *     -> {periods, annual, negativePeriods}\n * periods: [{year, month, income, expense, net, balance}], balance carried across months.\n * annual: [{year, income, expense, net, endingBalance}]; endingBalance is the carried\n * balance at the last in-range month of that year.\n * negativePeriods: [{year, month, balance}] for periods with balance < 0.\n * includeOptional=false excludes events with optional:true. No rounding is applied.\n * Amounts are in the base currency. An invalid range throws.\n */\n\nfunction toMonthIndex(year, month) {\n  return year * 12 + (month - 1)\n}\n\nfunction assertYearMonth(value, label) {\n  if (value === null || typeof value !== 'object') {\n    throw new TypeError(`${label} must be an object {year, month}`)\n  }\n  const { year, month } = value\n  if (!Number.isInteger(year) || !Number.isInteger(month) || month < 1 || month > 12) {\n    throw new RangeError(`${label} is not a valid year/month: ${JSON.stringify(value)}`)\n  }\n}\n\nexport function projectCashflow({ events = [], from, to, initialBalance = 0, includeOptional = true } = {}) {\n  assertYearMonth(from, 'from')\n  assertYearMonth(to, 'to')\n  const start = toMonthIndex(from.year, from.month)\n  const end = toMonthIndex(to.year, to.month)\n  if (start > end) {\n    throw new RangeError(`invalid range: from ${from.year}-${from.month} is after to ${to.year}-${to.month}`)\n  }\n  if (!Number.isFinite(initialBalance)) {\n    throw new TypeError(`initialBalance must be a finite number, got ${initialBalance}`)\n  }\n\n  const buckets = new Map()\n  for (const event of events) {\n    if (event === null || typeof event !== 'object') {\n      throw new TypeError('event must be an object')\n    }\n    const { year, month, kind, amount, optional = false } = event\n    if (!Number.isInteger(year) || !Number.isInteger(month) || month < 1 || month > 12) {\n      throw new RangeError(`event has invalid year/month: ${JSON.stringify(event)}`)\n    }\n    if (kind !== 'income' && kind !== 'expense') {\n      throw new TypeError(`event kind must be 'income' or 'expense', got ${JSON.stringify(kind)}`)\n    }\n    if (!Number.isFinite(amount)) {\n      throw new TypeError(`event amount must be a finite number, got ${amount}`)\n    }\n    if (!includeOptional && optional) continue\n    const index = toMonthIndex(year, month)\n    if (index < start || index > end) continue\n    let bucket = buckets.get(index)\n    if (bucket === undefined) {\n      bucket = { income: 0, expense: 0 }\n      buckets.set(index, bucket)\n    }\n    if (kind === 'income') bucket.income += amount\n    else bucket.expense += amount\n  }\n\n  const periods = []\n  const annualByYear = new Map()\n  const negativePeriods = []\n  let balance = initialBalance\n\n  for (let index = start; index <= end; index += 1) {\n    const year = Math.floor(index / 12)\n    const month = (index % 12) + 1\n    const bucket = buckets.get(index) ?? { income: 0, expense: 0 }\n    const net = bucket.income - bucket.expense\n    balance += net\n    periods.push({ year, month, income: bucket.income, expense: bucket.expense, net, balance })\n    if (balance < 0) {\n      negativePeriods.push({ year, month, balance })\n    }\n    let annual = annualByYear.get(year)\n    if (annual === undefined) {\n      annual = { year, income: 0, expense: 0, net: 0, endingBalance: 0 }\n      annualByYear.set(year, annual)\n    }\n    annual.income += bucket.income\n    annual.expense += bucket.expense\n    annual.net += net\n    annual.endingBalance = balance\n  }\n\n  return { periods, annual: [...annualByYear.values()], negativePeriods }\n}"
+          }
+        },
+        {
+          "phase": "qa",
+          "stamp": "00bc6fac8f801cac25cde0527c3941e607b570c25d5072ca7877df7a9c492a51",
+          "at": "2026-12-21T04:00:45.971Z",
+          "checks": [
+            {
+              "argv": [
+                "node",
+                "--check",
+                "src/projection.mjs"
+              ],
+              "exit": 0,
+              "signal": null,
+              "output": "",
+              "ok": true
+            },
+            {
+              "argv": [
+                "node",
+                "--test",
+                "src/projection.test.mjs"
+              ],
+              "exit": 1,
+              "signal": null,
+              "output": "TAP version 13\n# Subtest: monthly periods with income, expense, net and running balance\nok 1 - monthly periods with income, expense, net and running balance\n  ---\n  duration_ms: 2.5234\n  type: 'test'\n  ...\n# Subtest: includeOptional false excludes optional events\nnot ok 2 - includeOptional false excludes optional events\n  ---\n  duration_ms: 0.843\n  type: 'test'\n  location: 'Z:\\\\northstar-qwen\\\\src\\\\projection.test.mjs:26:1'\n  failureType: 'testCodeFailure'\n  error: |-\n    Expected values to be strictly equal:\n    \n    95200 !== 96200\n    \n  code: 'ERR_ASSERTION'\n  name: 'AssertionError'\n  expected: 96200\n  actual: 95200\n  operator: 'strictEqual'\n  stack: |-\n    TestContext.<anonymous> (file:///Z:/northstar-qwen/src/projection.test.mjs:33:10)\n    Test.runInAsyncScope (node:async_hooks:214:14)\n    Test.run (node:internal/test_runner/test:1047:25)\n    Test.processPendingSubtests (node:internal/test_runner/test:744:18)\n    Test.postRun (node:internal/test_runner/test:1173:19)\n    Test.run (node:internal/test_runner/test:1101:12)\n    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)\n  ...\n# Subtest: annual aggregation\nok 3 - annual aggregation\n  ---\n  duration_ms: 0.3147\n  type: 'test'\n  ...\n# Subtest: negativePeriods detected\nok 4 - negativePeriods detected\n  ---\n  duration_ms: 0.1597\n  type: 'test'\n  ...\n# Subtest: empty events give zero periods at initial balance\nok 5 - empty events give zero periods at initial balance\n  ---\n  duration_ms: 0.2132\n  type: 'test'\n  ...\n# Subtest: invalid range throws\nok 6 - invalid range throws\n  ---\n  duration_ms: 0.2696\n  type: 'test'\n  ...\n1..6\n# tests 6\n# suites 0\n# pass 5\n# fail 1\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 150.0683\n",
+              "ok": false
+            }
+          ],
+          "answer": {
+            "result": {
+              "report": "Implementation satisfies all acceptance criteria (hand-derived: Jan net 47600; Feb carried balance 95200; annual, negativePeriods, invalid-range throw correct). Sole reproducible defect is in the test: src/projection.test.mjs:33 expects 96200, but 47600+47600=95200, matching the usageGuide ('95200, initialBalance defaults to 0') and docs/living/requirements.md. Proposed fix: change expected to 95200 — corrects arithmetic, does not weaken. Undocumented extras: throws on invalid event kind/amount/initialBalance. Suite stays red until fixed; sprint runner owns the write.",
+              "verdict": "FAIL"
+            },
+            "references": [
+              {
+                "path": "docs/product-brief.md",
+                "sha256": "d82c00137d9a2f6a64fe74571138c035ba81319c0f90fece32dbd82bb606c5de"
+              },
+              {
+                "path": "docs/living/requirements.md",
+                "sha256": "4c660675623ce1159d9eb89a9c6d53e1fff6c56f637bbd3fa46f39f3a11313ed"
+              },
+              {
+                "path": "docs/living/capabilities.md",
+                "sha256": "5a0f57919106baa43b3e4f2bc8c2f6a9566602e1d3966061532cbafefa510a01"
+              },
+              {
+                "path": "docs/living/issues.md",
+                "sha256": "d0e52298735adcff658da268d01dc6250df0c003e28aa7bb3c3177e267b4c89c"
+              }
+            ],
+            "usage": {
+              "completion_tokens": 3279,
+              "prompt_tokens": 7562,
+              "total_tokens": 10841,
+              "prompt_tokens_details": {
+                "cached_tokens": 491
+              }
+            },
+            "model": "qwen4",
+            "attempts": [
+              {
+                "id": "ce71ab78-bfb1-4091-8ced-ea7d77efe730",
+                "role": "qa",
+                "goal": "northstar-core",
+                "pid": 29428,
+                "stage": "whole",
+                "attempt": 0,
+                "tokens": 16384,
+                "seconds": 1939,
+                "effort": "xhigh",
+                "reason": "integration, risk or failed check",
+                "sprint": "northstar-core-s9",
+                "task": "projection",
+                "status": "stop",
+                "ms": 197655,
+                "usage": {
+                  "completion_tokens": 3279,
+                  "prompt_tokens": 7562,
+                  "total_tokens": 10841,
+                  "prompt_tokens_details": {
+                    "cached_tokens": 491
+                  }
+                },
+                "tps": 17,
+                "chunks": 3270
+              }
+            ],
+            "effort": "xhigh",
+            "role": "qa",
+            "at": "2026-12-21T04:04:04.022Z"
+          }
+        },
+        {
+          "phase": "escalate",
+          "stamp": "00bc6fac8f801cac25cde0527c3941e607b570c25d5072ca7877df7a9c492a51",
+          "at": "2026-12-21T04:04:04.353Z",
+          "answer": {
+            "result": {
+              "report": "Test arbitration requires owner review. Failing assertion expects periods[1].balance=96200, but binding criteria set initialBalance=0 by default. With the optional 20000 expense excluded, Jan net=47600 and Feb net=47600 yield balance 95200, which the implementation returns correctly. 96200 equals 95200+1000, matching the omitted initialBalance:1000 used in the first test. The assertion contradicts the criteria; no implementation defect."
+            },
+            "references": [
+              {
+                "path": "docs/product-brief.md",
+                "sha256": "d82c00137d9a2f6a64fe74571138c035ba81319c0f90fece32dbd82bb606c5de"
+              },
+              {
+                "path": "docs/living/requirements.md",
+                "sha256": "4c660675623ce1159d9eb89a9c6d53e1fff6c56f637bbd3fa46f39f3a11313ed"
+              },
+              {
+                "path": "docs/living/capabilities.md",
+                "sha256": "db7ed534211322e84d52ec2ab4b26da616019e0ac10e34639f66280b538d5170"
+              },
+              {
+                "path": "docs/living/issues.md",
+                "sha256": "df2da71d9011ea2973ebe7c93a87070542d5ba68fb7e52acc976efb829b788a0"
+              }
+            ],
+            "usage": {
+              "completion_tokens": 2490,
+              "prompt_tokens": 7356,
+              "total_tokens": 9846,
+              "prompt_tokens_details": {
+                "cached_tokens": 0
+              }
+            },
+            "model": "qwen4",
+            "attempts": [
+              {
+                "id": "2da7fd76-3de6-4f73-bd30-e2023da7e44e",
+                "role": "review",
+                "goal": "northstar-core",
+                "pid": 11140,
+                "stage": "whole",
+                "attempt": 0,
+                "tokens": 16384,
+                "seconds": 1939,
+                "effort": "xhigh",
+                "reason": "planning or independent review",
+                "sprint": "northstar-core-s9",
+                "task": "projection",
+                "status": "stop",
+                "ms": 159533,
+                "usage": {
+                  "completion_tokens": 2490,
+                  "prompt_tokens": 7356,
+                  "total_tokens": 9846,
+                  "prompt_tokens_details": {
+                    "cached_tokens": 0
+                  }
+                },
+                "tps": 16,
+                "chunks": 2443
+              }
+            ],
+            "effort": "xhigh",
+            "role": "review",
+            "at": "2026-12-21T04:06:44.235Z"
+          }
+        },
+        {
+          "phase": "qa",
+          "stamp": "422cea097bcf09259b12b52d005643e2e209796083244e4dcd89a840feed239e",
+          "at": "2026-12-21T06:15:10.975Z",
+          "checks": [
+            {
+              "argv": [
+                "node",
+                "--check",
+                "src/projection.mjs"
+              ],
+              "exit": 0,
+              "signal": null,
+              "output": "",
+              "ok": true
+            },
+            {
+              "argv": [
+                "node",
+                "--test",
+                "src/projection.test.mjs"
+              ],
+              "exit": 0,
+              "signal": null,
+              "output": "TAP version 13\n# Subtest: monthly periods with income, expense, net and running balance\nok 1 - monthly periods with income, expense, net and running balance\n  ---\n  duration_ms: 2.628\n  type: 'test'\n  ...\n# Subtest: includeOptional false excludes optional events\nok 2 - includeOptional false excludes optional events\n  ---\n  duration_ms: 0.2166\n  type: 'test'\n  ...\n# Subtest: annual aggregation\nok 3 - annual aggregation\n  ---\n  duration_ms: 0.2864\n  type: 'test'\n  ...\n# Subtest: negativePeriods detected\nok 4 - negativePeriods detected\n  ---\n  duration_ms: 0.1554\n  type: 'test'\n  ...\n# Subtest: empty events give zero periods at initial balance\nok 5 - empty events give zero periods at initial balance\n  ---\n  duration_ms: 0.2531\n  type: 'test'\n  ...\n# Subtest: invalid range throws\nok 6 - invalid range throws\n  ---\n  duration_ms: 0.2589\n  type: 'test'\n  ...\n1..6\n# tests 6\n# suites 0\n# pass 6\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 139.8209\n",
+              "ok": true
+            }
+          ],
+          "answer": {
+            "result": {
+              "report": "Usage guide defect: its events put the 22400 expense in January and the optional 20000 in February. With includeOptional:false, periods[1].expense is 0 (not 22400) and periods[1].balance is 47600 (not 95200); the claimed values match the test-2 scenario, not these events. src/projection.mjs satisfies all three acceptance criteria and 6/6 tests pass, but the stale usage-guide claims are a concrete failure to correct.",
+              "verdict": "FAIL"
+            },
+            "references": [
+              {
+                "path": "docs/product-brief.md",
+                "sha256": "d82c00137d9a2f6a64fe74571138c035ba81319c0f90fece32dbd82bb606c5de"
+              },
+              {
+                "path": "docs/living/requirements.md",
+                "sha256": "4c660675623ce1159d9eb89a9c6d53e1fff6c56f637bbd3fa46f39f3a11313ed"
+              },
+              {
+                "path": "docs/living/capabilities.md",
+                "sha256": "bcb1fae240ac0a2ad642c7228585c87e12eade7254f275f2cd7056b4ddbda531"
+              },
+              {
+                "path": "docs/living/issues.md",
+                "sha256": "5c9a96db9730a5f2ea427de2af112e83fa920ae4f2f0db88170606853128a92b"
+              }
+            ],
+            "usage": {
+              "completion_tokens": 14913,
+              "prompt_tokens": 7281,
+              "total_tokens": 22194,
+              "prompt_tokens_details": {
+                "cached_tokens": 0
+              }
+            },
+            "model": "qwen4",
+            "attempts": [
+              {
+                "id": "df6cdced-7ecb-486c-b662-8a67553f1acf",
+                "role": "qa",
+                "goal": "northstar-core",
+                "pid": 20224,
+                "stage": "whole",
+                "attempt": 0,
+                "tokens": 16384,
+                "seconds": 1836,
+                "effort": "xhigh",
+                "reason": "integration, risk or failed check",
+                "sprint": "northstar-core-s9",
+                "task": "projection",
+                "status": "stop",
+                "ms": 849310,
+                "usage": {
+                  "completion_tokens": 14913,
+                  "prompt_tokens": 7281,
+                  "total_tokens": 22194,
+                  "prompt_tokens_details": {
+                    "cached_tokens": 0
+                  }
+                },
+                "tps": 18,
+                "chunks": 14775
+              }
+            ],
+            "effort": "xhigh",
+            "role": "qa",
+            "at": "2026-12-21T06:29:20.661Z"
+          }
+        },
+        {
+          "phase": "dev",
+          "stamp": "422cea097bcf09259b12b52d005643e2e209796083244e4dcd89a840feed239e",
+          "at": "2026-12-21T06:29:21.061Z",
+          "diagnosis": {
+            "result": {
+              "report": "Root cause: not src/projection.mjs — it meets all three acceptance criteria (carried balance, annual, negativePeriods, optional filter, no rounding, invalid range throws). Attempt 1's red was a stale test expectation (96200 vs 95200), already corrected at src/projection.test.mjs:33. Attempt 2's residual defect is docs/living/usage.md: its events put 22400 in January and optional 20000 in February, so includeOptional:false yields periods[1].expense 0 and balance 47600, not 22400/95200. Minimal repair: correct usage.md numbers only; no code or test change. Usage: projectCashflow({events, from:{year:2026,month:1}, to:{year:2026,month:2}, includeOptional:false}) → periods[1].balance 47600. docs/INDEX.md not supplied."
+            },
+            "references": [
+              {
+                "path": "docs/product-brief.md",
+                "sha256": "d82c00137d9a2f6a64fe74571138c035ba81319c0f90fece32dbd82bb606c5de"
+              },
+              {
+                "path": "docs/living/architecture.md",
+                "sha256": "85663d6985bed9d638c637b7234862fb7ff78f96ec2e484b1dcdec8e7edbb10f"
+              },
+              {
+                "path": "docs/living/interfaces.md",
+                "sha256": "39188755831634db12f9d59f567d5116bd862baf6cafcfe17c827f327673930c"
+              }
+            ],
+            "usage": {
+              "completion_tokens": 940,
+              "prompt_tokens": 7347,
+              "total_tokens": 8287,
+              "prompt_tokens_details": {
+                "cached_tokens": 7314
+              }
+            },
+            "model": "qwen4",
+            "attempts": [
+              {
+                "id": "2ce820c4-c4f3-46b6-a218-80a968ebbed1",
+                "role": "lead",
+                "goal": "northstar-core",
+                "pid": 4732,
+                "stage": "whole",
+                "attempt": 0,
+                "tokens": 16384,
+                "seconds": 1746,
+                "effort": "xhigh",
+                "reason": "planning or independent review",
+                "sprint": "northstar-core-s9",
+                "task": "projection",
+                "status": "length",
+                "ms": 934178,
+                "usage": {
+                  "completion_tokens": 16384,
+                  "prompt_tokens": 7318,
+                  "total_tokens": 23702,
+                  "prompt_tokens_details": {
+                    "cached_tokens": 0
+                  }
+                },
+                "tps": 18,
+                "chunks": 16134
+              },
+              {
+                "id": "2ce820c4-c4f3-46b6-a218-80a968ebbed1",
+                "role": "lead",
+                "goal": "northstar-core",
+                "pid": 4732,
+                "stage": "whole",
+                "attempt": 1,
+                "tokens": 32768,
+                "seconds": 3192,
+                "effort": "xhigh",
+                "reason": "recovery",
+                "sprint": "northstar-core-s9",
+                "task": "projection",
+                "status": "stop",
+                "ms": 52869,
+                "usage": {
+                  "completion_tokens": 940,
+                  "prompt_tokens": 7347,
+                  "total_tokens": 8287,
+                  "prompt_tokens_details": {
+                    "cached_tokens": 7314
+                  }
+                },
+                "tps": 18,
+                "chunks": 940
+              }
+            ],
+            "effort": "xhigh",
+            "role": "lead",
+            "at": "2026-12-21T06:45:48.117Z"
+          },
+          "answer": {
+            "result": {
+              "report": "src/projection.mjs returned unchanged — it meets all three acceptance criteria (carried balance, annual aggregation with endingBalance, negativePeriods for balance<0, includeOptional=false filtering, no rounding, invalid range throws) and passes 6/6 tests in src/projection.test.mjs. Bug projection-3's root cause is stale docs/living/usage.md example claims, not the engine; no code change needed. UsageGuide below provides a verified invocation with exact expected results. Per scopeRule, explicit acceptance criteria prevail over product-brief 「不要默認缺失金額為零」 for the initialBalance=0 default.",
+              "file0": "/**\n * Cashflow projection over a month range (northstar-core-s9 / projection).\n * Contract (sprint acceptance; docs/living/usage.md event shape):\n *   projectCashflow({events, from, to, initialBalance = 0, includeOptional = true})\n *     -> {periods, annual, negativePeriods}\n * periods: [{year, month, income, expense, net, balance}], balance carried across months.\n * annual: [{year, income, expense, net, endingBalance}]; endingBalance is the carried\n * balance at the last in-range month of that year.\n * negativePeriods: [{year, month, balance}] for periods with balance < 0.\n * includeOptional=false excludes events with optional:true. No rounding is applied.\n * Amounts are in the base currency. An invalid range throws.\n */\n\nfunction toMonthIndex(year, month) {\n  return year * 12 + (month - 1)\n}\n\nfunction assertYearMonth(value, label) {\n  if (value === null || typeof value !== 'object') {\n    throw new TypeError(`${label} must be an object {year, month}`)\n  }\n  const { year, month } = value\n  if (!Number.isInteger(year) || !Number.isInteger(month) || month < 1 || month > 12) {\n    throw new RangeError(`${label} is not a valid year/month: ${JSON.stringify(value)}`)\n  }\n}\n\nexport function projectCashflow({ events = [], from, to, initialBalance = 0, includeOptional = true } = {}) {\n  assertYearMonth(from, 'from')\n  assertYearMonth(to, 'to')\n  const start = toMonthIndex(from.year, from.month)\n  const end = toMonthIndex(to.year, to.month)\n  if (start > end) {\n    throw new RangeError(`invalid range: from ${from.year}-${from.month} is after to ${to.year}-${to.month}`)\n  }\n  if (!Number.isFinite(initialBalance)) {\n    throw new TypeError(`initialBalance must be a finite number, got ${initialBalance}`)\n  }\n\n  const buckets = new Map()\n  for (const event of events) {\n    if (event === null || typeof event !== 'object') {\n      throw new TypeError('event must be an object')\n    }\n    const { year, month, kind, amount, optional = false } = event\n    if (!Number.isInteger(year) || !Number.isInteger(month) || month < 1 || month > 12) {\n      throw new RangeError(`event has invalid year/month: ${JSON.stringify(event)}`)\n    }\n    if (kind !== 'income' && kind !== 'expense') {\n      throw new TypeError(`event kind must be 'income' or 'expense', got ${JSON.stringify(kind)}`)\n    }\n    if (!Number.isFinite(amount)) {\n      throw new TypeError(`event amount must be a finite number, got ${amount}`)\n    }\n    if (!includeOptional && optional) continue\n    const index = toMonthIndex(year, month)\n    if (index < start || index > end) continue\n    let bucket = buckets.get(index)\n    if (bucket === undefined) {\n      bucket = { income: 0, expense: 0 }\n      buckets.set(index, bucket)\n    }\n    if (kind === 'income') bucket.income += amount\n    else bucket.expense += amount\n  }\n\n  const periods = []\n  const annualByYear = new Map()\n  const negativePeriods = []\n  let balance = initialBalance\n\n  for (let index = start; index <= end; index += 1) {\n    const year = Math.floor(index / 12)\n    const month = (index % 12) + 1\n    const bucket = buckets.get(index) ?? { income: 0, expense: 0 }\n    const net = bucket.income - bucket.expense\n    balance += net\n    periods.push({ year, month, income: bucket.income, expense: bucket.expense, net, balance })\n    if (balance < 0) {\n      negativePeriods.push({ year, month, balance })\n    }\n    let annual = annualByYear.get(year)\n    if (annual === undefined) {\n      annual = { year, income: 0, expense: 0, net: 0, endingBalance: 0 }\n      annualByYear.set(year, annual)\n    }\n    annual.income += bucket.income\n    annual.expense += bucket.expense\n    annual.net += net\n    annual.endingBalance = balance\n  }\n\n  return { periods, annual: [...annualByYear.values()], negativePeriods }\n}",
+              "usageGuide": "projectCashflow({events:[{year:2026,month:1,kind:'income',amount:70000},{year:2026,month:1,kind:'expense',amount:22400},{year:2026,month:2,kind:'income',amount:70000},{year:2026,month:2,kind:'expense',amount:22400},{year:2026,month:2,kind:'expense',amount:20000,optional:true}],from:{year:2026,month:1},to:{year:2026,month:2}) → periods[0]={year:2026,month:1,income:70000,expense:22400,net:47600,balance:47600} periods[1]={year:2026,month:2,income:70000,expense:42400,net:27600,balance:75200} annual[0]={year:2026,income:140000,expense:64800,net:75200,endingBalance:75200} negativePeriods=[] With includeOptional:false → periods[1].expense=22400 periods[1].balance=95200"
+            },
+            "references": [
+              {
+                "path": "docs/product-brief.md",
+                "sha256": "d82c00137d9a2f6a64fe74571138c035ba81319c0f90fece32dbd82bb606c5de"
+              },
+              {
+                "path": "docs/living/architecture.md",
+                "sha256": "85663d6985bed9d638c637b7234862fb7ff78f96ec2e484b1dcdec8e7edbb10f"
+              },
+              {
+                "path": "docs/living/interfaces.md",
+                "sha256": "39188755831634db12f9d59f567d5116bd862baf6cafcfe17c827f327673930c"
+              },
+              {
+                "path": "docs/living/usage.md",
+                "sha256": "bc85de5d08a7c1bf92bef7bb8e56825eee965d8755252ccc8742546c719bde30"
+              }
+            ],
+            "usage": {
+              "completion_tokens": 15860,
+              "prompt_tokens": 7359,
+              "total_tokens": 23219,
+              "prompt_tokens_details": {
+                "cached_tokens": 0
+              }
+            },
+            "model": "qwen4",
+            "attempts": [
+              {
+                "id": "ba070917-d52b-49c6-b734-c1a8e9960220",
+                "role": "dev",
+                "goal": "northstar-core",
+                "pid": 4732,
+                "stage": "whole",
+                "attempt": 0,
+                "tokens": 32768,
+                "seconds": 3192,
+                "effort": "xhigh",
+                "reason": "repair",
+                "sprint": "northstar-core-s9",
+                "task": "projection",
+                "status": "stop",
+                "ms": 900668,
+                "usage": {
+                  "completion_tokens": 15860,
+                  "prompt_tokens": 7359,
+                  "total_tokens": 23219,
+                  "prompt_tokens_details": {
+                    "cached_tokens": 0
+                  }
+                },
+                "tps": 18,
+                "chunks": 15475
+              }
+            ],
+            "effort": "xhigh",
+            "role": "dev",
+            "at": "2026-12-21T07:00:48.798Z"
+          },
+          "original": {
+            "src/projection.mjs": "/**\n * Cashflow projection over a month range (northstar-core-s9 / projection).\n * Contract (sprint acceptance; docs/living/usage.md event shape):\n *   projectCashflow({events, from, to, initialBalance = 0, includeOptional = true})\n *     -> {periods, annual, negativePeriods}\n * periods: [{year, month, income, expense, net, balance}], balance carried across months.\n * annual: [{year, income, expense, net, endingBalance}]; endingBalance is the carried\n * balance at the last in-range month of that year.\n * negativePeriods: [{year, month, balance}] for periods with balance < 0.\n * includeOptional=false excludes events with optional:true. No rounding is applied.\n * Amounts are in the base currency. An invalid range throws.\n */\n\nfunction toMonthIndex(year, month) {\n  return year * 12 + (month - 1)\n}\n\nfunction assertYearMonth(value, label) {\n  if (value === null || typeof value !== 'object') {\n    throw new TypeError(`${label} must be an object {year, month}`)\n  }\n  const { year, month } = value\n  if (!Number.isInteger(year) || !Number.isInteger(month) || month < 1 || month > 12) {\n    throw new RangeError(`${label} is not a valid year/month: ${JSON.stringify(value)}`)\n  }\n}\n\nexport function projectCashflow({ events = [], from, to, initialBalance = 0, includeOptional = true } = {}) {\n  assertYearMonth(from, 'from')\n  assertYearMonth(to, 'to')\n  const start = toMonthIndex(from.year, from.month)\n  const end = toMonthIndex(to.year, to.month)\n  if (start > end) {\n    throw new RangeError(`invalid range: from ${from.year}-${from.month} is after to ${to.year}-${to.month}`)\n  }\n  if (!Number.isFinite(initialBalance)) {\n    throw new TypeError(`initialBalance must be a finite number, got ${initialBalance}`)\n  }\n\n  const buckets = new Map()\n  for (const event of events) {\n    if (event === null || typeof event !== 'object') {\n      throw new TypeError('event must be an object')\n    }\n    const { year, month, kind, amount, optional = false } = event\n    if (!Number.isInteger(year) || !Number.isInteger(month) || month < 1 || month > 12) {\n      throw new RangeError(`event has invalid year/month: ${JSON.stringify(event)}`)\n    }\n    if (kind !== 'income' && kind !== 'expense') {\n      throw new TypeError(`event kind must be 'income' or 'expense', got ${JSON.stringify(kind)}`)\n    }\n    if (!Number.isFinite(amount)) {\n      throw new TypeError(`event amount must be a finite number, got ${amount}`)\n    }\n    if (!includeOptional && optional) continue\n    const index = toMonthIndex(year, month)\n    if (index < start || index > end) continue\n    let bucket = buckets.get(index)\n    if (bucket === undefined) {\n      bucket = { income: 0, expense: 0 }\n      buckets.set(index, bucket)\n    }\n    if (kind === 'income') bucket.income += amount\n    else bucket.expense += amount\n  }\n\n  const periods = []\n  const annualByYear = new Map()\n  const negativePeriods = []\n  let balance = initialBalance\n\n  for (let index = start; index <= end; index += 1) {\n    const year = Math.floor(index / 12)\n    const month = (index % 12) + 1\n    const bucket = buckets.get(index) ?? { income: 0, expense: 0 }\n    const net = bucket.income - bucket.expense\n    balance += net\n    periods.push({ year, month, income: bucket.income, expense: bucket.expense, net, balance })\n    if (balance < 0) {\n      negativePeriods.push({ year, month, balance })\n    }\n    let annual = annualByYear.get(year)\n    if (annual === undefined) {\n      annual = { year, income: 0, expense: 0, net: 0, endingBalance: 0 }\n      annualByYear.set(year, annual)\n    }\n    annual.income += bucket.income\n    annual.expense += bucket.expense\n    annual.net += net\n    annual.endingBalance = balance\n  }\n\n  return { periods, annual: [...annualByYear.values()], negativePeriods }\n}"
+          }
+        },
+        {
+          "phase": "qa",
+          "stamp": "422cea097bcf09259b12b52d005643e2e209796083244e4dcd89a840feed239e",
+          "at": "2026-12-21T07:00:49.201Z",
+          "checks": [
+            {
+              "argv": [
+                "node",
+                "--check",
+                "src/projection.mjs"
+              ],
+              "exit": 0,
+              "signal": null,
+              "output": "",
+              "ok": true
+            },
+            {
+              "argv": [
+                "node",
+                "--test",
+                "src/projection.test.mjs"
+              ],
+              "exit": 0,
+              "signal": null,
+              "output": "TAP version 13\n# Subtest: monthly periods with income, expense, net and running balance\nok 1 - monthly periods with income, expense, net and running balance\n  ---\n  duration_ms: 1.9603\n  type: 'test'\n  ...\n# Subtest: includeOptional false excludes optional events\nok 2 - includeOptional false excludes optional events\n  ---\n  duration_ms: 0.1538\n  type: 'test'\n  ...\n# Subtest: annual aggregation\nok 3 - annual aggregation\n  ---\n  duration_ms: 0.2181\n  type: 'test'\n  ...\n# Subtest: negativePeriods detected\nok 4 - negativePeriods detected\n  ---\n  duration_ms: 0.1307\n  type: 'test'\n  ...\n# Subtest: empty events give zero periods at initial balance\nok 5 - empty events give zero periods at initial balance\n  ---\n  duration_ms: 0.2062\n  type: 'test'\n  ...\n# Subtest: invalid range throws\nok 6 - invalid range throws\n  ---\n  duration_ms: 0.2142\n  type: 'test'\n  ...\n1..6\n# tests 6\n# suites 0\n# pass 6\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 136.4115\n",
+              "ok": true
+            }
+          ],
+          "answer": {
+            "result": {
+              "report": "Independently recomputed the usage example by hand: periods[0] net 47600/balance 47600; periods[1] net 27600/balance 75200; annual net 75200/endingBalance 75200; includeOptional:false → periods[1].balance 95200. All match the guide. Tests 1–6 cover carried balance, optional exclusion, annual aggregation, negativePeriods (balance<0), empty range, and invalid-range throw; 6/6 pass. Source inspection confirms balance carry across months, strict balance<0, no rounding, and throws on from>to or invalid month. No demonstrable defects against the three acceptance criteria.",
+              "verdict": "PASS"
+            },
+            "references": [
+              {
+                "path": "docs/product-brief.md",
+                "sha256": "d82c00137d9a2f6a64fe74571138c035ba81319c0f90fece32dbd82bb606c5de"
+              },
+              {
+                "path": "docs/living/requirements.md",
+                "sha256": "4c660675623ce1159d9eb89a9c6d53e1fff6c56f637bbd3fa46f39f3a11313ed"
+              },
+              {
+                "path": "docs/living/capabilities.md",
+                "sha256": "c1a8a2723564c3a758f51e12ab6c11fc128150b0830e51cdac35e2f46f24311a"
+              },
+              {
+                "path": "docs/living/issues.md",
+                "sha256": "57e8fa6740257ceefa9b2c2b1385b331628a8a46a006c8507ea08da58a7c53cb"
+              }
+            ],
+            "usage": {
+              "completion_tokens": 3693,
+              "prompt_tokens": 7361,
+              "total_tokens": 11054,
+              "prompt_tokens_details": {
+                "cached_tokens": 0
+              }
+            },
+            "model": "qwen4",
+            "attempts": [
+              {
+                "id": "dcdc524f-6277-48e9-9e12-90597d6f7d96",
+                "role": "qa",
+                "goal": "northstar-core",
+                "pid": 27416,
+                "stage": "whole",
+                "attempt": 0,
+                "tokens": 16384,
+                "seconds": 1666,
+                "effort": "xhigh",
+                "reason": "integration, risk or failed check",
+                "sprint": "northstar-core-s9",
+                "task": "projection",
+                "status": "stop",
+                "ms": 233892,
+                "usage": {
+                  "completion_tokens": 3693,
+                  "prompt_tokens": 7361,
+                  "total_tokens": 11054,
+                  "prompt_tokens_details": {
+                    "cached_tokens": 0
+                  }
+                },
+                "tps": 16,
+                "chunks": 3629
+              }
+            ],
+            "effort": "xhigh",
+            "role": "qa",
+            "at": "2026-12-21T07:04:43.463Z"
+          }
+        },
+        {
+          "phase": "review",
+          "stamp": "422cea097bcf09259b12b52d005643e2e209796083244e4dcd89a840feed239e",
+          "at": "2026-12-21T07:04:43.853Z",
+          "checks": [
+            {
+              "argv": [
+                "node",
+                "--check",
+                "src/projection.mjs"
+              ],
+              "exit": 0,
+              "signal": null,
+              "output": "",
+              "ok": true
+            },
+            {
+              "argv": [
+                "node",
+                "--test",
+                "src/projection.test.mjs"
+              ],
+              "exit": 0,
+              "signal": null,
+              "output": "TAP version 13\n# Subtest: monthly periods with income, expense, net and running balance\nok 1 - monthly periods with income, expense, net and running balance\n  ---\n  duration_ms: 2.7747\n  type: 'test'\n  ...\n# Subtest: includeOptional false excludes optional events\nok 2 - includeOptional false excludes optional events\n  ---\n  duration_ms: 0.2974\n  type: 'test'\n  ...\n# Subtest: annual aggregation\nok 3 - annual aggregation\n  ---\n  duration_ms: 0.4002\n  type: 'test'\n  ...\n# Subtest: negativePeriods detected\nok 4 - negativePeriods detected\n  ---\n  duration_ms: 0.1656\n  type: 'test'\n  ...\n# Subtest: empty events give zero periods at initial balance\nok 5 - empty events give zero periods at initial balance\n  ---\n  duration_ms: 0.2522\n  type: 'test'\n  ...\n# Subtest: invalid range throws\nok 6 - invalid range throws\n  ---\n  duration_ms: 0.2752\n  type: 'test'\n  ...\n1..6\n# tests 6\n# suites 0\n# pass 6\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 164.7318\n",
+              "ok": true
+            }
+          ],
+          "answer": {
+            "result": {
+              "report": "All three acceptance criteria verified against src/projection.mjs and src/projection.test.mjs (6/6 pass, exit 0). Hand-derived: Jan net 47600/balance 48600, Feb 27600/76200, Mar -5000/71200 match test 1; includeOptional:false gives Feb expense 22400/balance 95200 (test 2); annual endingBalance 42600 (test 3); negativePeriods -3000 twice (test 4); invalid range throws (test 6). No rounding in source. Usage guide values recomputed and correct. Month-12 index derivation checked. No failures found.",
+              "verdict": "PASS"
+            },
+            "references": [
+              {
+                "path": "docs/product-brief.md",
+                "sha256": "d82c00137d9a2f6a64fe74571138c035ba81319c0f90fece32dbd82bb606c5de"
+              },
+              {
+                "path": "docs/living/requirements.md",
+                "sha256": "4c660675623ce1159d9eb89a9c6d53e1fff6c56f637bbd3fa46f39f3a11313ed"
+              },
+              {
+                "path": "docs/living/capabilities.md",
+                "sha256": "0cdb27a4f657ae3825438063cf28aa369e6b814f0d2e57334e32d8b4206ca6e0"
+              },
+              {
+                "path": "docs/living/issues.md",
+                "sha256": "0d2d4b67d2b11cb612f041b7a91888cb39b20fe2a66c84c0541970969c6a426f"
+              }
+            ],
+            "usage": {
+              "completion_tokens": 1640,
+              "prompt_tokens": 7375,
+              "total_tokens": 9015,
+              "prompt_tokens_details": {
+                "cached_tokens": 0
+              }
+            },
+            "model": "qwen4",
+            "attempts": [
+              {
+                "id": "ef3aa8c9-eb77-416a-a05b-f0c393608a88",
+                "role": "review",
+                "goal": "northstar-core",
+                "pid": 1960,
+                "stage": "whole",
+                "attempt": 0,
+                "tokens": 16384,
+                "seconds": 1666,
+                "effort": "xhigh",
+                "reason": "planning or independent review",
+                "sprint": "northstar-core-s9",
+                "task": "projection",
+                "status": "stop",
+                "ms": 121448,
+                "usage": {
+                  "completion_tokens": 1640,
+                  "prompt_tokens": 7375,
+                  "total_tokens": 9015,
+                  "prompt_tokens_details": {
+                    "cached_tokens": 0
+                  }
+                },
+                "tps": 14,
+                "chunks": 1621
+              }
+            ],
+            "effort": "xhigh",
+            "role": "review",
+            "at": "2026-12-21T07:06:45.710Z"
+          }
+        }
+      ],
+      "arbitrations": [
+        {
+          "at": "2026-12-21T04:04:04.353Z",
+          "stamp": "00bc6fac8f801cac25cde0527c3941e607b570c25d5072ca7877df7a9c492a51",
+          "key": "7a6378f1ce26a6f25aa6859e1e57e801f271b670fb39790f72d4cf70330f18d4",
+          "action": "escalated",
+          "report": "Test arbitration requires owner review. Failing assertion expects periods[1].balance=96200, but binding criteria set initialBalance=0 by default. With the optional 20000 expense excluded, Jan net=47600 and Feb net=47600 yield balance 95200, which the implementation returns correctly. 96200 equals 95200+1000, matching the omitted initialBalance:1000 used in the first test. The assertion contradicts the criteria; no implementation defect.",
+          "answer": {
+            "result": {
+              "classification": "FIXTURE",
+              "report": "Failing assertion expects periods[1].balance=96200, but binding criteria set initialBalance=0 by default. With the optional 20000 expense excluded, Jan net=47600 and Feb net=47600 yield balance 95200, which the implementation returns correctly. 96200 equals 95200+1000, matching the omitted initialBalance:1000 used in the first test. The assertion contradicts the criteria; no implementation defect."
+            },
+            "references": [
+              {
+                "path": "docs/product-brief.md",
+                "sha256": "d82c00137d9a2f6a64fe74571138c035ba81319c0f90fece32dbd82bb606c5de"
+              },
+              {
+                "path": "docs/living/requirements.md",
+                "sha256": "4c660675623ce1159d9eb89a9c6d53e1fff6c56f637bbd3fa46f39f3a11313ed"
+              },
+              {
+                "path": "docs/living/capabilities.md",
+                "sha256": "db7ed534211322e84d52ec2ab4b26da616019e0ac10e34639f66280b538d5170"
+              },
+              {
+                "path": "docs/living/issues.md",
+                "sha256": "df2da71d9011ea2973ebe7c93a87070542d5ba68fb7e52acc976efb829b788a0"
+              }
+            ],
+            "usage": {
+              "completion_tokens": 2490,
+              "prompt_tokens": 7356,
+              "total_tokens": 9846,
+              "prompt_tokens_details": {
+                "cached_tokens": 0
+              }
+            },
+            "model": "qwen4",
+            "attempts": [
+              {
+                "id": "2da7fd76-3de6-4f73-bd30-e2023da7e44e",
+                "role": "review",
+                "goal": "northstar-core",
+                "pid": 11140,
+                "stage": "whole",
+                "attempt": 0,
+                "tokens": 16384,
+                "seconds": 1939,
+                "effort": "xhigh",
+                "reason": "planning or independent review",
+                "sprint": "northstar-core-s9",
+                "task": "projection",
+                "status": "stop",
+                "ms": 159533,
+                "usage": {
+                  "completion_tokens": 2490,
+                  "prompt_tokens": 7356,
+                  "total_tokens": 9846,
+                  "prompt_tokens_details": {
+                    "cached_tokens": 0
+                  }
+                },
+                "tps": 16,
+                "chunks": 2443
+              }
+            ],
+            "effort": "xhigh",
+            "role": "review",
+            "at": "2026-12-21T04:06:44.235Z"
+          }
+        },
+        {
+          "at": "2026-12-21T06:10:31.062Z",
+          "stamp": "00bc6fac8f801cac25cde0527c3941e607b570c25d5072ca7877df7a9c492a51",
+          "key": "7a6378f1ce26a6f25aa6859e1e57e801f271b670fb39790f72d4cf70330f18d4",
+          "action": "qa",
+          "report": "Corrected verified numeric expectation 96200 to 95200. QA and review required.",
+          "answer": {
+            "result": {
+              "classification": "FIXTURE",
+              "report": "Failing assertion expects periods[1].balance=96200, but initialBalance defaults to 0 per binding criteria and the optional 20000 expense is excluded. Correct carried balance: period1 = 0+(70000−22400)=47600; period2 = 47600+(70000−22400)=95200. Implementation matches criteria (excludes optional, carries balance, no rounding, throws on invalid range). 96200 would only hold if initialBalance were 1000, which this test does not set (likely copied from the first test). Fixture arithmetic error, not an implementation defect."
+            },
+            "references": [
+              {
+                "path": "docs/product-brief.md",
+                "sha256": "d82c00137d9a2f6a64fe74571138c035ba81319c0f90fece32dbd82bb606c5de"
+              },
+              {
+                "path": "docs/living/requirements.md",
+                "sha256": "4c660675623ce1159d9eb89a9c6d53e1fff6c56f637bbd3fa46f39f3a11313ed"
+              },
+              {
+                "path": "docs/living/capabilities.md",
+                "sha256": "f57a8c07374178fa6945c07898120e6107dda51262fb6fbccd19587a0cf32dd3"
+              },
+              {
+                "path": "docs/living/issues.md",
+                "sha256": "df2da71d9011ea2973ebe7c93a87070542d5ba68fb7e52acc976efb829b788a0"
+              }
+            ],
+            "usage": {
+              "completion_tokens": 3226,
+              "prompt_tokens": 7350,
+              "total_tokens": 10576,
+              "prompt_tokens_details": {
+                "cached_tokens": 0
+              }
+            },
+            "model": "qwen4",
+            "attempts": [
+              {
+                "id": "1cfd8f95-1773-4836-a5f4-2ad20d66bb65",
+                "role": "review",
+                "goal": "northstar-core",
+                "pid": 2752,
+                "stage": "whole",
+                "attempt": 0,
+                "tokens": 16384,
+                "seconds": 2056,
+                "effort": "xhigh",
+                "reason": "planning or independent review",
+                "sprint": "northstar-core-s9",
+                "task": "projection",
+                "status": "stop",
+                "ms": 205495,
+                "usage": {
+                  "completion_tokens": 3226,
+                  "prompt_tokens": 7350,
+                  "total_tokens": 10576,
+                  "prompt_tokens_details": {
+                    "cached_tokens": 0
+                  }
+                },
+                "tps": 16,
+                "chunks": 3157
+              }
+            ],
+            "effort": "xhigh",
+            "role": "review",
+            "at": "2026-12-21T06:13:56.981Z"
+          }
+        }
+      ],
+      "digest": "422cea097bcf09259b12b52d005643e2e209796083244e4dcd89a840feed239e"
+    }
+  ]
+}

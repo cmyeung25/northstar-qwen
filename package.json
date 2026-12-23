@@ -1,0 +1,15 @@
+{
+  "name": "northstar-qwen",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "sprint": "node tools/agile/control.mjs",
+    "board": "node tools/agile/board.mjs",
+    "dashboard": "node --use-system-ca tools/agile/dashboard.mjs",
+    "test": "node tools/agile/proof.test.mjs && node tools/agile/arbitration.test.mjs && node tools/agile/handoff.test.mjs && node tools/agile/panel.test.mjs && node tools/agile/priority.test.mjs && node tools/agile/reasoning.test.mjs && node tools/agile/inference.test.mjs && node tools/agile/runner.mjs test && node tools/agile/recovery.test.mjs && node tools/agile/context.test.mjs && node tools/agile/goal.test.mjs && node tools/agile/living.test.mjs",
+    "goal": "node --use-system-ca tools/agile/goal.mjs",
+    "docs": "node tools/agile/living.mjs",
+    "docs:verify": "node tools/agile/living.mjs verify",
+    "docs:repair": "node tools/agile/living.mjs repair"
+  }
+}

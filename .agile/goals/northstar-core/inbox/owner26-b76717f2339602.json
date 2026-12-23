@@ -1,0 +1,9 @@
+{
+  "question": "All 15 sprints are accepted and every deterministic offline check passes (engine, harness, CLI, session restore, scenario24). The final live-product acceptance keeps failing on live-model behavior with the local Qwen4: it fabricates birth_year values, claims 「已記錄」 without a tool call, duplicates an expense, and ignores cross-turn corrections. The prompt-level repair (SYSTEM_PROMPT rule 7 hardening) is in and verified, but the repair allowance is now exhausted and the model still misbehaves on these four scenarios. How should we proceed?",
+  "choices": {
+    "first": "Accept the goal now and treat the four live-model defects as the manual owner gate described in the product brief: the deterministic engine/harness contract is fully proven offline; the remaining issues are live-model behavior to be iterated on the prompt/model side (e.g., stronger few-shot examples, tool-side validation of birth_year, dedupe guards in onboardtools) in a follow-up effort.",
+    "second": "Keep the goal open and authorize a new bounded repair sprint that goes beyond prompt-only changes: add deterministic tool-side guards in platform/onboardtools (reject add_member without explicit birth_year, dedupe identical expense entries, require correction turns to invoke tools) plus expanded SYSTEM_PROMPT rules, then re-run live acceptance."
+  },
+  "reason": "The repair allowance is exhausted (\"No eligible fresh failure within repair allowance\"), so I cannot open another repair without owner direction. The choice between signing off with live-model defects deferred to the manual owner gate versus authorizing a code-level (non-prompt) repair sprint is a material scope decision outside my existing contract.",
+  "created": "2026-12-22T11:46:37.917Z"
+}

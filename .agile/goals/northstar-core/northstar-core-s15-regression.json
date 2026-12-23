@@ -1,0 +1,47 @@
+{
+  "at": "2026-12-21T12:32:29.298Z",
+  "proof": [
+    {
+      "id": "cli",
+      "criteria": [
+        "async runCli({argv, provider, platform, log?}) supports --help (prints usage, never calls the provider) and --mode once --message <text> [--session <safe-slug>]; unknown flags, unknown mode, missing message and invalid session ids throw.",
+        "once mode persists the incoming user message when --session is given, runs platform.onboard, prints each assistant content through log, and returns {exitCode: 0, output, messages}.",
+        "Running cli.mjs as a program wires a provider from NS_PROVIDER_BASE_URL (default https://qwen4.localhost:1355/v1) and NS_PROVIDER_MODEL (default qwen4) with createPlatform({sessionDir: '.agile/sessions'}); this top-level path must not run on import."
+      ],
+      "phase": "done",
+      "stamp": "85818eee068dd30edb2453c70121f3419e27deedcc5b9e376d5c38c2aadd870f",
+      "verified": true,
+      "review": "All three criteria supported. src/cli.test.mjs (4/4 pass per checks) covers help without provider call, once-mode persistence (stored user+assistant), tool flow, and throws for unknown flag, unknown mode, missing message, invalid session. src/cli.mjs parseArgs throws CliError; runCli persists the user message via platform.store, calls platform.onboard, emits assistant content through log, returns {exitCode:0,output,messages}. Program mode wires NS_PROVIDER_BASE_URL/NS_PROVIDER_MODEL defaults and sessionDir '.agile/sessions'; isDirectRun guard keeps import side-effect-free (tests import cleanly). No regressions or unit errors found."
+    }
+  ],
+  "results": [
+    {
+      "id": "cli",
+      "checks": [
+        {
+          "argv": [
+            "node",
+            "--check",
+            "src/cli.mjs"
+          ],
+          "exit": 0,
+          "signal": null,
+          "output": "",
+          "ok": true
+        },
+        {
+          "argv": [
+            "node",
+            "--test",
+            "src/cli.test.mjs"
+          ],
+          "exit": 0,
+          "signal": null,
+          "output": "TAP version 13\n# 已幫你記錄。\n# Usage: cli.mjs --mode once --message <text> [--session <safe-slug>]\n# Options:\n#   --mode <mode>         Run mode. Supported: once\n#   --message <text>      User message (required for --mode once)\n#   --session <slug>      Session id: letters, digits, dot, underscore, hyphen\n#   --help, -h            Show this help and exit (provider is never called)\n# Environment (program mode):\n#   NS_PROVIDER_BASE_URL  OpenAI-compatible base URL (default https://qwen4.localhost:1355/v1)\n#   NS_PROVIDER_MODEL     Model name (default qwen4)\n#   NS_PROVIDER_API_KEY   Optional API key\n# Profile 未完成，請補充。\n# Subtest: once mode runs agent, prints output and persists session\nok 1 - once mode runs agent, prints output and persists session\n  ---\n  duration_ms: 10.3467\n  type: 'test'\n  ...\n# Subtest: help mode never calls provider\nok 2 - help mode never calls provider\n  ---\n  duration_ms: 1.1186\n  type: 'test'\n  ...\n# Subtest: invalid arguments throw\nok 3 - invalid arguments throw\n  ---\n  duration_ms: 2.7908\n  type: 'test'\n  ...\n# Subtest: tool-calling flow prints final and stores tool messages\nok 4 - tool-calling flow prints final and stores tool messages\n  ---\n  duration_ms: 10.3368\n  type: 'test'\n  ...\n1..4\n# tests 4\n# suites 0\n# pass 4\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 151.0091\n",
+          "ok": true
+        }
+      ]
+    }
+  ],
+  "ok": true
+}

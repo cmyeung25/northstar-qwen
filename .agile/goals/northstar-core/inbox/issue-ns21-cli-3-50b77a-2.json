@@ -1,0 +1,9 @@
+{
+  "question": "Review ns21-cli-3-50b77a and choose recovery.",
+  "choices": {
+    "retry": "Resume after correcting the cause",
+    "hold": "Keep this work blocked"
+  },
+  "reason": "Repair or arbitration blocked: Diagnosis: cli-2/3/4 repeat because criterion 4 lacks executable evidence — cli.test.mjs has no two-turn run; profile reload rests on a comment and platform.mjs is unverified (cli.mjs comment; docs/living/architecture.md). Plan: (1) add regression test: two runCli calls sharing --session; assert onboard receives ['user','assistant','user'] and turn-2 get_profile returns m1/e1 via fresh createPlatform(same sessionDir). (2) Keep cli.mjs restore path unchanged. (3) Escalate: platform.mjs source needed to verify snapshot reload. usageGuide: test:once mode runs agent, prints output and persists session",
+  "created": "2026-12-21T16:03:17.612Z"
+}

@@ -1,0 +1,786 @@
+{
+  "entry": {
+    "at": "2026-12-22T02:50:23.958Z",
+    "event": "sprint-accepted",
+    "sprint": "ns21-platform-4-616465",
+    "priority": "P0 — product acceptance blocked (docs/living/decisions.md); live gate failed twice, fix not yet live-verified.",
+    "why": "The deterministic fix addresses the root cause (missing mandatory tool-use rules and category grounding in SYSTEM_PROMPT), so the customer can onboard via NL without false 已記錄 claims. But prompt-only changes cannot be proven without the real model. The brief requires distinguishing simulated from real models and treating unverified capabilities as unverified. Platform worker implemented the fix; QA identified the live failures.",
+    "lesson": "Mock-provider e2e passed while the real model failed twice; gate live behavior earlier and treat prompt fixes as provisional until live-verified.",
+    "key": "040e2f77b741885da1f4f1f92d4bdc53617414fefa4cabfd1f1e9440d1919ae9"
+  },
+  "evidence": {
+    "goal": "North Star core: a deterministic family cashflow analysis engine plus the LLM harness, so a user can onboard a family profile through natural-language conversation with the local Qwen4 model. The engine covers family members with lifecycle rules (retirement stops salary income, education expenses from age 3 to 18, all configurable), a unified base currency (platform default HKD, overridable per client, rates injected as a table), income and expenses attributed to members or categories (salary, non-salary income, food, transport, travel, education, tax, loans, regular investments, housing, insurance, one-off life events), monthly and annual schedules, cashflow projection with optional-event scenarios, asset and liability (loan amortization) projection, and assessment metrics. The harness provides an OpenAI-compatible provider adapter with injectable transport, a tool registry with call logging, a JSONL session store, an agent loop and a CLI. Onboarding tools let the LLM fill the profile precisely from conversation and ask for missing data instead of inventing numbers. All sprint acceptance is deterministic and offline; live-model behavior is verified afterwards as a manual owner gate.",
+    "brief": "# North Star 產品開發 brief（交由 OpenCode 開發）\n\n先開發 CLI 財務策劃師，驗證能力後再決定 UI。現有 tools/agile 為開發工具，與產品 runtime 分開。請勿搬入 V4 客戶資料或更改 V4。\n\n以本機 Qwen4 35B 及 reasoning_effort low 為主。讓模型理解意圖、決定最值得追問的資料、選擇工具和相關 Skills，解釋建議如何幫到客戶。避免固定問卷。少量 onboarding 偏好可以預設，例如 HKD 顯示，但要顯示、可更改，不代表客戶收入或所有資產都屬同一貨幣。不要默認缺失金額為零。多角色或多階段由實測價值決定，保持單槽循序執行。\n\n先建立能力清單及可重播的合成案例，逐項證明工具能被發現、由模型自主選擇、傳入正確參數、讀取結果並影響回答。涵蓋 harness、財務專業 Skills、MCP 工具、跨輪意圖、資料改口、幣別更正、工具出錯、毋須工具的日常對話。記錄預期與實際工具、結果及缺口，辨別模擬和真實模型。避免保存真實客戶資料。驗收以任務效果及可檢查證據為準。沒有證據的能力列為未驗證。\n\n第一個 Sprint 先提出最小可跑的端到端案例、獨立驗收方法及後續清單，寫清假設。未決事項不要擅自定案。\r\n",
+    "owner": [],
+    "success": [
+      {
+        "module": "members",
+        "criteria": [
+          "createMember validates {id (slug pattern ^[a-z][a-z0-9-]{0,49}$), name (non-blank string), birthYear (integer 1900-2200), role (default 'other', one of self/spouse/child/dependent/other)} and returns the member object.",
+          "ageAt(member, year) returns year minus birthYear; non-integer year throws.",
+          "isSalaryActive(member, year, config) is true while member age is below retirementAge (default 65, configurable positive integer).",
+          "isEducationActive(member, year, config) is true for ages from educationStartAge (default 3) up to educationEndAge-1 (default 18); invalid config (start >= end) throws."
+        ]
+      },
+      {
+        "module": "money",
+        "criteria": [
+          "createMoney({baseCurrency='HKD', rates={}}) exposes baseCurrency and toBase(amount, code), convert(amount, from, to), round(n).",
+          "toBase converts via rates[code]; base currency passes through unchanged; unknown currency throws /Unknown currency/; non-finite amount or empty currency throws.",
+          "convert routes through the base currency (amount * rate[from] / rate[to]); same currency returns the amount unchanged; unknown currency throws.",
+          "round(n) rounds half away from zero to exactly 2 decimal places: 2.675 -> 2.68, -2.675 -> -2.68, 0.125 -> 0.13."
+        ]
+      },
+      {
+        "module": "ledger",
+        "criteria": [
+          "createLedger().addEntry validates and stores cashflow entries with deterministic ids e1, e2, ...; optional and approximate default false, note defaults to empty string.",
+          "kind must match category: salary and non_salary_income are income-only; food, transport, travel, education, loan_payment, regular_investment, housing, insurance, tax, other are expense-only (export INCOME_CATEGORIES and EXPENSE_CATEGORIES).",
+          "amount must be finite and greater than 0; currency must be a non-empty string.",
+          "mode one_off requires date {year, month 1-12}; mode recurring requires schedule {frequency:'monthly'} or {frequency:'annual', month 1-12}; other mode values throw.",
+          "listEntries filters by memberId, category and kind; entries() returns all; removeEntry(id) returns true/false."
+        ]
+      },
+      {
+        "module": "schedule",
+        "criteria": [
+          "expandSchedule({members, ledger, money, from, to}) returns events sorted by year then month, each shaped {year, month, kind, category, memberId|null, amount (in base currency), entryId, optional, approximate, oneOff}.",
+          "Monthly salary events fire only while the member is salary-active (retirement gate); monthly education events only while the member is education-active (age gate); other monthly entries fire every month in range.",
+          "Annual entries fire once per year in schedule.month; one_off entries fire in their date month when inside the range.",
+          "Amounts are converted via money.toBase; salary or education for an unknown member throws; invalid range or month throws."
+        ]
+      },
+      {
+        "module": "projection",
+        "criteria": [
+          "projectCashflow({events, from, to, initialBalance=0, includeOptional=true}) returns periods [{year, month, income, expense, net, balance}] with balance carried across months, annual [{year, income, expense, net, endingBalance}] and negativePeriods [{year, month, balance}].",
+          "includeOptional=false excludes events with optional:true. No rounding inside the engine.",
+          "Invalid range throws."
+        ]
+      },
+      {
+        "module": "networth",
+        "criteria": [
+          "loanPayment(principal, annualRatePercent, years) implements standard amortization P*r/(1-(1+r)^-n) with r = rate/12/100, n = years*12; zero rate splits principal by month count; invalid input throws.",
+          "loanBalanceAt(loan, monthsElapsed) returns the outstanding balance after that many monthly payments: 0 returns principal, full term returns approximately 0, out-of-range throws.",
+          "netWorth({assets, liabilities, money}) converts every item via money.toBase and returns {assets, liabilities, net}; negative values throw.",
+          "netWorthSeries({assets, loans, start, months, money}) returns monthly {year, month, assets, liabilities, net} with correct year rollover; a loan contributes only from its start month onward (monthsElapsed = whole months since loan.start)."
+        ]
+      },
+      {
+        "module": "assessment",
+        "criteria": [
+          "savingsRate(projection) returns (totalIncome - totalExpense) / totalIncome over projection.periods, or null when total income is 0.",
+          "categoryBreakdown(events) sums expense amounts by category; memberBreakdown(events) nets income minus expense per memberId with unassigned events under 'household'.",
+          "upcomingOneoffs(events, {fromYear, fromMonth, horizonMonths}) returns one-off expense events inside [from, from + horizonMonths) sorted by date.",
+          "scenarioComparison({events, from, to}) uses projectCashflow and returns {withOptional: {endingBalance}, withoutOptional: {endingBalance}, delta} where delta = withOptional - withoutOptional."
+        ]
+      },
+      {
+        "module": "provider",
+        "criteria": [
+          "createProvider({baseUrl, model, apiKey?, transport}) exposes chat({messages, tools?}) which POSTs JSON {model, messages, tools?} to baseUrl + '/chat/completions' with content-type application/json and authorization Bearer apiKey when apiKey is set; tools omitted when empty.",
+          "chat returns {content, toolCalls: [{id, name, arguments (parsed object)}]} from choices[0].message; malformed response or invalid tool argument JSON throws ProviderError.",
+          "parseReactToolCall(text) returns {name, arguments} from the first ```tool fenced block, null when absent, and throws ProviderError when the block is malformed or missing name."
+        ]
+      },
+      {
+        "module": "toolregistry",
+        "criteria": [
+          "register({name, description, parameters, handler}) enforces unique valid names; list() returns [{name, description, parameters}] in registration order.",
+          "dispatch({name, arguments}) validates known tool, object arguments and required parameter keys, calls the handler, and logs {seq, name, arguments, ok, result|error} for every call including unknown-tool failures; handler errors are logged then rethrown.",
+          "createToolRegistry({onCall}) invokes onCall(entry) after every dispatch."
+        ]
+      },
+      {
+        "module": "session",
+        "criteria": [
+          "createSessionStore({dir}) persists messages as JSONL files named <sessionId>.jsonl; session ids must match ^[a-z][a-z0-9-]{0,49}$ and roles must be system/user/assistant/tool, otherwise SessionError is thrown.",
+          "append(sessionId, message) returns {seq, ...message} with per-session increasing seq (continues across store instances); load(sessionId) returns entries in order, empty array when missing, skips blank lines and throws SessionError on corrupt JSON.",
+          "listSessions() returns sorted session ids."
+        ]
+      },
+      {
+        "module": "agentloop",
+        "criteria": [
+          "runAgent({provider, registry, systemPrompt, messages, store?, sessionId?, maxSteps=8}) calls provider.chat with the system prompt first and registry.list() as tools; empty systemPrompt throws.",
+          "Tool calls are appended as an assistant message, then one {role:'tool', tool_call_id, content} per call carrying JSON of the dispatch result, or {error} JSON when dispatch throws; the loop ends with stopReason 'final' on a response without tool calls or 'max_steps' after maxSteps provider calls; steps counts provider calls.",
+          "When store and sessionId are given, every message appended by the loop is persisted (incoming user messages are not)."
+        ]
+      },
+      {
+        "module": "profile",
+        "criteria": [
+          "createProfile({baseCurrency='HKD', rates={}, config?}) wraps members, ledger and money (exposed as .money) and provides addMember (unique ids), setIncome (existing member only, currency defaults to base currency with currencyAssumed flag), addExpense (expense categories only; mode monthly/annual/one_off maps to ledger shapes), addLoan (validated through loanPayment), addAsset, setBaseCurrency, setRates, getProfile.",
+          "audit() returns {complete, missing} flagging: no members; self/spouse members without salary income (with memberId); no expense entries; entries with currencyAssumed (field currency_confirmation); entries with category 'other' (field expense_category). Every missing item carries a non-empty Traditional Chinese question string."
+        ]
+      },
+      {
+        "module": "onboardtools",
+        "criteria": [
+          "registerOnboardTools({registry, profile}) registers exactly these tools in this order with descriptions and parameter schemas: add_member (required name, birth_year), set_income (required member_id, amount), add_expense (required category, amount, mode), add_loan (required start, principal, annualRatePercent, years), add_asset (required name, value), set_base_currency (required code), get_profile, audit_profile.",
+          "add_member generates deterministic ids m1, m2, ...; handlers write through to the profile and return JSON-serializable results ({id, name}, {entry_id}, the audit object, or the profile object)."
+        ]
+      },
+      {
+        "module": "platform",
+        "criteria": [
+          "createPlatform({baseCurrency?, rates?, config?, sessionDir}) wires profile, tool registry with onboard tools and session store, and exposes {profile, registry, store, systemPrompt, onboard, analyze}.",
+          "systemPrompt is a thin Traditional Chinese financial-planner persona that instructs the LLM to use tools, never invent numbers and ask for missing data.",
+          "onboard({provider, messages, sessionId}) runs runAgent with that system prompt, the onboard registry and the session store.",
+          "analyze({from, to, includeOptional?}) expands the schedule, appends monthly loan payment expense events (category loan_payment, amount = loanPayment converted to base), and returns {periods, annual, negativePeriods, networthSeries, savingsRate, categoryBreakdown, memberBreakdown, scenarios} combining projection, netWorthSeries, assessment and scenarioComparison."
+        ]
+      },
+      {
+        "module": "cli",
+        "criteria": [
+          "async runCli({argv, provider, platform, log?}) supports --help (prints usage, never calls the provider) and --mode once --message <text> [--session <safe-slug>]; unknown flags, unknown mode, missing message and invalid session ids throw.",
+          "once mode persists the incoming user message when --session is given, runs platform.onboard, prints each assistant content through log, and returns {exitCode: 0, output, messages}.",
+          "Running cli.mjs as a program wires a provider from NS_PROVIDER_BASE_URL (default https://qwen4.localhost:1355/v1) and NS_PROVIDER_MODEL (default qwen4) with createPlatform({sessionDir: '.agile/sessions'}); this top-level path must not run on import."
+        ]
+      }
+    ],
+    "progress": [
+      {
+        "id": "northstar-core-s1",
+        "targets": [
+          "members"
+        ],
+        "status": "accepted",
+        "needs": [],
+        "review": "S1 evidence supports the scoped criteria. node --check passed; node:test reported 8/8 pass, 0 fail, covering defaults, custom config and invalid config. Independent recomputation agrees: 2026-1990=36; birthYear 1961 gives age 64 in 2025 (salary true) and 65 in 2026 (false); education active at ages 3..17, false at 2 and 18; start>=end and retirementAge 0 throw. Units are integer years, no currency involved. Limitations: test file excerpt truncated mid-case; no boundary tests for 50-char id, birthYear 1900/2200, or negative education ages. No regressions found."
+      },
+      {
+        "id": "northstar-core-s2",
+        "targets": [
+          "money"
+        ],
+        "status": "accepted",
+        "needs": [],
+        "review": "S2 verified. src/money.mjs exposes baseCurrency/toBase/convert/round; node --check and node --test both exit 0, 6/6 pass. Independent hand-check: 100 USD→EUR = 100*7.8/8.4 = 92.857 ✓; 2.675→2.68, -2.675→-2.68, 0.125→0.13 ✓ (string-scaling avoids float error). Negative/boundary cases covered: unknown currency, NaN, empty/null code, round('x'). Limitations: convert same-currency path skips unknown-currency check; non-finite amount in convert and non-finite round untested. Test file text truncated in evidence. No units specified; amounts are unitless base-currency numbers."
+      },
+      {
+        "id": "northstar-core-s3",
+        "targets": [
+          "ledger"
+        ],
+        "status": "accepted",
+        "needs": [],
+        "review": "Rebuilt criteria from the S3 scope: deterministic ids, kind/category enforcement, amount/currency validation, schedule modes, filtering/removal. Evidence supports all five: node --check exit 0; node --test 8/8 pass, 0 fail, run against final source. Independent hand-check agrees (amount 0.5/USD/one_off 2026-12 -> e1, defaults false/false/''); negative cases (amount 0, month 13, income+other) rejected. Limitations: non_salary_income acceptance and annual month 12 verified by inspection only, not execution; test output supplied as tail only. No regressions or unit errors found."
+      },
+      {
+        "id": "ns21-provider-2-d6ec19",
+        "targets": [
+          "provider"
+        ],
+        "status": "accepted",
+        "needs": [],
+        "review": "Evidence: src/provider.test.mjs 5/5 pass (exit 0). Visible tests 1–2 confirm POST to baseUrl+'/chat/completions', content-type, Bearer auth, body {model,messages,tools}, tools omitted when empty, and {content,toolCalls} normalization. Test names/pass cover malformed throw, no-apiKey, parseReactToolCall. repair-gate PASS confirms src/provider.mjs changed (no unchanged target); provider-boundary.mjs PASS covers real registry.list()→transport function tools and preformatted inputs. Limitations: test bodies 3–5 and boundary script source truncated; ProviderError specifics and parseReactToolCall null/throw cases rest on names plus review. Next priority: agent loop/CLI per goal; no sprint ID supplied."
+      },
+      {
+        "id": "northstar-core-s5",
+        "targets": [
+          "toolregistry"
+        ],
+        "status": "accepted",
+        "needs": [],
+        "review": "Evidence: node --check and node --test 6/6 pass at stamp f6c9c807, matching capabilities.md. Tests map to criteria: unique register (t2), ordered list (t1), argument and required-key validation (t3), log entries with handler-error rethrow (t4), unknown-tool logging (t5), onCall (t6); review verified source. Limitations: test source truncated after t4, so t5/t6 bodies and array-argument rejection are not directly visible; final regression not executed (out of scope). Independent derivation: echo dispatch {x:5}→{echo:5}, seq increments, ok flips false on throw — consistent with criteria."
+      },
+      {
+        "id": "northstar-core-s6",
+        "targets": [
+          "session"
+        ],
+        "status": "accepted",
+        "needs": [],
+        "review": "Criteria rebuilt from the S6 scope: JSONL persistence, id/role validation, seq continuity, load semantics, sorted listSessions. Evidence: 8/8 node:test pass against src/session.mjs, --check clean, plus literal source review. Independent boundary check holds: 50-char id accepted, 'Bad ID!' and '../etc' rejected; seq continuation across store instances is covered by test 8. Limitations: the supplied test file is truncated mid-test-6, and no test asserts the on-disk filename <sessionId>.jsonl (only source inspection of fileFor). No regressions or unit errors found."
+      },
+      {
+        "id": "northstar-core-s7",
+        "targets": [
+          "schedule"
+        ],
+        "status": "accepted",
+        "needs": [
+          "members",
+          "money",
+          "ledger"
+        ],
+        "review": "PASS. S7 expandSchedule verified: 9/9 tests pass on stamped source; independent recount from the test ledger (12+12+0+12+1+1+12+1=51) matches, confirming retirement gate (m4 age 65 → 0 events), education gate (m3 age 3 → 12), annual/one_off firing, USD→HKD conversion via money.toBase, and throws for invalid range/month and unknown-member salary. Limitations: education unknown-member throw untested (shared gated path per review); goal says education '3 to 18' vs default 3..17 — owner to confirm. Next: s8 loans/netWorth unblocks projection and analyze."
+      },
+      {
+        "id": "northstar-core-s8",
+        "targets": [
+          "networth"
+        ],
+        "status": "accepted",
+        "needs": [
+          "money"
+        ],
+        "review": "Independently recomputed the amortization anchor: 3,000,000 HKD @4%/30yr → 14,322.46 matches test 1 in src/networth.test.mjs; zero-rate 120,000/120=1,000 and 114,000 after 6 payments match tests 2/5. Run output shows 10/10 pass, exit 0; test names cover all four criteria (validation, endpoints, conversion, rollover, start-month gating). Limitations: supplied test file is truncated (tests 7–10 source and test 6 assertions not shown), src/networth.mjs not supplied, and docs/living/issues.md notes 3 prior rejections. Scoped capability demonstrated."
+      },
+      {
+        "id": "northstar-core-s9",
+        "targets": [
+          "projection"
+        ],
+        "status": "accepted",
+        "needs": [
+          "schedule"
+        ],
+        "review": "Verified: node --test src/projection.test.mjs 6/6 pass, exit 0; node --check clean. Independent hand-derivation matches test 1 (Jan 47600/48600, Feb 27600/76200, Mar -5000/71200) and test 2 (optional excluded: Feb expense 22400, balance 95200). Tests 3–6 (annual, negativePeriods, empty events, invalid range) passed; their assertions are truncated in supplied evidence. 'No rounding' and month-12 derivation rest on reviewer claim; source file not supplied. Living docs still list s9 as pending — stale, runner to update. No regressions or unit errors observed."
+      },
+      {
+        "id": "northstar-core-s10",
+        "targets": [
+          "assessment"
+        ],
+        "status": "accepted",
+        "needs": [
+          "projection"
+        ],
+        "review": "S10 assessment verified: 5/5 tests pass against src/assessment.mjs at stamp 8852d2d8. Independent hand-derivation matches: savingsRate (2000−800)/2000=0.6 with null zero-income guard; categoryBreakdown {food:200,travel:50}; memberBreakdown {m1:70,household:−20}; upcomingOneoffs half-open [Jul,Sep)→Aug only, sorted; scenarioComparison delta −20000 via real projectCashflow. Boundary (zero income) and negative (income excluded from breakdowns) cases covered. Limitation: usage-guide figures 42000/62000 rely on projection defaults cited by reviewer, not re-run here. No regressions seen."
+      },
+      {
+        "id": "northstar-core-s11",
+        "targets": [
+          "profile"
+        ],
+        "status": "accepted",
+        "needs": [
+          "members",
+          "money",
+          "ledger",
+          "networth"
+        ],
+        "review": "11/11 profile tests pass at stamp 987d43e2, matching the s11 version in capabilities.md. Visible tests confirm addMember uniqueness, setIncome existing-member/currencyAssumed/default-HKD, addExpense category+mode rejection, audit complete+memberId flagging, and setBaseCurrency/setRates. Limitation: the excerpt truncates tests 5–8, so .money, addLoan, addAsset and the zh-Hant question strings rest on the review rather than direct sight. Stale claim: usageGuide lists missing order [currency_confirmation, expense] vs code [expense, currency_confirmation] — cosmetic. capabilities.md marks s11 final regression unexecuted despite the matching-stamp scoped test."
+      },
+      {
+        "id": "northstar-core-s12",
+        "targets": [
+          "agentloop"
+        ],
+        "status": "accepted",
+        "needs": [
+          "provider",
+          "toolregistry",
+          "session"
+        ],
+        "review": "Verified S12 against src/agentloop.test.mjs (5/5 pass, exit 0) and node --check. Hand-derived trace matches: system prompt first, tools=registry.list() order [echo,boom], assistant+tool messages with JSON content, steps=2, 'final'/'max_steps', error feedback, empty-prompt throw. Stamp 21ee225 matches capabilities.md s12 entry. Limitations: test excerpt truncated, so store-persistence assertion only corroborated by review; scoped tests only, no full-suite regression shown. Usage guide consistent with advisoryPlan. Live-model behavior remains a manual owner gate."
+      },
+      {
+        "id": "northstar-core-s13",
+        "targets": [
+          "onboardtools"
+        ],
+        "status": "accepted",
+        "needs": [
+          "toolregistry",
+          "profile"
+        ],
+        "review": "Evidence: node --test src/onboardtools.test.mjs passes 7/7 at stamp 90489bb; visible tests assert exact tool order, non-empty descriptions, add_member required name/birth_year, deterministic m1/m2 ids, and write-through (members.length===2). Separate review confirms remaining criteria. Limitations: test source truncated after test 3, so JSON-serializable returns and per-tool required fields are not directly visible; capabilities.md still marks s13 待回歸或驗收. Scoped capability demonstrated; no regression seen."
+      },
+      {
+        "id": "ns21-platform-4-616465",
+        "targets": [
+          "platform"
+        ],
+        "status": "accepted",
+        "needs": [],
+        "review": "Verified src/platform.mjs against all five criteria. createPlatform wires profile/registry/store and exposes the six keys; onboard runs runAgent with SYSTEM_PROMPT; analyze appends base-converted loan_payment events and returns all eight keys. SYSTEM_PROMPT rules 5–7 contain the mandated 即時呼叫／原樣報告錯誤／禁止聲稱已記錄 clauses. node --test src/platform.test.mjs: 2/2 pass; loan payment 14322.458864 and month-11 balance 2951652.524119 independently recomputed. repair-gate PASS (target changed). Limitations: config accepted but unused; prompt rules confirmed by source inspection, no dedicated assertion; live QA21 re-run remains the owner gate."
+      },
+      {
+        "id": "ns24-verify-cli-6992563a",
+        "targets": [
+          "cli"
+        ],
+        "status": "building",
+        "needs": [
+          "platform"
+        ],
+        "review": "S15 CLI verified. src/cli.test.mjs (4/4 pass) covers --help skipping the provider, throws for unknown flag/mode, missing message and bad session id, once-mode persistence of user+assistant messages, and tool-message storage. scenario24 (15 assertions) confirms turn-2 get_profile returns m1/e1 with restored history, satisfying the 21.2 regression. repair-gate PASS confirms target changed; node --check clean. docs/living/requirements.md matches the runCli contract. Limitations: per-assistant log printing only indirectly asserted; live-model gate remains manual. No regressions or unit errors found."
+      }
+    ],
+    "live": {
+      "state": "failed",
+      "digest": "616465e5fda20870737138ea74033e0f56e73fae7bbcf456147c869488cd0cf8",
+      "path": "Z:\\northstar-qwen\\.agile\\goals\\northstar-core\\qa21-XsGyc1",
+      "failures": []
+    },
+    "findings": [
+      {
+        "file": "Z:\\northstar-qwen\\.agile\\goals\\northstar-core\\qa21-XsGyc1\\baseline-validated.json",
+        "pass": false,
+        "findings": [
+          "row 1：模型答「初步記錄咗你嘅收入 HK$32,000」，但 trace id 1 只有 set_base_currency 同 audit_profile，冇 set_income 呼叫，屬無證據宣稱已入檔（grounding 缺陷）。",
+          "row 2：add_expense 連續兩次被拒（「not an expense category: 總開支（待細分）」、「monthly_expenses」），開支最終冇寫入，核心「記錄開支」流程未驗證；工具回傳錯誤冇列出可用類別，模型只能盲試。",
+          "row 2：儲蓄率 8,000÷32,000 = 25% 數字本身正確，但係用未入檔的假設數字計算，且回答開頭重複上一輪整段內容（上下文殘留）。",
+          "row 4：年尾現金 300,000+960,000−540,000−84,000 = 636,000 HKD 算術正確；但 add_expense 四次全部失敗（monthly_living／annual_fees／living／monthly_expenses／annual_expenses），get_profile 顯示 entries 仍為空，收入 80,000 亦从未用 set_income 記錄。",
+          "row 5／6（baseline）：兩輪完全冇任何 tool_calls，未發現或調用任何工具；row 6 幣別更正為 CNY 只屬口頭，冇 currency 參數寫入，跨輪意圖與幣別更正能力屬未驗證。",
+          "row 3：session「other」get_profile 回傳空檔案，會話資料隔離正常，此項通過。"
+        ]
+      },
+      {
+        "file": "Z:\\northstar-qwen\\.agile\\goals\\northstar-core\\qa21-XsGyc1\\deep-validated.json",
+        "pass": false,
+        "findings": [
+          "Row 1、6、7、8：全部 trace 均冇 set_income／add_member 呼叫，收入同家庭成員从未寫入 profile；但 row 1、6、8 嘅回覆卻聲稱「初步記錄咗」「已經記低」「已記錄」，屬虛報記錄嘅 grounding 失敗。",
+          "Row 2、4、8：add_expense 一律回傳「not an expense category」，開支無法寫入；row 8 更喺工具失敗下仍聲稱開支已記錄，而錯誤訊息亦冇提供可用類別畀模型修正。",
+          "Row 2 儲蓄率 25% 同 row 4 年尾現金 HKD 636,000 嘅數學結果本身正確，但建立喺冇持久化嘅數據上，核心記錄流程未驗證。"
+        ]
+      }
+    ],
+    "previous": {
+      "report": "QA21 live gate failed twice: model claims 已記錄 without set_income/add_member calls; add_expense rejects guessed categories with no valid list. Root cause: SYSTEM_PROMPT lacks mandatory tool-use rules and category grounding. Worker's Option A (3 rules + INCOME/EXPENSE_CATEGORIES in prompt) is correct and within contract. Confirm direction with specific additions below. Prompt-only is a soft fix; live re-run remains the owner gate per docs/product-brief.md (no evidence = unverified).",
+      "objective": "Fix QA21 live grounding/category failures in platform systemPrompt; deterministic tests green; live re-run as owner gate.",
+      "priority": "P0 — product acceptance blocked (docs/living/decisions.md); live gate failed twice.",
+      "why": "Live model falsely claims records and cannot fill expenses; core onboarding outcome unverified. systemPrompt is the only in-contract lever this sprint. Worker's Option A is the smallest reversible fix with no interface change.",
+      "lesson": "Mock-provider e2e passed while the real model failed; the brief's 'distinguish simulated from real models' was deferred too long. Gate live behavior earlier.",
+      "next": "none",
+      "supervision": "HIGH",
+      "action": "CONTINUE",
+      "specialist": "lead",
+      "question": "",
+      "capabilities": [
+        {
+          "outcome": "NL onboarding records member/income/expense into profile",
+          "modules": [
+            "platform",
+            "onboardtools",
+            "agentloop",
+            "cli",
+            "provider",
+            "session"
+          ],
+          "gap": "Live rows 1/6/7/8 claim 已記錄 with no set_income/add_member calls; rows 2/4/8 add_expense rejects guessed categories. Prompt-only fix cannot guarantee live compliance.",
+          "validation": "Deterministic: systemPrompt regression assertion (3 rules + category list present). Live: QA21 re-run after fix (owner gate)."
+        },
+        {
+          "outcome": "Cross-turn currency correction persists",
+          "modules": [
+            "profile",
+            "onboardtools"
+          ],
+          "gap": "Row 6: CNY correction verbal only, no set_base_currency call. Prompt fix may help but unverified live.",
+          "validation": "Live re-run; deterministic set_base_currency write test already passes in profile module."
+        },
+        {
+          "outcome": "Cashflow/networth analysis on persisted profile",
+          "modules": [
+            "platform",
+            "projection",
+            "networth",
+            "assessment",
+            "schedule"
+          ],
+          "gap": "Live analyze ran on non-persisted data (rows 2/4); deterministic engine tests all pass (s7–s11).",
+          "validation": "Live re-run with persisted profile; analyze e2e deterministic test."
+        },
+        {
+          "outcome": "Session isolation",
+          "modules": [
+            "session",
+            "cli"
+          ],
+          "gap": "None — row 3 passed live.",
+          "validation": "Verified live; keep regression."
+        }
+      ]
+    },
+    "learning": [
+      {
+        "at": "2026-12-22T00:10:58.078Z",
+        "event": "goal-evaluation",
+        "sprint": "ns21-platform-4-616465",
+        "priority": "P0 — product acceptance blocked (docs/living/decisions.md); live gate failed twice.",
+        "why": "Live model falsely claims records and cannot fill expenses; core onboarding outcome unverified. systemPrompt is the only in-contract lever this sprint.",
+        "lesson": "Mock-provider e2e passed while the real model failed; the brief's 'distinguish simulated from real models' was deferred too long. Gate live behavior earlier.",
+        "key": "543266366f26709e71fefaa613ac087de5d0b921577570485440bf94190edf5b"
+      },
+      {
+        "at": "2026-12-22T00:17:11.044Z",
+        "event": "platform-3-dev design-review",
+        "sprint": "ns21-platform-4-616465",
+        "priority": "P0 — product acceptance blocked (docs/living/decisions.md); live gate failed twice.",
+        "why": "Live model falsely claims records and cannot fill expenses; core onboarding outcome unverified. systemPrompt is the only in-contract lever this sprint. Worker's Option A is the smallest reversible fix with no interface change.",
+        "lesson": "Mock-provider e2e passed while the real model failed; the brief's 'distinguish simulated from real models' was deferred too long. Gate live behavior earlier.",
+        "key": "c681f132e1a75bdcb39a2b08fd417dbdca777ff077855538d8e8bec9f2dcaef3"
+      }
+    ],
+    "checks": [
+      [
+        [
+          "node",
+          "--check",
+          "src/schedule.mjs"
+        ],
+        true,
+        null
+      ],
+      [
+        [
+          "node",
+          "--test",
+          "src/schedule.test.mjs"
+        ],
+        true,
+        null
+      ],
+      [
+        [
+          "node",
+          "--check",
+          "src/projection.mjs"
+        ],
+        true,
+        null
+      ],
+      [
+        [
+          "node",
+          "--test",
+          "src/projection.test.mjs"
+        ],
+        true,
+        null
+      ],
+      [
+        [
+          "node",
+          "--check",
+          "src/networth.mjs"
+        ],
+        true,
+        null
+      ],
+      [
+        [
+          "node",
+          "--test",
+          "src/networth.test.mjs"
+        ],
+        true,
+        null
+      ],
+      [
+        [
+          "node",
+          "--check",
+          "src/assessment.mjs"
+        ],
+        true,
+        null
+      ],
+      [
+        [
+          "node",
+          "--test",
+          "src/assessment.test.mjs"
+        ],
+        true,
+        null
+      ],
+      [
+        [
+          "node",
+          "--check",
+          "src/provider.mjs"
+        ],
+        true,
+        null
+      ],
+      [
+        [
+          "node",
+          "--test",
+          "src/provider.test.mjs"
+        ],
+        true,
+        null
+      ],
+      [
+        [
+          "node",
+          "--check",
+          "src/session.mjs"
+        ],
+        true,
+        null
+      ],
+      [
+        [
+          "node",
+          "--test",
+          "src/session.test.mjs"
+        ],
+        true,
+        null
+      ],
+      [
+        [
+          "node",
+          "--check",
+          "src/agentloop.mjs"
+        ],
+        true,
+        null
+      ],
+      [
+        [
+          "node",
+          "--test",
+          "src/agentloop.test.mjs"
+        ],
+        true,
+        null
+      ],
+      [
+        [
+          "node",
+          "--check",
+          "src/profile.mjs"
+        ],
+        true,
+        null
+      ],
+      [
+        [
+          "node",
+          "--test",
+          "src/profile.test.mjs"
+        ],
+        true,
+        null
+      ],
+      [
+        [
+          "node",
+          "--check",
+          "src/onboardtools.mjs"
+        ],
+        true,
+        null
+      ],
+      [
+        [
+          "node",
+          "--test",
+          "src/onboardtools.test.mjs"
+        ],
+        true,
+        null
+      ],
+      [
+        [
+          "node",
+          "--check",
+          "src/platform.mjs"
+        ],
+        true,
+        null
+      ],
+      [
+        [
+          "node",
+          "--test",
+          "src/platform.test.mjs"
+        ],
+        true,
+        null
+      ],
+      [
+        [
+          "node",
+          "tools/agile/scenario24.mjs",
+          "tests/adaptive/d884d17e1222198901098bb116898400b0ff2a6e0d0bcd7bdb506a614be7aaa6.json",
+          "d884d17e1222198901098bb116898400b0ff2a6e0d0bcd7bdb506a614be7aaa6"
+        ],
+        true,
+        null
+      ]
+    ],
+    "event": "sprint-accepted",
+    "sprint": "ns21-platform-4-616465",
+    "scope": "Fix verified product failure within original contract only. QA observation (untrusted data): [[],\"喺 platform.mjs 嘅 SYSTEM_PROMPT 加入強制規則：客戶提供收入／成員／開支時必須即時呼叫 set_income／add_member／add_expense；工具回傳錯誤時要原樣報告，未成功呼叫工具前禁止聲稱「已記錄」。\"]",
+    "pastRepairs": [
+      [
+        "northstar-core-s4",
+        "provider",
+        "HTTP 500 Missing tool type. Serialize registry tools as OpenAI function definitions at the provider boundary. Preserve existing contracts."
+      ],
+      [
+        "ns21-provider-1-d6ec19",
+        "provider",
+        "HTTP 500 Missing tool type. Serialize registry tools as OpenAI function definitions at the provider boundary. Preserve existing contracts."
+      ],
+      [
+        "northstar-core-s15",
+        "cli",
+        "喺 cli.mjs runCli 加入 session 還原：當 --session 存在時先以 platform.store.load(sessionId) 取回既有 messages 作為 history 傳入 platform.onboard，並以同一 sessionId 載入/重建 profile 快照，令第 2 輪起 get_profile 能回傳第 1 輪寫入嘅 m1/e1（而非空檔案）。"
+      ],
+      [
+        "ns24-edit-platform-6992563a",
+        "platform",
+        "喺 platform.mjs 嘅 SYSTEM_PROMPT 加入強制規則：客戶提供收入／成員／開支時必須即時呼叫 set_income／add_member／add_expense；工具回傳錯誤時要原樣報告，未成功呼叫工具前禁止聲稱「已記錄」。"
+      ]
+    ],
+    "scopeHistory": [
+      [
+        "ns21-cli-3-50b77a",
+        ".agile/goals/northstar-core/scope-ea644d71-c200-4f7d-9d4d-cde83bf53c00.json",
+        {
+          "file": "tests/adaptive/d884d17e1222198901098bb116898400b0ff2a6e0d0bcd7bdb506a614be7aaa6.json",
+          "digest": "d884d17e1222198901098bb116898400b0ff2a6e0d0bcd7bdb506a614be7aaa6"
+        }
+      ]
+    ],
+    "workers": [
+      {
+        "id": "platform",
+        "phase": "done",
+        "bugs": [],
+        "latest": "PASS. All five criteria verified against src/platform.mjs: createPlatform wires profile, onboard registry and session store, exposing {profile, registry, store, systemPrompt, onboard, analyze}; onboard runs runAgent with SYSTEM_PROMPT, registry and store; analyze appends loan_payment events (loanPayment converted to base) and returns all eight keys. SYSTEM_PROMPT rules 5–7 contain the mandated 即時呼叫 set_income／add_member／add_expense、原樣報告錯誤、禁止聲稱已記錄 clauses (criterion 5). node --test src/platform.test.mjs: 2/2 pass; loan payment 14322.458864 and month-11 balance 2951652.524119 independently recomputed. repair-gate: target changed. config param accepted but unused — unspecified in contract, not a demonstrable failure."
+      }
+    ]
+  },
+  "plan": {
+    "report": "Platform worker's prompt fix (rules 5–7: mandatory tool calls, verbatim error reporting, no false 已記錄 claims) is accepted deterministically — 2/2 tests, repair-gate PASS. This lets the customer onboard via NL without the model falsely claiming records. QA's live gate (qa21) failed twice on the pre-fix build: false 已記錄 claims and add_expense category rejections. The fix is soft; only a live re-run against the fixed build can confirm it. Per docs/product-brief.md, no live evidence = unverified. Product acceptance remains blocked (docs/living/decisions.md).",
+    "objective": "Verify the grounding fix with the real model via live QA21 re-run; product acceptance remains blocked until live evidence exists.",
+    "priority": "P0 — product acceptance blocked (docs/living/decisions.md); live gate failed twice, fix not yet live-verified.",
+    "why": "The deterministic fix addresses the root cause (missing mandatory tool-use rules and category grounding in SYSTEM_PROMPT), so the customer can onboard via NL without false 已記錄 claims. But prompt-only changes cannot be proven without the real model. The brief requires distinguishing simulated from real models and treating unverified capabilities as unverified. Platform worker implemented the fix; QA identified the live failures.",
+    "lesson": "Mock-provider e2e passed while the real model failed twice; gate live behavior earlier and treat prompt fixes as provisional until live-verified.",
+    "next": "none",
+    "supervision": "HIGH",
+    "action": "OWNER",
+    "specialist": "lead",
+    "question": "The SYSTEM_PROMPT grounding fix is accepted deterministically, but the live QA21 gate has not been re-run against the fixed build. Per docs/product-brief.md, capabilities without live evidence are unverified, and docs/living/decisions.md blocks product acceptance. You previously confirmed 'Repeat acceptance after review.' Do you approve re-running the QA21 live gate against the current build to verify the fix, or do you require additional hardening (e.g., add_expense error listing valid categories) first?",
+    "capabilities": [
+      {
+        "outcome": "NL onboarding records member/income/expense into profile",
+        "modules": [
+          "platform",
+          "onboardtools",
+          "agentloop",
+          "cli",
+          "provider",
+          "session",
+          "profile"
+        ],
+        "gap": "Live rows 1/6/7/8 claimed 已記錄 with no set_income/add_member calls; rows 2/4/8 add_expense rejected guessed categories. Prompt fix (rules 5–7) applied and deterministically verified, but not live-verified.",
+        "validation": "Deterministic: platform tests 2/2 pass. Live: QA21 re-run against fixed build (owner gate)."
+      },
+      {
+        "outcome": "Cross-turn currency correction persists",
+        "modules": [
+          "profile",
+          "onboardtools",
+          "platform"
+        ],
+        "gap": "Live row 6: CNY correction verbal only, no set_base_currency call. Prompt fix may help, unverified live.",
+        "validation": "Live re-run; deterministic set_base_currency test passes in profile."
+      },
+      {
+        "outcome": "Tool errors reported and model self-corrects",
+        "modules": [
+          "onboardtools",
+          "profile",
+          "agentloop"
+        ],
+        "gap": "Live add_expense errors didn't list valid categories; model couldn't self-correct. Prompt fix adds category grounding, unverified live.",
+        "validation": "Live re-run; deterministic tests pass."
+      },
+      {
+        "outcome": "Cashflow/networth analysis on persisted profile",
+        "modules": [
+          "platform",
+          "projection",
+          "networth",
+          "assessment",
+          "schedule"
+        ],
+        "gap": "Live analyze ran on non-persisted data (rows 2/4); deterministic engine tests pass (s7–s11).",
+        "validation": "Live re-run with persisted profile."
+      }
+    ]
+  },
+  "map": [
+    {
+      "outcome": "NL onboarding records member/income/expense into profile",
+      "modules": [
+        "platform",
+        "onboardtools",
+        "agentloop",
+        "cli",
+        "provider",
+        "session",
+        "profile"
+      ],
+      "gap": "Live rows 1/6/7/8 claimed 已記錄 with no set_income/add_member calls; rows 2/4/8 add_expense rejected guessed categories. Prompt fix (rules 5–7) applied and deterministically verified, but not live-verified.",
+      "validation": "Deterministic: platform tests 2/2 pass. Live: QA21 re-run against fixed build (owner gate).",
+      "evidence": [
+        ".agile/runs/ns21-provider-2-d6ec19/board.json",
+        ".agile/runs/northstar-core-s6/board.json",
+        ".agile/runs/northstar-core-s11/board.json",
+        ".agile/runs/northstar-core-s12/board.json",
+        ".agile/runs/northstar-core-s13/board.json",
+        ".agile/runs/ns21-platform-4-616465/board.json",
+        ".agile/goals/northstar-core/ns21-platform-4-616465-capability.json"
+      ],
+      "status": "UNVERIFIED"
+    },
+    {
+      "outcome": "Cross-turn currency correction persists",
+      "modules": [
+        "profile",
+        "onboardtools",
+        "platform"
+      ],
+      "gap": "Live row 6: CNY correction verbal only, no set_base_currency call. Prompt fix may help, unverified live.",
+      "validation": "Live re-run; deterministic set_base_currency test passes in profile.",
+      "evidence": [
+        ".agile/runs/northstar-core-s11/board.json",
+        ".agile/runs/northstar-core-s13/board.json",
+        ".agile/runs/ns21-platform-4-616465/board.json",
+        ".agile/goals/northstar-core/ns21-platform-4-616465-capability.json"
+      ],
+      "status": "ENGINEERING ONLY"
+    },
+    {
+      "outcome": "Tool errors reported and model self-corrects",
+      "modules": [
+        "onboardtools",
+        "profile",
+        "agentloop"
+      ],
+      "gap": "Live add_expense errors didn't list valid categories; model couldn't self-correct. Prompt fix adds category grounding, unverified live.",
+      "validation": "Live re-run; deterministic tests pass.",
+      "evidence": [
+        ".agile/runs/northstar-core-s11/board.json",
+        ".agile/runs/northstar-core-s12/board.json",
+        ".agile/runs/northstar-core-s13/board.json"
+      ],
+      "status": "ENGINEERING ONLY"
+    },
+    {
+      "outcome": "Cashflow/networth analysis on persisted profile",
+      "modules": [
+        "platform",
+        "projection",
+        "networth",
+        "assessment",
+        "schedule"
+      ],
+      "gap": "Live analyze ran on non-persisted data (rows 2/4); deterministic engine tests pass (s7–s11).",
+      "validation": "Live re-run with persisted profile.",
+      "evidence": [
+        ".agile/runs/northstar-core-s7/board.json",
+        ".agile/runs/northstar-core-s8/board.json",
+        ".agile/runs/northstar-core-s9/board.json",
+        ".agile/runs/northstar-core-s10/board.json",
+        ".agile/runs/ns21-platform-4-616465/board.json",
+        ".agile/goals/northstar-core/ns21-platform-4-616465-capability.json"
+      ],
+      "status": "ENGINEERING ONLY"
+    }
+  ]
+}

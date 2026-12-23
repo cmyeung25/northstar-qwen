@@ -1,0 +1,47 @@
+{
+  "at": "2026-12-21T11:26:17.750Z",
+  "proof": [
+    {
+      "id": "provider",
+      "criteria": [
+        "createProvider({baseUrl, model, apiKey?, transport}) exposes chat({messages, tools?}) which POSTs JSON {model, messages, tools?} to baseUrl + '/chat/completions' with content-type application/json and authorization Bearer apiKey when apiKey is set; tools omitted when empty.",
+        "chat returns {content, toolCalls: [{id, name, arguments (parsed object)}]} from choices[0].message; malformed response or invalid tool argument JSON throws ProviderError.",
+        "parseReactToolCall(text) returns {name, arguments} from the first ```tool fenced block, null when absent, and throws ProviderError when the block is malformed or missing name."
+      ],
+      "phase": "done",
+      "stamp": "cded548a8dcfc2f1b81ea58a6f7c63265cd870710970216fcaa749f0ed615c21",
+      "verified": true,
+      "review": "All three criteria verified against src/provider.mjs and src/provider.test.mjs. Test 1 confirms URL join, POST, content-type/authorization headers, body {model,messages,tools} and normalized {content,toolCalls} with parsed arguments (independent check: '{\"x\":5}'→{x:5}). Test 2 confirms tools omitted when empty; test 4 confirms no apiKey means no authorization header. Test 3 confirms ProviderError on malformed response and invalid argument JSON. Test 5 confirms parseReactToolCall first-block extraction, null when absent, throws on malformed block and missing name. node --test: 5/5 pass, exit 0. No regressions found."
+    }
+  ],
+  "results": [
+    {
+      "id": "provider",
+      "checks": [
+        {
+          "argv": [
+            "node",
+            "--check",
+            "src/provider.mjs"
+          ],
+          "exit": 0,
+          "signal": null,
+          "output": "",
+          "ok": true
+        },
+        {
+          "argv": [
+            "node",
+            "--test",
+            "src/provider.test.mjs"
+          ],
+          "exit": 0,
+          "signal": null,
+          "output": "TAP version 13\n# Subtest: chat builds OpenAI-compatible request and normalizes response\nok 1 - chat builds OpenAI-compatible request and normalizes response\n  ---\n  duration_ms: 5.7589\n  type: 'test'\n  ...\n# Subtest: chat omits tools when empty and handles plain text\nok 2 - chat omits tools when empty and handles plain text\n  ---\n  duration_ms: 0.5943\n  type: 'test'\n  ...\n# Subtest: chat throws on malformed response or arguments\nok 3 - chat throws on malformed response or arguments\n  ---\n  duration_ms: 1.4603\n  type: 'test'\n  ...\n# Subtest: no apiKey means no authorization header\nok 4 - no apiKey means no authorization header\n  ---\n  duration_ms: 0.3869\n  type: 'test'\n  ...\n# Subtest: parseReactToolCall extracts first tool block\nok 5 - parseReactToolCall extracts first tool block\n  ---\n  duration_ms: 0.8826\n  type: 'test'\n  ...\n1..5\n# tests 5\n# suites 0\n# pass 5\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 234.3393\n",
+          "ok": true
+        }
+      ]
+    }
+  ],
+  "ok": true
+}

@@ -1,0 +1,238 @@
+{
+  "id": "northstar-core-s6",
+  "goal": "North Star core: a deterministic family cashflow analysis engine plus the LLM harness, so a user can onboard a family profile through natural-language conversation with the local Qwen4 model. The engine covers family members with lifecycle rules (retirement stops salary income, education expenses from age 3 to 18, all configurable), a unified base currency (platform default HKD, overridable per client, rates injected as a table), income and expenses attributed to members or categories (salary, non-salary income, food, transport, travel, education, tax, loans, regular investments, housing, insurance, one-off life events), monthly and annual schedules, cashflow projection with optional-event scenarios, asset and liability (loan amortization) projection, and assessment metrics. The harness provides an OpenAI-compatible provider adapter with injectable transport, a tool registry with call logging, a JSONL session store, an agent loop and a CLI. Onboarding tools let the LLM fill the profile precisely from conversation and ask for missing data instead of inventing numbers. All sprint acceptance is deterministic and offline; live-model behavior is verified afterwards as a manual owner gate.\nCurrent sprint only: session\nBinding requirements: createSessionStore({dir}) persists messages as JSONL files named <sessionId>.jsonl; session ids must match ^[a-z][a-z0-9-]{0,49}$ and roles must be system/user/assistant/tool, otherwise SessionError is thrown. append(sessionId, message) returns {seq, ...message} with per-session increasing seq (continues across store instances); load(sessionId) returns entries in order, empty array when missing, skips blank lines and throws SessionError on corrupt JSON. listSessions() returns sorted session ids.",
+  "ownerGoal": "northstar-core",
+  "demo": false,
+  "chief": {
+    "result": {
+      "report": "Plan (one active step at a time):\n1. Prerequisite: id/role validators + SessionError (largest uncertainty: validation ordering). Check: invalid ids/roles throw.\n2. createSessionStore({dir}): dir creation, <sessionId>.jsonl path, missing-file handling.\n3. append: read existing max seq, write {seq,...message}; verify seq continues across two store instances.\n4. load: order, skip blanks, SessionError on corrupt JSON, [] when missing.\n5. listSessions: sorted ids.\n6. End-to-end: append→reload→list.\nRisks: seq race on concurrent appends; blank-line vs corrupt-line ambiguity. No writes; runner executes checks."
+    },
+    "usage": {
+      "completion_tokens": 233,
+      "prompt_tokens": 974,
+      "total_tokens": 1207,
+      "prompt_tokens_details": {
+        "cached_tokens": 573
+      }
+    },
+    "model": "qwen4",
+    "role": "chief",
+    "at": "2026-12-20T19:35:26.768Z"
+  },
+  "tasks": [
+    {
+      "id": "session",
+      "criteria": [
+        "createSessionStore({dir}) persists messages as JSONL files named <sessionId>.jsonl; session ids must match ^[a-z][a-z0-9-]{0,49}$ and roles must be system/user/assistant/tool, otherwise SessionError is thrown.",
+        "append(sessionId, message) returns {seq, ...message} with per-session increasing seq (continues across store instances); load(sessionId) returns entries in order, empty array when missing, skips blank lines and throws SessionError on corrupt JSON.",
+        "listSessions() returns sorted session ids."
+      ],
+      "files": [
+        "src/session.mjs"
+      ],
+      "context": [
+        "src/session.test.mjs"
+      ],
+      "checks": [
+        [
+          "node",
+          "--check",
+          "src/session.mjs"
+        ],
+        [
+          "node",
+          "--test",
+          "src/session.test.mjs"
+        ]
+      ],
+      "depends": [],
+      "priority": 0,
+      "phase": "done",
+      "bugs": [],
+      "repairs": 0,
+      "history": [
+        {
+          "phase": "ba",
+          "stamp": "e1d0af014be98686c6592fb450f8d7c55bf14782a3513e8ce49497c6b60526d2",
+          "at": "2026-12-20T19:35:26.995Z",
+          "answer": {
+            "result": {
+              "report": "Stories: (1) As a harness dev, append/load messages per session; (2) as CLI, list sessions.\nAC (from binding req + src/session.test.mjs): file <id>.jsonl; id ^[a-z][a-z0-9-]{0,49}$; roles system/user/assistant/tool else SessionError; seq starts 1, continues across instances; load ordered, [] if missing, blank lines skipped, corrupt JSON throws; listSessions sorted.\nEdge cases: 50-char id, id starting digit, trailing newline, empty file, non-.jsonl files in dir, missing dir, extra message fields.\nUnknowns: dir auto-create, sort order (lexicographic?), concurrency, SessionError export shape, file encoding. Plan/test are suggestions, not requirements."
+            },
+            "usage": {
+              "completion_tokens": 203,
+              "prompt_tokens": 1856,
+              "total_tokens": 2059,
+              "prompt_tokens_details": {
+                "cached_tokens": 0
+              }
+            },
+            "model": "qwen4",
+            "role": "ba",
+            "at": "2026-12-20T19:35:47.109Z"
+          }
+        },
+        {
+          "phase": "designer",
+          "stamp": "e1d0af014be98686c6592fb450f8d7c55bf14782a3513e8ce49497c6b60526d2",
+          "at": "2026-12-20T19:35:47.332Z",
+          "answer": {
+            "result": {
+              "report": "Caller contract (from src/session.test.mjs; src/session.mjs absent):\n- createSessionStore({dir}) → {append, load, listSessions}; SessionError exported.\n- append(id,msg)→{seq,...msg}, seq from 1, continues across instances (test 'seq continues').\n- load: ordered; [] when missing; SessionError on corrupt JSON.\n- listSessions: lexicographic ('a-1','b-1'); test writes only .jsonl.\n- Invalid id/role → SessionError.\n\nUnspecified, propose explicitly: dir auto-create, non-.jsonl filtering, blank-line skip, 50-char boundary, concurrency. No UI flow."
+            },
+            "usage": {
+              "completion_tokens": 291,
+              "prompt_tokens": 2034,
+              "total_tokens": 2325,
+              "prompt_tokens_details": {
+                "cached_tokens": 0
+              }
+            },
+            "model": "qwen4",
+            "role": "designer",
+            "at": "2026-12-20T19:36:12.673Z"
+          }
+        },
+        {
+          "phase": "lead",
+          "stamp": "e1d0af014be98686c6592fb450f8d7c55bf14782a3513e8ce49497c6b60526d2",
+          "at": "2026-12-20T19:36:12.894Z",
+          "answer": {
+            "result": {
+              "report": "Evidence: only src/session.test.mjs exists; src/session.mjs absent, so all contracts are proposals. Options: (A) derive seq by scanning file per append; (B) cached counter. Choose A—stateless, no stale-cache invariant, reversible; downside O(n) appends, switch to B if profiling demands. Steps: validators+SessionError; factory/path; append; load; listSessions; e2e. Failure: crash mid-write leaves partial line; load throws SessionError, append still continues from last valid seq. Test: truncate final line, assert load throws and next append seq increments."
+            },
+            "usage": {
+              "completion_tokens": 318,
+              "prompt_tokens": 2177,
+              "total_tokens": 2495,
+              "prompt_tokens_details": {
+                "cached_tokens": 0
+              }
+            },
+            "model": "qwen4",
+            "role": "lead",
+            "at": "2026-12-20T19:36:39.899Z"
+          }
+        },
+        {
+          "phase": "dev",
+          "stamp": "e1d0af014be98686c6592fb450f8d7c55bf14782a3513e8ce49497c6b60526d2",
+          "at": "2026-12-20T19:36:40.108Z",
+          "answer": {
+            "result": {
+              "report": "Implemented src/session.mjs: SessionError, id/role validators, JSONL append with seq scanned from last valid entry (continues across instances), ordered load skipping blank lines and throwing on corrupt JSON, sorted listSessions filtering .jsonl, dir auto-create. No test run available in this workspace; verification gap: run `node --test src/session.test.mjs` after write. No sign-off claimed.",
+              "file0": "import fs from 'node:fs'\nimport path from 'node:path'\n\nconst ID_RE = /^[a-z][a-z0-9-]{0,49}$/\nconst ROLES = new Set(['system', 'user', 'assistant', 'tool'])\n\nexport class SessionError extends Error {\n  constructor(message, options) {\n    super(message, options)\n    this.name = 'SessionError'\n  }\n}\n\nfunction assertSessionId(sessionId) {\n  if (typeof sessionId !== 'string' || !ID_RE.test(sessionId)) {\n    throw new SessionError(`invalid session id: ${String(sessionId)}`)\n  }\n}\n\nfunction assertRole(role) {\n  if (!ROLES.has(role)) {\n    throw new SessionError(`invalid role: ${String(role)}`)\n  }\n}\n\nexport function createSessionStore({dir} = {}) {\n  if (typeof dir !== 'string' || dir.length === 0) {\n    throw new SessionError('createSessionStore requires a dir')\n  }\n\n  const fileFor = (sessionId) => path.join(dir, `${sessionId}.jsonl`)\n\n  function readLines(sessionId) {\n    const file = fileFor(sessionId)\n    if (!fs.existsSync(file)) return []\n    let text\n    try {\n      text = fs.readFileSync(file, 'utf8')\n    } catch (err) {\n      throw new SessionError(`cannot read session file: ${file}`, {cause: err})\n    }\n    return text.split('\\n')\n  }\n\n  function parseEntries(sessionId) {\n    const entries = []\n    const lines = readLines(sessionId)\n    for (let i = 0; i < lines.length; i += 1) {\n      const line = lines[i].trim()\n      if (line === '') continue\n      let parsed\n      try {\n        parsed = JSON.parse(line)\n      } catch (err) {\n        throw new SessionError(\n          `corrupt JSON in session ${sessionId} at line ${i + 1}`,\n          {cause: err},\n        )\n      }\n      if (parsed === null || typeof parsed !== 'object' || Array.isArray(parsed)) {\n        throw new SessionError(\n          `corrupt entry in session ${sessionId} at line ${i + 1}`,\n        )\n      }\n      entries.push(parsed)\n    }\n    return entries\n  }\n\n  function nextSeq(sessionId) {\n    let max = 0\n    for (const entry of parseEntries(sessionId)) {\n      if (typeof entry.seq === 'number' && Number.isFinite(entry.seq) && entry.seq > max) {\n        max = entry.seq\n      }\n    }\n    return max + 1\n  }\n\n  function append(sessionId, message) {\n    assertSessionId(sessionId)\n    if (message === null || typeof message !== 'object' || Array.isArray(message)) {\n      throw new SessionError('append requires a message object')\n    }\n    assertRole(message.role)\n    const seq = nextSeq(sessionId)\n    const entry = {seq, ...message}\n    try {\n      fs.mkdirSync(dir, {recursive: true})\n      fs.appendFileSync(fileFor(sessionId), `${JSON.stringify(entry)}\\n`, 'utf8')\n    } catch (err) {\n      throw new SessionError(`cannot append to session ${sessionId}`, {cause: err})\n    }\n    return entry\n  }\n\n  function load(sessionId) {\n    assertSessionId(sessionId)\n    return parseEntries(sessionId)\n  }\n\n  function listSessions() {\n    let names\n    try {\n      names = fs.readdirSync(dir)\n    } catch (err) {\n      if (err && err.code === 'ENOENT') return []\n      throw new SessionError(`cannot list sessions in ${dir}`, {cause: err})\n    }\n    return names\n      .filter((name) => name.endsWith('.jsonl'))\n      .map((name) => name.slice(0, -'.jsonl'.length))\n      .filter((id) => id.length > 0)\n      .sort()\n  }\n\n  return {append, load, listSessions}\n}\n"
+            },
+            "usage": {
+              "completion_tokens": 1173,
+              "prompt_tokens": 2203,
+              "total_tokens": 3376,
+              "prompt_tokens_details": {
+                "cached_tokens": 0
+              }
+            },
+            "model": "qwen4",
+            "role": "dev",
+            "at": "2026-12-20T19:37:51.732Z"
+          },
+          "original": {
+            "src/session.mjs": null
+          }
+        },
+        {
+          "phase": "qa",
+          "stamp": "fde41eb178434e15df51683a93569e89ea899ec18a3a3cccc98a15332370e865",
+          "at": "2026-12-20T19:37:51.944Z",
+          "checks": [
+            {
+              "argv": [
+                "node",
+                "--check",
+                "src/session.mjs"
+              ],
+              "exit": 0,
+              "signal": null,
+              "output": "",
+              "ok": true
+            },
+            {
+              "argv": [
+                "node",
+                "--test",
+                "src/session.test.mjs"
+              ],
+              "exit": 0,
+              "signal": null,
+              "output": "TAP version 13\n# Subtest: append and load round trip in order\nok 1 - append and load round trip in order\n  ---\n  duration_ms: 10.7079\n  type: 'test'\n  ...\n# Subtest: tool message fields persist\nok 2 - tool message fields persist\n  ---\n  duration_ms: 4.0255\n  type: 'test'\n  ...\n# Subtest: load missing session returns empty\nok 3 - load missing session returns empty\n  ---\n  duration_ms: 0.701\n  type: 'test'\n  ...\n# Subtest: invalid session id throws\nok 4 - invalid session id throws\n  ---\n  duration_ms: 0.9953\n  type: 'test'\n  ...\n# Subtest: invalid role throws\nok 5 - invalid role throws\n  ---\n  duration_ms: 0.6918\n  type: 'test'\n  ...\n# Subtest: listSessions sorted\nok 6 - listSessions sorted\n  ---\n  duration_ms: 1.935\n  type: 'test'\n  ...\n# Subtest: corrupt line throws\nok 7 - corrupt line throws\n  ---\n  duration_ms: 3.7678\n  type: 'test'\n  ...\n# Subtest: seq continues after reopening existing file\nok 8 - seq continues after reopening existing file\n  ---\n  duration_ms: 3.9981\n  type: 'test'\n  ...\n1..8\n# tests 8\n# suites 0\n# pass 8\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 200.3838\n",
+              "ok": true
+            }
+          ],
+          "answer": {
+            "result": {
+              "report": "Independently derived: two appends yield seq 1,2; nextSeq = max+1, so reopen yields 2; ID_RE permits 1–50 chars and rejects 'Bad ID!'/'../etc'; role set is exactly the four required. All 8 tests pass against the final source; --check clean. No demonstrable defect. Evidence gaps (not failures): blank-line skipping and the 50/51-char id boundary are untested — add tests asserting load skips blank lines and a 51-char id throws SessionError. Observation: {seq, ...message} lets a caller-supplied seq override the computed value; literal to spec.",
+              "verdict": "PASS"
+            },
+            "usage": {
+              "completion_tokens": 1696,
+              "prompt_tokens": 3222,
+              "total_tokens": 4918,
+              "prompt_tokens_details": {
+                "cached_tokens": 0
+              }
+            },
+            "model": "qwen4",
+            "role": "qa",
+            "at": "2026-12-20T19:39:36.548Z"
+          }
+        },
+        {
+          "phase": "review",
+          "stamp": "fde41eb178434e15df51683a93569e89ea899ec18a3a3cccc98a15332370e865",
+          "at": "2026-12-20T19:39:36.773Z",
+          "checks": [
+            {
+              "argv": [
+                "node",
+                "--check",
+                "src/session.mjs"
+              ],
+              "exit": 0,
+              "signal": null,
+              "output": "",
+              "ok": true
+            },
+            {
+              "argv": [
+                "node",
+                "--test",
+                "src/session.test.mjs"
+              ],
+              "exit": 0,
+              "signal": null,
+              "output": "TAP version 13\n# Subtest: append and load round trip in order\nok 1 - append and load round trip in order\n  ---\n  duration_ms: 11.2757\n  type: 'test'\n  ...\n# Subtest: tool message fields persist\nok 2 - tool message fields persist\n  ---\n  duration_ms: 5.2545\n  type: 'test'\n  ...\n# Subtest: load missing session returns empty\nok 3 - load missing session returns empty\n  ---\n  duration_ms: 1.1365\n  type: 'test'\n  ...\n# Subtest: invalid session id throws\nok 4 - invalid session id throws\n  ---\n  duration_ms: 1.4036\n  type: 'test'\n  ...\n# Subtest: invalid role throws\nok 5 - invalid role throws\n  ---\n  duration_ms: 1.5782\n  type: 'test'\n  ...\n# Subtest: listSessions sorted\nok 6 - listSessions sorted\n  ---\n  duration_ms: 2.6423\n  type: 'test'\n  ...\n# Subtest: corrupt line throws\nok 7 - corrupt line throws\n  ---\n  duration_ms: 4.3083\n  type: 'test'\n  ...\n# Subtest: seq continues after reopening existing file\nok 8 - seq continues after reopening existing file\n  ---\n  duration_ms: 5.3099\n  type: 'test'\n  ...\n1..8\n# tests 8\n# suites 0\n# pass 8\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 238.6452\n",
+              "ok": true
+            }
+          ],
+          "answer": {
+            "result": {
+              "report": "All three criteria are supported by the literal source. ID_RE matches the specified regex; ROLES covers system/user/assistant/tool; append returns {seq,...message} with seq derived from max existing seq, so it continues across store instances (test 8). load returns parsed entries in order, skips blank lines, returns [] when the file is missing, and throws SessionError on corrupt JSON (tests 3, 7). listSessions filters .jsonl and sorts (test 6). Independent check: 'a' + 49 chars is accepted, 'Bad ID!' and '../etc' rejected. 8/8 tests pass against the delivered file. Minor gap: no test asserts the on-disk filename, though fileFor is explicit.",
+              "verdict": "PASS"
+            },
+            "usage": {
+              "completion_tokens": 357,
+              "prompt_tokens": 3242,
+              "total_tokens": 3599,
+              "prompt_tokens_details": {
+                "cached_tokens": 0
+              }
+            },
+            "model": "qwen4",
+            "role": "review",
+            "at": "2026-12-20T19:40:12.585Z"
+          }
+        }
+      ],
+      "digest": "fde41eb178434e15df51683a93569e89ea899ec18a3a3cccc98a15332370e865"
+    }
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "question": "Review northstar-core-s9 and choose recovery.",
+  "choices": {
+    "retry": "Resume after correcting the cause",
+    "hold": "Keep this work blocked"
+  },
+  "reason": "Repair or arbitration blocked: Test arbitration requires owner review. Failing assertion expects periods[1].balance=96200, but binding criteria set initialBalance=0 by default. With the optional 20000 expense excluded, Jan net=47600 and Feb net=47600 yield balance 95200, which the implementation returns correctly. 96200 equals 95200+1000, matching the omitted initialBalance:1000 used in the first test. The assertion contradicts the criteria; no implementation defect.",
+  "created": "2026-12-21T04:06:44.428Z"
+}

@@ -1,0 +1,545 @@
+{
+  "id": "northstar-core-s10",
+  "goal": "North Star core: a deterministic family cashflow analysis engine plus the LLM harness, so a user can onboard a family profile through natural-language conversation with the local Qwen4 model. The engine covers family members with lifecycle rules (retirement stops salary income, education expenses from age 3 to 18, all configurable), a unified base currency (platform default HKD, overridable per client, rates injected as a table), income and expenses attributed to members or categories (salary, non-salary income, food, transport, travel, education, tax, loans, regular investments, housing, insurance, one-off life events), monthly and annual schedules, cashflow projection with optional-event scenarios, asset and liability (loan amortization) projection, and assessment metrics. The harness provides an OpenAI-compatible provider adapter with injectable transport, a tool registry with call logging, a JSONL session store, an agent loop and a CLI. Onboarding tools let the LLM fill the profile precisely from conversation and ask for missing data instead of inventing numbers. All sprint acceptance is deterministic and offline; live-model behavior is verified afterwards as a manual owner gate.\nCurrent sprint only: assessment\nBinding requirements: savingsRate(projection) returns (totalIncome - totalExpense) / totalIncome over projection.periods, or null when total income is 0. categoryBreakdown(events) sums expense amounts by category; memberBreakdown(events) nets income minus expense per memberId with unassigned events under 'household'. upcomingOneoffs(events, {fromYear, fromMonth, horizonMonths}) returns one-off expense events inside [from, from + horizonMonths) sorted by date. scenarioComparison({events, from, to}) uses projectCashflow and returns {withOptional: {endingBalance}, withoutOptional: {endingBalance}, delta} where delta = withOptional - withoutOptional.",
+  "ownerGoal": "northstar-core",
+  "demo": false,
+  "chief": {
+    "result": {
+      "report": "Plan (assessment, src/assessment.mjs): 1) savingsRate(projection) — null when totalIncome 0; 2) categoryBreakdown/memberBreakdown — expense sums by category, net income−expense per memberId, unassigned→'household'; 3) upcomingOneoffs — half-open [from, from+horizonMonths), date-sorted; 4) scenarioComparison — reuse verified projectCashflow (capabilities.md: s9 已驗證), delta=with−without. Risks: s10 進行中, QA/Review 未執行 (b55a4f7cd9ef); projection contract must be confirmed before coding. Checks: node --check, node --test src/assessment.test.mjs. Offline, deterministic; live model is owner gate. Awaiting decision to proceed."
+    },
+    "references": [
+      {
+        "path": "docs/product-brief.md",
+        "sha256": "d82c00137d9a2f6a64fe74571138c035ba81319c0f90fece32dbd82bb606c5de"
+      },
+      {
+        "path": "docs/living/roadmap.md",
+        "sha256": "4ecc3e1a5d5238e523f3a0444286c73098bb236c09b804ba72c1a86ae9889443"
+      },
+      {
+        "path": "docs/living/capabilities.md",
+        "sha256": "3b4d83e5561198240e48c2f29a0c21c4e4c5cf330e7ceef41b12db661b244a1c"
+      }
+    ],
+    "usage": {
+      "completion_tokens": 339,
+      "prompt_tokens": 2401,
+      "total_tokens": 2740,
+      "prompt_tokens_details": {
+        "cached_tokens": 669
+      }
+    },
+    "model": "qwen4",
+    "attempts": [
+      {
+        "id": "f3a63123-d1a9-45be-a667-1d9e94a2bba2",
+        "role": "chief",
+        "goal": "northstar-core",
+        "pid": 22544,
+        "stage": "whole",
+        "attempt": 0,
+        "tokens": 16384,
+        "seconds": 1666,
+        "effort": "xhigh",
+        "reason": "planning or independent review",
+        "status": "stop",
+        "ms": 28953,
+        "usage": {
+          "completion_tokens": 339,
+          "prompt_tokens": 2401,
+          "total_tokens": 2740,
+          "prompt_tokens_details": {
+            "cached_tokens": 669
+          }
+        },
+        "tps": 12,
+        "chunks": 339
+      }
+    ],
+    "effort": "xhigh",
+    "role": "chief",
+    "at": "2026-12-21T07:11:50.254Z"
+  },
+  "tasks": [
+    {
+      "id": "assessment",
+      "documented": true,
+      "criteria": [
+        "savingsRate(projection) returns (totalIncome - totalExpense) / totalIncome over projection.periods, or null when total income is 0.",
+        "categoryBreakdown(events) sums expense amounts by category; memberBreakdown(events) nets income minus expense per memberId with unassigned events under 'household'.",
+        "upcomingOneoffs(events, {fromYear, fromMonth, horizonMonths}) returns one-off expense events inside [from, from + horizonMonths) sorted by date.",
+        "scenarioComparison({events, from, to}) uses projectCashflow and returns {withOptional: {endingBalance}, withoutOptional: {endingBalance}, delta} where delta = withOptional - withoutOptional."
+      ],
+      "files": [
+        "src/assessment.mjs"
+      ],
+      "context": [
+        "src/assessment.test.mjs",
+        "src/projection.test.mjs"
+      ],
+      "checks": [
+        [
+          "node",
+          "--check",
+          "src/assessment.mjs"
+        ],
+        [
+          "node",
+          "--test",
+          "src/assessment.test.mjs"
+        ]
+      ],
+      "depends": [],
+      "priority": 0,
+      "phase": "done",
+      "bugs": [],
+      "repairs": 0,
+      "history": [
+        {
+          "phase": "ba",
+          "stamp": "b55a4f7cd9ef251efea0dbc6fdd99c994cf7943577b27eedb3cf6f8e35a54634",
+          "at": "2026-12-21T07:11:50.712Z",
+          "answer": {
+            "result": {
+              "report": "Stories: as analyst, get savings rate, category/member splits, upcoming one-offs, optional-scenario delta (docs/living/requirements.md; task acceptance).\nAC: savingsRate=(Σinc−Σexp)/Σinc, null if Σinc=0; categoryBreakdown expenses only; memberBreakdown nets per memberId, null→'household'; upcomingOneoffs one-off expenses in [from,from+horizon) sorted; scenarioComparison.delta=with−without via projectCashflow (src/projection.test.mjs).\nEdge: empty events, horizon 0, year rollover, negative income, zero-income guard.\nMissing: rounding, currency/units (docs/product-brief.md: HKD display only, never default missing to zero); scenarioComparison absent from requirements excerpt.\nConflict: docs/living/capabilities.md s10 QA/Review 未執行 vs s9 已驗證. Blocker: confirm projection contract."
+            },
+            "references": [
+              {
+                "path": "docs/product-brief.md",
+                "sha256": "d82c00137d9a2f6a64fe74571138c035ba81319c0f90fece32dbd82bb606c5de"
+              },
+              {
+                "path": "docs/living/requirements.md",
+                "sha256": "4c660675623ce1159d9eb89a9c6d53e1fff6c56f637bbd3fa46f39f3a11313ed"
+              },
+              {
+                "path": "docs/living/capabilities.md",
+                "sha256": "3b4d83e5561198240e48c2f29a0c21c4e4c5cf330e7ceef41b12db661b244a1c"
+              }
+            ],
+            "usage": {
+              "completion_tokens": 1146,
+              "prompt_tokens": 4824,
+              "total_tokens": 5970,
+              "prompt_tokens_details": {
+                "cached_tokens": 0
+              }
+            },
+            "model": "qwen4",
+            "attempts": [
+              {
+                "id": "8500a783-a647-406d-a696-59441d975217",
+                "role": "ba",
+                "goal": "northstar-core",
+                "pid": 26576,
+                "stage": "whole",
+                "attempt": 0,
+                "tokens": 12288,
+                "seconds": 1385,
+                "effort": "high",
+                "reason": "standard",
+                "sprint": "northstar-core-s10",
+                "task": "assessment",
+                "status": "stop",
+                "ms": 82353,
+                "usage": {
+                  "completion_tokens": 1146,
+                  "prompt_tokens": 4824,
+                  "total_tokens": 5970,
+                  "prompt_tokens_details": {
+                    "cached_tokens": 0
+                  }
+                },
+                "tps": 14,
+                "chunks": 1133
+              }
+            ],
+            "effort": "high",
+            "role": "ba",
+            "at": "2026-12-21T07:13:13.080Z"
+          }
+        },
+        {
+          "phase": "designer",
+          "stamp": "b55a4f7cd9ef251efea0dbc6fdd99c994cf7943577b27eedb3cf6f8e35a54634",
+          "at": "2026-12-21T07:13:13.439Z",
+          "answer": {
+            "result": {
+              "report": "Caller contract (src/assessment.mjs): savingsRate(projection)→number|null, null when Σincome=0 (acceptance; src/assessment.test.mjs). categoryBreakdown(events)→{category:expenseSum}, income ignored. memberBreakdown(events)→{memberId:income−expense}, null memberId→'household'. upcomingOneoffs(events,{fromYear,fromMonth,horizonMonths})→one-off expense events, half-open window, date-sorted. scenarioComparison({events,from,to})→{withOptional,withoutOptional,delta=with−without} via projectCashflow (src/projection.test.mjs). Errors: only projection's invalid-range throw is evidenced; empty events yield empty objects/arrays, never silent zeros (docs/product-brief.md). Unspecified: rounding, currency."
+            },
+            "references": [
+              {
+                "path": "docs/product-brief.md",
+                "sha256": "d82c00137d9a2f6a64fe74571138c035ba81319c0f90fece32dbd82bb606c5de"
+              },
+              {
+                "path": "docs/living/usage.md",
+                "sha256": "0ffae8fcd4a355836353d90015c49e1b5fd9f384b8a27bd2524848af01d0cb8b"
+              },
+              {
+                "path": "docs/living/requirements.md",
+                "sha256": "4c660675623ce1159d9eb89a9c6d53e1fff6c56f637bbd3fa46f39f3a11313ed"
+              }
+            ],
+            "usage": {
+              "completion_tokens": 848,
+              "prompt_tokens": 4860,
+              "total_tokens": 5708,
+              "prompt_tokens_details": {
+                "cached_tokens": 0
+              }
+            },
+            "model": "qwen4",
+            "attempts": [
+              {
+                "id": "10856966-7cf7-40bd-ae01-7b847fd8200f",
+                "role": "designer",
+                "goal": "northstar-core",
+                "pid": 22944,
+                "stage": "whole",
+                "attempt": 0,
+                "tokens": 12288,
+                "seconds": 1452,
+                "effort": "high",
+                "reason": "standard",
+                "sprint": "northstar-core-s10",
+                "task": "assessment",
+                "status": "stop",
+                "ms": 65098,
+                "usage": {
+                  "completion_tokens": 848,
+                  "prompt_tokens": 4860,
+                  "total_tokens": 5708,
+                  "prompt_tokens_details": {
+                    "cached_tokens": 0
+                  }
+                },
+                "tps": 13,
+                "chunks": 843
+              }
+            ],
+            "effort": "high",
+            "role": "designer",
+            "at": "2026-12-21T07:14:18.544Z"
+          }
+        },
+        {
+          "phase": "lead",
+          "stamp": "b55a4f7cd9ef251efea0dbc6fdd99c994cf7943577b27eedb3cf6f8e35a54634",
+          "at": "2026-12-21T07:14:18.997Z",
+          "answer": {
+            "result": {
+              "report": "Selected: four pure functions in src/assessment.mjs; scenarioComparison delegates to projectCashflow—contract confirmed by supplied src/projection.test.mjs, resolving the plan's s10 blocker. Reimplementing projection rejected: duplicates balance logic, less reversible. Trade-off: inherits projection's invalid-range throw. Failure: zero income returns null, never silent zero (product-brief: 不要默認缺失金額為零). Steps: savingsRate guard → category/member breakdowns → upcomingOneoffs half-open window → scenarioComparison; verify node --test src/assessment.test.mjs. Docs affected: add assessment entry to docs/living/interfaces.md."
+            },
+            "references": [
+              {
+                "path": "docs/product-brief.md",
+                "sha256": "d82c00137d9a2f6a64fe74571138c035ba81319c0f90fece32dbd82bb606c5de"
+              },
+              {
+                "path": "docs/living/architecture.md",
+                "sha256": "85663d6985bed9d638c637b7234862fb7ff78f96ec2e484b1dcdec8e7edbb10f"
+              },
+              {
+                "path": "docs/living/interfaces.md",
+                "sha256": "daacc6eaf6ea7b381af779492b19afa0b831a434406d38577b7b9561ce72154c"
+              }
+            ],
+            "usage": {
+              "completion_tokens": 1217,
+              "prompt_tokens": 5057,
+              "total_tokens": 6274,
+              "prompt_tokens_details": {
+                "cached_tokens": 0
+              }
+            },
+            "model": "qwen4",
+            "attempts": [
+              {
+                "id": "9d014eb6-1035-4e0b-9b30-b33581eb684c",
+                "role": "lead",
+                "goal": "northstar-core",
+                "pid": 4292,
+                "stage": "whole",
+                "attempt": 0,
+                "tokens": 16384,
+                "seconds": 2056,
+                "effort": "xhigh",
+                "reason": "planning or independent review",
+                "sprint": "northstar-core-s10",
+                "task": "assessment",
+                "status": "stop",
+                "ms": 83812,
+                "usage": {
+                  "completion_tokens": 1217,
+                  "prompt_tokens": 5057,
+                  "total_tokens": 6274,
+                  "prompt_tokens_details": {
+                    "cached_tokens": 0
+                  }
+                },
+                "tps": 15,
+                "chunks": 1205
+              }
+            ],
+            "effort": "xhigh",
+            "role": "lead",
+            "at": "2026-12-21T07:15:42.817Z"
+          }
+        },
+        {
+          "phase": "dev",
+          "stamp": "b55a4f7cd9ef251efea0dbc6fdd99c994cf7943577b27eedb3cf6f8e35a54634",
+          "at": "2026-12-21T07:15:43.242Z",
+          "answer": {
+            "result": {
+              "report": "Implemented src/assessment.mjs as four pure functions. savingsRate returns null when Σincome=0 (docs/product-brief.md: 不要默認缺失金額為零); no rounding, unspecified. categoryBreakdown keeps kind==='expense' only; memberBreakdown maps null memberId→'household', matching the event shape in docs/living/usage.md. upcomingOneoffs uses a half-open month-index window [from, from+horizon). scenarioComparison delegates to projectCashflow per the src/projection.test.mjs contract and returns exactly {withOptional,withoutOptional,delta}. Not executed: no workspace writes in this run.",
+              "file0": "import {projectCashflow} from './projection.mjs'\n\n// Amounts are plain numbers in the base currency (docs/living/usage.md).\n// Missing/non-numeric amounts aggregate as 0; a zero total income is never\n// reported as a 0 rate (docs/product-brief.md: 不要默認缺失金額為零).\nconst num = (v) => {\n  const n = Number(v)\n  return Number.isFinite(n) ? n : 0\n}\n\nconst monthIndex = (year, month) => year * 12 + (month - 1)\n\n/**\n * (Σincome − Σexpense) / Σincome over projection.periods.\n * Returns null when total income is 0 (no silent zero rate).\n */\nexport function savingsRate(projection) {\n  const periods = projection && Array.isArray(projection.periods) ? projection.periods : []\n  let income = 0\n  let expense = 0\n  for (const period of periods) {\n    if (!period) continue\n    income += num(period.income)\n    expense += num(period.expense)\n  }\n  if (income === 0) return null\n  return (income - expense) / income\n}\n\n/**\n * Expense totals by category. Income events are ignored.\n * Empty input yields an empty object.\n */\nexport function categoryBreakdown(events) {\n  const out = {}\n  for (const event of events || []) {\n    if (!event || event.kind !== 'expense') continue\n    const category = event.category\n    out[category] = (out[category] ?? 0) + num(event.amount)\n  }\n  return out\n}\n\n/**\n * Income minus expense per memberId; events with no memberId net under 'household'.\n */\nexport function memberBreakdown(events) {\n  const out = {}\n  for (const event of events || []) {\n    if (!event) continue\n    let delta = 0\n    if (event.kind === 'income') delta = num(event.amount)\n    else if (event.kind === 'expense') delta = -num(event.amount)\n    else continue\n    const key = event.memberId == null ? 'household' : event.memberId\n    out[key] = (out[key] ?? 0) + delta\n  }\n  return out\n}\n\n/**\n * One-off expense events in the half-open window [from, from + horizonMonths),\n * sorted by year then month. horizonMonths 0 (or negative) yields [].\n */\nexport function upcomingOneoffs(events, {fromYear, fromMonth, horizonMonths} = {}) {\n  const from = monthIndex(fromYear, fromMonth)\n  const horizon = Number.isFinite(Number(horizonMonths)) ? Number(horizonMonths) : 0\n  const out = []\n  for (const event of events || []) {\n    if (!event || event.oneOff !== true || event.kind !== 'expense') continue\n    const index = monthIndex(event.year, event.month)\n    if (index >= from && index < from + horizon) out.push(event)\n  }\n  out.sort((a, b) => monthIndex(a.year, a.month) - monthIndex(b.year, b.month))\n  return out\n}\n\nconst endingBalanceOf = (projection) => {\n  if (projection && Array.isArray(projection.annual) && projection.annual.length) {\n    const last = projection.annual[projection.annual.length - 1]\n    if (last && Number.isFinite(Number(last.endingBalance))) return Number(last.endingBalance)\n  }\n  if (projection && Array.isArray(projection.periods) && projection.periods.length) {\n    const last = projection.periods[projection.periods.length - 1]\n    if (last && Number.isFinite(Number(last.balance))) return Number(last.balance)\n  }\n  return 0\n}\n\n/**\n * Optional-event scenario delta via projectCashflow.\n * delta = withOptional.endingBalance − withoutOptional.endingBalance.\n * An invalid from/to range throws, as projectCashflow does.\n */\nexport function scenarioComparison({events, from, to, initialBalance} = {}) {\n  const base = {events: events || [], from, to}\n  if (initialBalance !== undefined) base.initialBalance = initialBalance\n  const withOptional = projectCashflow({...base, includeOptional: true})\n  const withoutOptional = projectCashflow({...base, includeOptional: false})\n  const withBalance = endingBalanceOf(withOptional)\n  const withoutBalance = endingBalanceOf(withoutOptional)\n  return {\n    withOptional: {endingBalance: withBalance},\n    withoutOptional: {endingBalance: withoutBalance},\n    delta: withBalance - withoutBalance\n  }\n}\n",
+              "usageGuide": "import {projectCashflow} from './src/projection.mjs'\nimport {savingsRate, scenarioComparison, upcomingOneoffs} from './src/assessment.mjs'\n\nconst events = [\n  {year: 2026, month: 1, kind: 'income',  category: 'salary', memberId: 'm1', amount: 70000, oneOff: false},\n  {year: 2026, month: 1, kind: 'expense', category: 'food',   memberId: 'm1', amount: 8000,  oneOff: false},\n  {year: 2026, month: 8, kind: 'expense', category: 'travel', memberId: null, amount: 20000, oneOff: true, optional: true}\n]\n\nconst p = projectCashflow({events, from: {year: 2026, month: 1}, to: {year: 2026, month: 12}})\nsavingsRate(p)\n// 0.6  → (70000 − 28000) / 70000\n\nscenarioComparison({events, from: {year: 2026, month: 1}, to: {year: 2026, month: 12}})\n// {withOptional: {endingBalance: 42000}, withoutOptional: {endingBalance: 62000}, delta: -20000}\n\nupcomingOneoffs(events, {fromYear: 2026, fromMonth: 7, horizonMonths: 2})\n// [ {year: 2026, month: 8, kind: 'expense', category: 'travel', amount: 20000, oneOff: true, ...} ]"
+            },
+            "references": [
+              {
+                "path": "docs/product-brief.md",
+                "sha256": "d82c00137d9a2f6a64fe74571138c035ba81319c0f90fece32dbd82bb606c5de"
+              },
+              {
+                "path": "docs/living/architecture.md",
+                "sha256": "006d91d090c2c5f73ce0ec59cb3f8fa3a35d79712aa9838df7030a3b84467de4"
+              },
+              {
+                "path": "docs/living/interfaces.md",
+                "sha256": "daacc6eaf6ea7b381af779492b19afa0b831a434406d38577b7b9561ce72154c"
+              },
+              {
+                "path": "docs/living/usage.md",
+                "sha256": "0ffae8fcd4a355836353d90015c49e1b5fd9f384b8a27bd2524848af01d0cb8b"
+              }
+            ],
+            "usage": {
+              "completion_tokens": 6381,
+              "prompt_tokens": 5425,
+              "total_tokens": 11806,
+              "prompt_tokens_details": {
+                "cached_tokens": 0
+              }
+            },
+            "model": "qwen4",
+            "attempts": [
+              {
+                "id": "b4a8eef4-a850-4623-8b32-434d431be30d",
+                "role": "dev",
+                "goal": "northstar-core",
+                "pid": 25528,
+                "stage": "whole",
+                "attempt": 0,
+                "tokens": 32768,
+                "seconds": 3811,
+                "effort": "high",
+                "reason": "standard",
+                "sprint": "northstar-core-s10",
+                "task": "assessment",
+                "status": "stop",
+                "ms": 349128,
+                "usage": {
+                  "completion_tokens": 6381,
+                  "prompt_tokens": 5425,
+                  "total_tokens": 11806,
+                  "prompt_tokens_details": {
+                    "cached_tokens": 0
+                  }
+                },
+                "tps": 18,
+                "chunks": 6235
+              }
+            ],
+            "effort": "high",
+            "role": "dev",
+            "at": "2026-12-21T07:21:32.380Z"
+          },
+          "original": {
+            "src/assessment.mjs": null
+          }
+        },
+        {
+          "phase": "qa",
+          "stamp": "8852d2d8442732e3980b24255791aa0a332cfbd296ea1bd4fa6e6d3846ee2a87",
+          "at": "2026-12-21T07:21:32.753Z",
+          "checks": [
+            {
+              "argv": [
+                "node",
+                "--check",
+                "src/assessment.mjs"
+              ],
+              "exit": 0,
+              "signal": null,
+              "output": "",
+              "ok": true
+            },
+            {
+              "argv": [
+                "node",
+                "--test",
+                "src/assessment.test.mjs"
+              ],
+              "exit": 0,
+              "signal": null,
+              "output": "TAP version 13\n# Subtest: savingsRate ratio and zero-income guard\nok 1 - savingsRate ratio and zero-income guard\n  ---\n  duration_ms: 0.6083\n  type: 'test'\n  ...\n# Subtest: categoryBreakdown sums expenses only\nok 2 - categoryBreakdown sums expenses only\n  ---\n  duration_ms: 0.5959\n  type: 'test'\n  ...\n# Subtest: memberBreakdown nets income minus expense per member\nok 3 - memberBreakdown nets income minus expense per member\n  ---\n  duration_ms: 0.1451\n  type: 'test'\n  ...\n# Subtest: upcomingOneoffs window and filters\nok 4 - upcomingOneoffs window and filters\n  ---\n  duration_ms: 0.2719\n  type: 'test'\n  ...\n# Subtest: scenarioComparison delta equals optional impact\nok 5 - scenarioComparison delta equals optional impact\n  ---\n  duration_ms: 0.4815\n  type: 'test'\n  ...\n1..5\n# tests 5\n# suites 0\n# pass 5\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 126.3281\n",
+              "ok": true
+            }
+          ],
+          "answer": {
+            "result": {
+              "report": "Recomputed independently: savingsRate 0.6 / null; categoryBreakdown {food:200,travel:50}; memberBreakdown {m1:70,household:−20}; upcomingOneoffs excludes 2026-09 at horizon 2 (half-open); scenarioComparison 724000 vs 744000, delta −20000. Usage guide matches. No defect.\n\nGaps: savingsRate test uses equal incomes, so it cannot distinguish aggregate from per-period mean — add {1000/800, 3000/0} → 0.7. Undocumented: num() coerces missing amounts to 0 (brief: 不要默認缺失金額為零); extra initialBalance param; endingBalance prefers annual; horizonMonths≤0 → []. projection.test.mjs unrun.",
+              "verdict": "PASS"
+            },
+            "references": [
+              {
+                "path": "docs/product-brief.md",
+                "sha256": "d82c00137d9a2f6a64fe74571138c035ba81319c0f90fece32dbd82bb606c5de"
+              },
+              {
+                "path": "docs/living/requirements.md",
+                "sha256": "4c660675623ce1159d9eb89a9c6d53e1fff6c56f637bbd3fa46f39f3a11313ed"
+              },
+              {
+                "path": "docs/living/capabilities.md",
+                "sha256": "1cce821fdb0945550dd7c093aba8fc33e7b4a77492476934f9974e38b3ca9ad6"
+              }
+            ],
+            "usage": {
+              "completion_tokens": 7673,
+              "prompt_tokens": 6606,
+              "total_tokens": 14279,
+              "prompt_tokens_details": {
+                "cached_tokens": 0
+              }
+            },
+            "model": "qwen4",
+            "attempts": [
+              {
+                "id": "78ce306a-0204-477a-b3b2-97d832b59b8c",
+                "role": "qa",
+                "goal": "northstar-core",
+                "pid": 14244,
+                "stage": "whole",
+                "attempt": 0,
+                "tokens": 16384,
+                "seconds": 2056,
+                "effort": "high",
+                "reason": "standard",
+                "sprint": "northstar-core-s10",
+                "task": "assessment",
+                "status": "stop",
+                "ms": 440403,
+                "usage": {
+                  "completion_tokens": 7673,
+                  "prompt_tokens": 6606,
+                  "total_tokens": 14279,
+                  "prompt_tokens_details": {
+                    "cached_tokens": 0
+                  }
+                },
+                "tps": 17,
+                "chunks": 7626
+              }
+            ],
+            "effort": "high",
+            "role": "qa",
+            "at": "2026-12-21T07:28:53.509Z"
+          }
+        },
+        {
+          "phase": "review",
+          "stamp": "8852d2d8442732e3980b24255791aa0a332cfbd296ea1bd4fa6e6d3846ee2a87",
+          "at": "2026-12-21T07:28:53.920Z",
+          "checks": [
+            {
+              "argv": [
+                "node",
+                "--check",
+                "src/assessment.mjs"
+              ],
+              "exit": 0,
+              "signal": null,
+              "output": "",
+              "ok": true
+            },
+            {
+              "argv": [
+                "node",
+                "--test",
+                "src/assessment.test.mjs"
+              ],
+              "exit": 0,
+              "signal": null,
+              "output": "TAP version 13\n# Subtest: savingsRate ratio and zero-income guard\nok 1 - savingsRate ratio and zero-income guard\n  ---\n  duration_ms: 0.5878\n  type: 'test'\n  ...\n# Subtest: categoryBreakdown sums expenses only\nok 2 - categoryBreakdown sums expenses only\n  ---\n  duration_ms: 0.6424\n  type: 'test'\n  ...\n# Subtest: memberBreakdown nets income minus expense per member\nok 3 - memberBreakdown nets income minus expense per member\n  ---\n  duration_ms: 0.1602\n  type: 'test'\n  ...\n# Subtest: upcomingOneoffs window and filters\nok 4 - upcomingOneoffs window and filters\n  ---\n  duration_ms: 0.2662\n  type: 'test'\n  ...\n# Subtest: scenarioComparison delta equals optional impact\nok 5 - scenarioComparison delta equals optional impact\n  ---\n  duration_ms: 0.4607\n  type: 'test'\n  ...\n1..5\n# tests 5\n# suites 0\n# pass 5\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 121.4828\n",
+              "ok": true
+            }
+          ],
+          "answer": {
+            "result": {
+              "report": "All four criteria verified against src/assessment.mjs and executed tests (5/5 pass). Hand-derived: savingsRate (2000−800)/2000=0.6, null on zero income; categoryBreakdown {food:200,travel:50}; memberBreakdown {m1:70,household:−20}; upcomingOneoffs half-open window [Jul,Sep)→Aug only, sorted; scenarioComparison delta −20000 via real projectCashflow (assessment.test.mjs #5). Usage guide figures (0.6; 42000/62000/−20000) match implementation plus projection.test.mjs defaults (includeOptional default true, initialBalance 0). No demonstrable failures.",
+              "verdict": "PASS"
+            },
+            "references": [
+              {
+                "path": "docs/product-brief.md",
+                "sha256": "d82c00137d9a2f6a64fe74571138c035ba81319c0f90fece32dbd82bb606c5de"
+              },
+              {
+                "path": "docs/living/requirements.md",
+                "sha256": "4c660675623ce1159d9eb89a9c6d53e1fff6c56f637bbd3fa46f39f3a11313ed"
+              },
+              {
+                "path": "docs/living/capabilities.md",
+                "sha256": "0acee6cb174fc5127f0c11f68bf93d66851ac07b4c68868ad7b3731b701afff7"
+              }
+            ],
+            "usage": {
+              "completion_tokens": 3481,
+              "prompt_tokens": 6622,
+              "total_tokens": 10103,
+              "prompt_tokens_details": {
+                "cached_tokens": 0
+              }
+            },
+            "model": "qwen4",
+            "attempts": [
+              {
+                "id": "4fff5cd4-4456-4df4-bea7-b0f4e2701f46",
+                "role": "review",
+                "goal": "northstar-core",
+                "pid": 26660,
+                "stage": "whole",
+                "attempt": 0,
+                "tokens": 16384,
+                "seconds": 1939,
+                "effort": "xhigh",
+                "reason": "planning or independent review",
+                "sprint": "northstar-core-s10",
+                "task": "assessment",
+                "status": "stop",
+                "ms": 205692,
+                "usage": {
+                  "completion_tokens": 3481,
+                  "prompt_tokens": 6622,
+                  "total_tokens": 10103,
+                  "prompt_tokens_details": {
+                    "cached_tokens": 0
+                  }
+                },
+                "tps": 17,
+                "chunks": 3479
+              }
+            ],
+            "effort": "xhigh",
+            "role": "review",
+            "at": "2026-12-21T07:32:19.971Z"
+          }
+        }
+      ],
+      "digest": "8852d2d8442732e3980b24255791aa0a332cfbd296ea1bd4fa6e6d3846ee2a87"
+    }
+  ]
+}

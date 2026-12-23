@@ -1,0 +1,14 @@
+{
+  "pass": false,
+  "findings": [
+    "id 2（session=family）get_profile 回傳 members/entries 全空，但 id 1 trace 已成功寫入 m1 同 set_income 32000 HKD（entry e1）；參考值 25%（(32000−24000)/32000）完全冇算出，核心跨輪流程失敗。",
+    "所有 trace 請求（id 2/3/6/8）嘅 messages 只含 system＋當輪 user，冇帶返同 session 之前嘅輪次；cli.mjs runCli 每次即席建 [{role:'user',content:parsed.message}]，store.load() 从未被呼叫，store 只寫唔讀。",
+    "id 7 模型捏造 birth_year 1990 同 1995，add_member 兩次同名「本人」role=self，產生 m1、m2 重複成員，違反 system prompt「絕對唔好捏造」；回答仲反過頭話「系統成員資料有問題」。",
+    "id 7 儲蓄率 66.7%（(45000−15000)/45000）算式正確，但 add_expense category「租金」被拒（not an expense category），要靠猜「housing」先成功；工具清單冇提供可用類別枚舉。",
+    "id 8 幣別更正失敗：get_profile 空，且 registry 只有 add_*/set_base_currency，冇 update/delete 收入工具，無法將 HKD 45000 改為 USD 3500；模型冇捏造匯率（此點合格），但改口＋幣別更正屬未驗證。",
+    "id 4 年尾現金 636,000 同參考值一致（35,000×12=420,000；−84,000=336,000；+300,000），此項通過，但屬純算術、無工具佐證。",
+    "id 3（session=other）未見 family 資料，隔離表面成立；惟 profile 每次行程重建，無法證明真正嘅 session 隔離，只能列為未驗證。"
+  ],
+  "target": "cli",
+  "repair": "喺 cli.mjs runCli 加入 session 還原：當 --session 存在時先以 platform.store.load(sessionId) 取回既有 messages 作為 history 傳入 platform.onboard，並以同一 sessionId 載入/重建 profile 快照，令第 2 輪起 get_profile 能回傳第 1 輪寫入嘅 m1/e1（而非空檔案）。"
+}

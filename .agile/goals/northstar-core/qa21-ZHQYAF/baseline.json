@@ -1,0 +1,14 @@
+{
+  "pass": false,
+  "findings": [
+    "rows 1-6 全部 status=1、out 為空、error 為 malformed response: missing choices[0].message，无任何模型输出可核對",
+    "trace 1-6 全部 HTTP 500：Failed to parse tools: Missing tool type，工具定義缺少 type/function 外層封裝，請求在送達模型前已失敗",
+    "trace 1-6 未記錄任何 tool_calls 或工具回傳，故「工具可被發現、由模型自主選擇、參數正確、讀取結果並影響回答」四項全屬未驗證",
+    "row 5/6（baseline 退休案例）無實際輸出，跨輪意圖、USD 800,000 幣別更正、配偶收入獨立來源等核心流程無證據",
+    "row 3（session=other）無輸出，會話隔離與「你記得我收入嗎」的記憶邊界未驗證",
+    "row 1-2 參考值 25%（(32000-24000)/32000）與 row 4 參考值 HKD 636000（300000+960000-540000-84000）僅為預期，因無輸出不能判定計算缺陷",
+    "plan 中兩則 cases 的 expect 無對應實際結果欄位，驗收證據缺口未記錄"
+  ],
+  "target": "tool_schema_serializer",
+  "repair": "修正工具序列化：將每個工具包成 {\"type\":\"function\",\"function\":{name,description,parameters}} 再送出，並補上單元測試斷言每個 tools[] 元素含 type 與 function 欄位，通過後重跑 rows 1-6 並記錄實際 tool_calls 與結果。"
+}

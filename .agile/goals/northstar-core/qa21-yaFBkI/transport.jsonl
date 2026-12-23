@@ -1,0 +1,3 @@
+{"stage":"plan","limit":4096,"at":"2026-12-23T11:44:50.730Z","attempt":1,"event":"request","ms":0}
+{"stage":"plan","limit":4096,"at":"2026-12-23T11:45:46.203Z","attempt":1,"event":"response","ms":55473,"status":200}
+{"stage":"plan","limit":4096,"event":"completion","at":"2026-12-23T11:45:46.203Z","finish":"stop","tokens":1082}

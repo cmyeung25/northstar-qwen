@@ -1,0 +1,30 @@
+node_modules/
+.local/
+.env*
+
+# Stray file created by bash `2>nul` redirects on Windows
+nul
+
+# Harness runtime logs (regenerable)
+*.log
+
+# --- Harness runtime state: regenerable, NOT institutional memory ---
+.agile/agent26/
+.agile/priority/
+.agile/centre/
+.agile/sessions/
+.agile/docs/
+.agile/goal-test/
+.agile/living-test/
+.agile/living-commands/
+.agile/qa21-*/
+.agile/acceptance-v66/
+.agile/inference.jsonl
+.agile/runs/*/active.json
+.agile/runs/*/pause
+*.lock
+*.stale
+
+# --- Tracked institutional memory under .agile (deliberate) ---
+# .agile/goals/**                                  goal state, decisions, director/chief memory
+# .agile/runs/*/board.json, report.md, arbitration.jsonl   sprint boards and evidence

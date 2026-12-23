@@ -1,0 +1,49 @@
+{
+  "at": "2026-12-23T11:56:16.860Z",
+  "proof": [
+    {
+      "id": "ledger",
+      "criteria": [
+        "createLedger().addEntry validates and stores cashflow entries with deterministic ids e1, e2, ...; optional and approximate default false, note defaults to empty string.",
+        "kind must match category: salary and non_salary_income are income-only; food, transport, travel, education, loan_payment, regular_investment, housing, insurance, tax, other are expense-only (export INCOME_CATEGORIES and EXPENSE_CATEGORIES).",
+        "amount must be finite and greater than 0; currency must be a non-empty string.",
+        "mode one_off requires date {year, month 1-12}; mode recurring requires schedule {frequency:'monthly'} or {frequency:'annual', month 1-12}; other mode values throw.",
+        "listEntries filters by memberId, category and kind; entries() returns all; removeEntry(id) returns true/false."
+      ],
+      "phase": "done",
+      "stamp": "66a532b8d4d607e7590da3b40642c4e33ff8a3bf9fe4bcd3db802ea8419e7201",
+      "verified": true,
+      "review": "Audited src/ledger.mjs against all five criteria. Independent check: amount 0.5, currency 'USD', one_off {year:2026,month:12} yields id 'e1', optional/approximate false, note ''; month 13 and Infinity rejected; kind 'income' with 'other' throws; removeEntry('e9') false. Code paths match each criterion; exports present. Checks: node --check exit 0; node --test 8/8 pass, 0 fail, run against final source. Minor untested edges (non_salary_income acceptance, annual month 12) are covered by code inspection, not failures. No regressions or unit errors found."
+    }
+  ],
+  "results": [
+    {
+      "id": "ledger",
+      "checks": [
+        {
+          "argv": [
+            "node",
+            "--check",
+            "src/ledger.mjs"
+          ],
+          "exit": 0,
+          "signal": null,
+          "output": "",
+          "ok": true
+        },
+        {
+          "argv": [
+            "node",
+            "--test",
+            "src/ledger.test.mjs"
+          ],
+          "exit": 0,
+          "signal": null,
+          "output": "TAP version 13\n# Subtest: category lists cover owner taxonomy\nok 1 - category lists cover owner taxonomy\n  ---\n  duration_ms: 4.3011\n  type: 'test'\n  ...\n# Subtest: addEntry stores with deterministic ids and defaults\nok 2 - addEntry stores with deterministic ids and defaults\n  ---\n  duration_ms: 1.5378\n  type: 'test'\n  ...\n# Subtest: rejects kind/category mismatch\nok 3 - rejects kind/category mismatch\n  ---\n  duration_ms: 1.2331\n  type: 'test'\n  ...\n# Subtest: rejects bad amount, currency or category\nok 4 - rejects bad amount, currency or category\n  ---\n  duration_ms: 0.6864\n  type: 'test'\n  ...\n# Subtest: one_off requires date with year and month\nok 5 - one_off requires date with year and month\n  ---\n  duration_ms: 0.9108\n  type: 'test'\n  ...\n# Subtest: recurring requires valid schedule\nok 6 - recurring requires valid schedule\n  ---\n  duration_ms: 0.588\n  type: 'test'\n  ...\n# Subtest: mode must be one_off or recurring\nok 7 - mode must be one_off or recurring\n  ---\n  duration_ms: 0.4764\n  type: 'test'\n  ...\n# Subtest: listEntries filters and removeEntry works\nok 8 - listEntries filters and removeEntry works\n  ---\n  duration_ms: 0.7222\n  type: 'test'\n  ...\n1..8\n# tests 8\n# suites 0\n# pass 8\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 326.2577\n",
+          "ok": true
+        }
+      ]
+    }
+  ],
+  "ok": true
+}

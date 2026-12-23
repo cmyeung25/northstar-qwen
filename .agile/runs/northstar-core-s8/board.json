@@ -1,0 +1,1131 @@
+{
+  "id": "northstar-core-s8",
+  "goal": "North Star core: a deterministic family cashflow analysis engine plus the LLM harness, so a user can onboard a family profile through natural-language conversation with the local Qwen4 model. The engine covers family members with lifecycle rules (retirement stops salary income, education expenses from age 3 to 18, all configurable), a unified base currency (platform default HKD, overridable per client, rates injected as a table), income and expenses attributed to members or categories (salary, non-salary income, food, transport, travel, education, tax, loans, regular investments, housing, insurance, one-off life events), monthly and annual schedules, cashflow projection with optional-event scenarios, asset and liability (loan amortization) projection, and assessment metrics. The harness provides an OpenAI-compatible provider adapter with injectable transport, a tool registry with call logging, a JSONL session store, an agent loop and a CLI. Onboarding tools let the LLM fill the profile precisely from conversation and ask for missing data instead of inventing numbers. All sprint acceptance is deterministic and offline; live-model behavior is verified afterwards as a manual owner gate.\nCurrent sprint only: networth\nBinding requirements: loanPayment(principal, annualRatePercent, years) implements standard amortization P*r/(1-(1+r)^-n) with r = rate/12/100, n = years*12; zero rate splits principal by month count; invalid input throws. loanBalanceAt(loan, monthsElapsed) returns the outstanding balance after that many monthly payments: 0 returns principal, full term returns approximately 0, out-of-range throws. netWorth({assets, liabilities, money}) converts every item via money.toBase and returns {assets, liabilities, net}; negative values throw. netWorthSeries({assets, loans, start, months, money}) returns monthly {year, month, assets, liabilities, net} with correct year rollover; a loan contributes only from its start month onward (monthsElapsed = whole months since loan.start).",
+  "ownerGoal": "northstar-core",
+  "demo": false,
+  "chief": {
+    "result": {
+      "report": "Plan: 1) loanPayment amortization (P*r/(1-(1+r)^-n), r=rate/12/100, n=years*12; zero-rate split; throws on invalid) — largest uncertainty first. 2) loanBalanceAt (0→principal, full term→~0, out-of-range throws). 3) netWorth via money.toBase (src/money.mjs, verified s2); negatives throw. 4) netWorthSeries with year rollover and loan start-month gating. Checks: node --check src/networth.mjs; node --test src/networth.test.mjs. No blockers; money dependency verified."
+    },
+    "references": [
+      {
+        "path": "docs/product-brief.md",
+        "sha256": "d82c00137d9a2f6a64fe74571138c035ba81319c0f90fece32dbd82bb606c5de"
+      },
+      {
+        "path": "docs/living/roadmap.md",
+        "sha256": "b97abb499d9acc4ea222ec029673dcfd76379d993033b1198af2d3204945e07c"
+      },
+      {
+        "path": "docs/living/capabilities.md",
+        "sha256": "e3330e197dd294515fce4b47bf2c89e60a26f5156b5637fe3988a5cf3289e847"
+      }
+    ],
+    "usage": {
+      "completion_tokens": 1060,
+      "prompt_tokens": 2475,
+      "total_tokens": 3535,
+      "prompt_tokens_details": {
+        "cached_tokens": 0
+      }
+    },
+    "model": "qwen4",
+    "attempts": [
+      {
+        "id": "01c09e92-fcb2-437d-80ae-e85eaed03001",
+        "role": "chief",
+        "goal": "northstar-core",
+        "pid": 2032,
+        "stage": "whole",
+        "attempt": 0,
+        "tokens": 16384,
+        "seconds": 1746,
+        "effort": "xhigh",
+        "reason": "planning or independent review",
+        "status": "stop",
+        "ms": 69272,
+        "usage": {
+          "completion_tokens": 1060,
+          "prompt_tokens": 2475,
+          "total_tokens": 3535,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          }
+        },
+        "tps": 15,
+        "chunks": 1054
+      }
+    ],
+    "effort": "xhigh",
+    "role": "chief",
+    "at": "2026-12-21T00:50:32.665Z"
+  },
+  "tasks": [
+    {
+      "id": "networth",
+      "documented": true,
+      "criteria": [
+        "loanPayment(principal, annualRatePercent, years) implements standard amortization P*r/(1-(1+r)^-n) with r = rate/12/100, n = years*12; zero rate splits principal by month count; invalid input throws.",
+        "loanBalanceAt(loan, monthsElapsed) returns the outstanding balance after that many monthly payments: 0 returns principal, full term returns approximately 0, out-of-range throws.",
+        "netWorth({assets, liabilities, money}) converts every item via money.toBase and returns {assets, liabilities, net}; negative values throw.",
+        "netWorthSeries({assets, loans, start, months, money}) returns monthly {year, month, assets, liabilities, net} with correct year rollover; a loan contributes only from its start month onward (monthsElapsed = whole months since loan.start)."
+      ],
+      "files": [
+        "src/networth.mjs"
+      ],
+      "context": [
+        "src/networth.test.mjs",
+        "src/money.test.mjs"
+      ],
+      "checks": [
+        [
+          "node",
+          "--check",
+          "src/networth.mjs"
+        ],
+        [
+          "node",
+          "--test",
+          "src/networth.test.mjs"
+        ]
+      ],
+      "depends": [],
+      "priority": 0,
+      "phase": "done",
+      "bugs": [
+        {
+          "id": "networth-1",
+          "reason": {
+            "report": "FAIL — src/networth.test.mjs 'loanBalanceAt zero rate' fails (exit 1): expects 108000, code returns 114000. Independent derivation per requirements.md: 120000 − 6×(120000/120) = 114000; src/networth.mjs zero-rate branch is correct, the test expectation is wrong (108000 = after 12 payments). Proposed fix: change expected to 114000 (correction, not weakening). All other criteria verified passing: amortization anchor 14322.458864, endpoints, out-of-range throws, currency conversion, rollover, loan start offset. Usage guide matches code.",
+            "errors": [
+              {
+                "argv": [
+                  "node",
+                  "--test",
+                  "src/networth.test.mjs"
+                ],
+                "exit": 1,
+                "signal": null,
+                "output": "TAP version 13\n# Subtest: loanPayment standard amortization anchor\nok 1 - loanPayment standard amortization anchor\n  ---\n  duration_ms: 1.7805\n  type: 'test'\n  ...\n# Subtest: loanPayment zero rate splits principal by month count\nok 2 - loanPayment zero rate splits principal by month count\n  ---\n  duration_ms: 0.3378\n  type: 'test'\n  ...\n# Subtest: loanPayment validates input\nok 3 - loanPayment validates input\n  ---\n  duration_ms: 0.4864\n  type: 'test'\n  ...\n# Subtest: loanBalanceAt endpoints and monotonic decrease\nok 4 - loanBalanceAt endpoints and monotonic decrease\n  ---\n  duration_ms: 0.4831\n  type: 'test'\n  ...\n# Subtest: loanBalanceAt zero rate\nnot ok 5 - loanBalanceAt zero rate\n  ---\n  duration_ms: 1.3507\n  type: 'test'\n  location: 'Z:\\\\northstar-qwen\\\\src\\\\networth.test.mjs:38:1'\n  failureType: 'testCodeFailure'\n  error: |-\n    Expected values to be strictly equal:\n    \n    114000 !== 108000\n    \n  code: 'ERR_ASSERTION'\n  name: 'AssertionError'\n  expected: 108000\n  actual: 114000\n  operator: 'strictEqual'\n  stack: |-\n    TestContext.<anonymous> (file:///Z:/northstar-qwen/src/networth.test.mjs:40:10)\n    Test.runInAsyncScope (node:async_hooks:214:14)\n    Test.run (node:internal/test_runner/test:1047:25)\n    Test.processPendingSubtests (node:internal/test_runner/test:744:18)\n    Test.postRun (node:internal/test_runner/test:1173:19)\n    Test.run (node:internal/test_runner/test:1101:12)\n    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)\n  ...\n# Subtest: netWorth converts to base currency\nok 6 - netWorth converts to base currency\n  ---\n  duration_ms: 0.4587\n  type: 'test'\n  ...\n# Subtest: netWorth rejects negative values\nok 7 - netWorth rejects negative values\n  ---\n  duration_ms: 0.1882\n  type: 'test'\n  ...\n# Subtest: netWorthSeries loan start offset\nok 8 - netWorthSeries loan start offset\n  ---\n  duration_ms: 1.1646\n  type: 'test'\n  ...\n# Subtest: netWorthSeries year rollover\nok 9 - netWorthSeries year rollover\n  ---\n  duration_ms: 0.4905\n  type: 'test'\n  ...\n# Subtest: netWorthSeries validates months\nok 10 - netWorthSeries validates months\n  ---\n  duration_ms: 0.4852\n  type: 'test'\n  ...\n1..10\n# tests 10\n# suites 0\n# pass 9\n# fail 1\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 209.121\n",
+                "ok": false
+              }
+            ]
+          },
+          "attempt": 0,
+          "at": "2026-12-21T01:51:37.431Z"
+        },
+        {
+          "id": "networth-2",
+          "reason": {
+            "report": "FAIL. Test 'loanBalanceAt zero rate' fails: expected 108000, actual 114000 (src/networth.test.mjs). Independent derivation: zero-rate payment = 120000/120 = 1000; after 6 payments balance = 120000 − 6×1000 = 114000. Implementation (src/networth.mjs) and usageGuide agree; the test constant is wrong (108000 corresponds to 12 payments). All other criteria pass: amortization anchor, endpoints, out-of-range throws, netWorth conversion/negative rejection, series offset and rollover. Proposed change: correct the expected value to 114000 (fixed derivation, not weakened), then rerun node --test src/networth.test.mjs.",
+            "errors": [
+              {
+                "argv": [
+                  "node",
+                  "--test",
+                  "src/networth.test.mjs"
+                ],
+                "exit": 1,
+                "signal": null,
+                "output": "TAP version 13\n# Subtest: loanPayment standard amortization anchor\nok 1 - loanPayment standard amortization anchor\n  ---\n  duration_ms: 0.8045\n  type: 'test'\n  ...\n# Subtest: loanPayment zero rate splits principal by month count\nok 2 - loanPayment zero rate splits principal by month count\n  ---\n  duration_ms: 0.174\n  type: 'test'\n  ...\n# Subtest: loanPayment validates input\nok 3 - loanPayment validates input\n  ---\n  duration_ms: 0.2478\n  type: 'test'\n  ...\n# Subtest: loanBalanceAt endpoints and monotonic decrease\nok 4 - loanBalanceAt endpoints and monotonic decrease\n  ---\n  duration_ms: 0.2916\n  type: 'test'\n  ...\n# Subtest: loanBalanceAt zero rate\nnot ok 5 - loanBalanceAt zero rate\n  ---\n  duration_ms: 0.6922\n  type: 'test'\n  location: 'Z:\\\\northstar-qwen\\\\src\\\\networth.test.mjs:38:1'\n  failureType: 'testCodeFailure'\n  error: |-\n    Expected values to be strictly equal:\n    \n    114000 !== 108000\n    \n  code: 'ERR_ASSERTION'\n  name: 'AssertionError'\n  expected: 108000\n  actual: 114000\n  operator: 'strictEqual'\n  stack: |-\n    TestContext.<anonymous> (file:///Z:/northstar-qwen/src/networth.test.mjs:40:10)\n    Test.runInAsyncScope (node:async_hooks:214:14)\n    Test.run (node:internal/test_runner/test:1047:25)\n    Test.processPendingSubtests (node:internal/test_runner/test:744:18)\n    Test.postRun (node:internal/test_runner/test:1173:19)\n    Test.run (node:internal/test_runner/test:1101:12)\n    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)\n  ...\n# Subtest: netWorth converts to base currency\nok 6 - netWorth converts to base currency\n  ---\n  duration_ms: 0.2616\n  type: 'test'\n  ...\n# Subtest: netWorth rejects negative values\nok 7 - netWorth rejects negative values\n  ---\n  duration_ms: 0.1163\n  type: 'test'\n  ...\n# Subtest: netWorthSeries loan start offset\nok 8 - netWorthSeries loan start offset\n  ---\n  duration_ms: 0.8132\n  type: 'test'\n  ...\n# Subtest: netWorthSeries year rollover\nok 9 - netWorthSeries year rollover\n  ---\n  duration_ms: 0.327\n  type: 'test'\n  ...\n# Subtest: netWorthSeries validates months\nok 10 - netWorthSeries validates months\n  ---\n  duration_ms: 0.3278\n  type: 'test'\n  ...\n1..10\n# tests 10\n# suites 0\n# pass 9\n# fail 1\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 135.3335\n",
+                "ok": false
+              }
+            ]
+          },
+          "attempt": 1,
+          "at": "2026-12-21T02:09:17.712Z"
+        },
+        {
+          "id": "networth-3",
+          "reason": {
+            "report": "Defect: src/networth.test.mjs:40 asserts loanBalanceAt({principal:120000,annualRatePercent:0,years:10},6) === 108000, but the correct outstanding balance after 6 payments is 114000 (120000 − 6×1000). The implementation and usageGuide both yield 114000, satisfying the acceptance criteria. The test expectation contradicts its own comment. Proposed change: correct the assertion to 114000; this aligns with the brief and is not a weakening. All other acceptance criteria are supported by the implementation and passing tests.",
+            "errors": [
+              {
+                "argv": [
+                  "node",
+                  "--test",
+                  "src/networth.test.mjs"
+                ],
+                "exit": 1,
+                "signal": null,
+                "output": "TAP version 13\n# Subtest: loanPayment standard amortization anchor\nok 1 - loanPayment standard amortization anchor\n  ---\n  duration_ms: 1.3253\n  type: 'test'\n  ...\n# Subtest: loanPayment zero rate splits principal by month count\nok 2 - loanPayment zero rate splits principal by month count\n  ---\n  duration_ms: 0.1824\n  type: 'test'\n  ...\n# Subtest: loanPayment validates input\nok 3 - loanPayment validates input\n  ---\n  duration_ms: 0.3713\n  type: 'test'\n  ...\n# Subtest: loanBalanceAt endpoints and monotonic decrease\nok 4 - loanBalanceAt endpoints and monotonic decrease\n  ---\n  duration_ms: 0.334\n  type: 'test'\n  ...\n# Subtest: loanBalanceAt zero rate\nnot ok 5 - loanBalanceAt zero rate\n  ---\n  duration_ms: 0.8294\n  type: 'test'\n  location: 'Z:\\\\northstar-qwen\\\\src\\\\networth.test.mjs:38:1'\n  failureType: 'testCodeFailure'\n  error: |-\n    Expected values to be strictly equal:\n    \n    114000 !== 108000\n    \n  code: 'ERR_ASSERTION'\n  name: 'AssertionError'\n  expected: 108000\n  actual: 114000\n  operator: 'strictEqual'\n  stack: |-\n    TestContext.<anonymous> (file:///Z:/northstar-qwen/src/networth.test.mjs:40:10)\n    Test.runInAsyncScope (node:async_hooks:214:14)\n    Test.run (node:internal/test_runner/test:1047:25)\n    Test.processPendingSubtests (node:internal/test_runner/test:744:18)\n    Test.postRun (node:internal/test_runner/test:1173:19)\n    Test.run (node:internal/test_runner/test:1101:12)\n    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)\n  ...\n# Subtest: netWorth converts to base currency\nok 6 - netWorth converts to base currency\n  ---\n  duration_ms: 0.4164\n  type: 'test'\n  ...\n# Subtest: netWorth rejects negative values\nok 7 - netWorth rejects negative values\n  ---\n  duration_ms: 0.1744\n  type: 'test'\n  ...\n# Subtest: netWorthSeries loan start offset\nok 8 - netWorthSeries loan start offset\n  ---\n  duration_ms: 0.8901\n  type: 'test'\n  ...\n# Subtest: netWorthSeries year rollover\nok 9 - netWorthSeries year rollover\n  ---\n  duration_ms: 0.4875\n  type: 'test'\n  ...\n# Subtest: netWorthSeries validates months\nok 10 - netWorthSeries validates months\n  ---\n  duration_ms: 0.3748\n  type: 'test'\n  ...\n1..10\n# tests 10\n# suites 0\n# pass 9\n# fail 1\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 173.8714\n",
+                "ok": false
+              }
+            ]
+          },
+          "attempt": 2,
+          "at": "2026-12-21T02:37:34.737Z"
+        }
+      ],
+      "repairs": 2,
+      "history": [
+        {
+          "phase": "ba",
+          "stamp": "5f663ec8b544a5af64da14615710deb511d03bd1208c3d74d9ab02b7fffe41bc",
+          "at": "2026-12-21T00:50:33.190Z",
+          "answer": {
+            "result": {
+              "report": "Stories: planner computes loan payment/balance; user views net worth and monthly series in base currency. Acceptance (docs/living/requirements.md): amortization P*r/(1-(1+r)^-n), r=rate/12/100, n=years*12; zero-rate split; invalid throws; balance 0→principal, full term→~0, out-of-range throws; netWorth via money.toBase, negatives throw; series rolls years, loan gated from start month. Edges: rate 0, months=0, Nov→Jan rollover, unknown currency (src/money.test.mjs). Missing: netWorth rounding; asset currency in series; max monthsElapsed=years*12. Assumption: empty arrays are explicit, not missing (docs/product-brief.md: never default missing to zero). No conflicts."
+            },
+            "references": [
+              {
+                "path": "docs/product-brief.md",
+                "sha256": "d82c00137d9a2f6a64fe74571138c035ba81319c0f90fece32dbd82bb606c5de"
+              },
+              {
+                "path": "docs/living/requirements.md",
+                "sha256": "4c660675623ce1159d9eb89a9c6d53e1fff6c56f637bbd3fa46f39f3a11313ed"
+              },
+              {
+                "path": "docs/living/capabilities.md",
+                "sha256": "e3330e197dd294515fce4b47bf2c89e60a26f5156b5637fe3988a5cf3289e847"
+              }
+            ],
+            "usage": {
+              "completion_tokens": 1265,
+              "prompt_tokens": 4623,
+              "total_tokens": 5888,
+              "prompt_tokens_details": {
+                "cached_tokens": 0
+              }
+            },
+            "model": "qwen4",
+            "attempts": [
+              {
+                "id": "66faa58d-9f46-4db6-81cf-ed8a8b01d9ae",
+                "role": "ba",
+                "goal": "northstar-core",
+                "pid": 23608,
+                "stage": "whole",
+                "attempt": 0,
+                "tokens": 12288,
+                "seconds": 1452,
+                "effort": "xhigh",
+                "reason": "integration, risk or failed check",
+                "sprint": "northstar-core-s8",
+                "task": "networth",
+                "status": "stop",
+                "ms": 90360,
+                "usage": {
+                  "completion_tokens": 1265,
+                  "prompt_tokens": 4623,
+                  "total_tokens": 5888,
+                  "prompt_tokens_details": {
+                    "cached_tokens": 0
+                  }
+                },
+                "tps": 14,
+                "chunks": 1265
+              }
+            ],
+            "effort": "xhigh",
+            "role": "ba",
+            "at": "2026-12-21T00:52:03.563Z"
+          }
+        },
+        {
+          "phase": "designer",
+          "stamp": "5f663ec8b544a5af64da14615710deb511d03bd1208c3d74d9ab02b7fffe41bc",
+          "at": "2026-12-21T00:52:04.072Z",
+          "answer": {
+            "result": {
+              "report": "Caller contract (src/networth.test.mjs; docs/living/requirements.md): loanPayment throws on principal≤0, rate<0, years≤0/non-integer; zero rate splits principal by month count. loanBalanceAt(loan,0)=principal, full term≈0, out-of-range throws. netWorth returns {assets,liabilities,net} in base currency via money.toBase; negative values throw; unknown currency throws /Unknown currency/ (docs/living/usage.md). netWorthSeries emits {year,month,assets,liabilities,net} per month with year rollover; loans count only from start month. Empty arrays are explicit inputs, never defaulted to zero (docs/product-brief.md). Rounding unspecified — keep raw values."
+            },
+            "references": [
+              {
+                "path": "docs/product-brief.md",
+                "sha256": "d82c00137d9a2f6a64fe74571138c035ba81319c0f90fece32dbd82bb606c5de"
+              },
+              {
+                "path": "docs/living/usage.md",
+                "sha256": "d7c4ca6f5796d6d8a879dffe32f9ab9d74f58901772f9c2ed5b3ae0b1f82f18a"
+              },
+              {
+                "path": "docs/living/requirements.md",
+                "sha256": "4c660675623ce1159d9eb89a9c6d53e1fff6c56f637bbd3fa46f39f3a11313ed"
+              }
+            ],
+            "usage": {
+              "completion_tokens": 1422,
+              "prompt_tokens": 4648,
+              "total_tokens": 6070,
+              "prompt_tokens_details": {
+                "cached_tokens": 0
+              }
+            },
+            "model": "qwen4",
+            "attempts": [
+              {
+                "id": "aa36d2f5-5411-4402-a3f0-c3ecd52b150b",
+                "role": "designer",
+                "goal": "northstar-core",
+                "pid": 23568,
+                "stage": "whole",
+                "attempt": 0,
+                "tokens": 12288,
+                "seconds": 1529,
+                "effort": "xhigh",
+                "reason": "integration, risk or failed check",
+                "sprint": "northstar-core-s8",
+                "task": "networth",
+                "status": "stop",
+                "ms": 98445,
+                "usage": {
+                  "completion_tokens": 1422,
+                  "prompt_tokens": 4648,
+                  "total_tokens": 6070,
+                  "prompt_tokens_details": {
+                    "cached_tokens": 0
+                  }
+                },
+                "tps": 14,
+                "chunks": 1416
+              }
+            ],
+            "effort": "xhigh",
+            "role": "designer",
+            "at": "2026-12-21T00:53:42.527Z"
+          }
+        },
+        {
+          "phase": "lead",
+          "stamp": "5f663ec8b544a5af64da14615710deb511d03bd1208c3d74d9ab02b7fffe41bc",
+          "at": "2026-12-21T00:53:43.088Z",
+          "answer": {
+            "result": {
+              "report": "Trace: src/networth.test.mjs defines contract; money.mjs verified (architecture.md: no auto-rounding). Design: pure functions in src/networth.mjs. loanPayment: amortization + zero-rate branch + validation. loanBalanceAt: closed-form balance, throws out-of-range. netWorth: sum via toBase, negatives throw. netWorthSeries: month rollover, loan gated by monthsElapsed≥0. Trade-off: raw values (no rounding) per architecture decision; display layer rounds. Alternative (round in engine) rejected: breaks test anchors and reversibility. Steps: loanPayment→loanBalanceAt→netWorth→netWorthSeries, each independently testable. Affected: docs/living/interfaces.md (add networth exports)."
+            },
+            "references": [
+              {
+                "path": "docs/product-brief.md",
+                "sha256": "d82c00137d9a2f6a64fe74571138c035ba81319c0f90fece32dbd82bb606c5de"
+              },
+              {
+                "path": "docs/living/architecture.md",
+                "sha256": "7b7779ed58bfef6b4074e5516a724d1d2c9412e68a718a8f21dd1a4fd818e37b"
+              },
+              {
+                "path": "docs/living/interfaces.md",
+                "sha256": "6bb505d7210b8d930a993b14470682d59054c2f2f00605dd5f3df9870f303de8"
+              }
+            ],
+            "usage": {
+              "completion_tokens": 1260,
+              "prompt_tokens": 4900,
+              "total_tokens": 6160,
+              "prompt_tokens_details": {
+                "cached_tokens": 0
+              }
+            },
+            "model": "qwen4",
+            "attempts": [
+              {
+                "id": "e45a494e-7505-4e69-89e7-4982ecec03c4",
+                "role": "lead",
+                "goal": "northstar-core",
+                "pid": 2092,
+                "stage": "whole",
+                "attempt": 0,
+                "tokens": 16384,
+                "seconds": 1939,
+                "effort": "xhigh",
+                "reason": "planning or independent review",
+                "sprint": "northstar-core-s8",
+                "task": "networth",
+                "status": "stop",
+                "ms": 91586,
+                "usage": {
+                  "completion_tokens": 1260,
+                  "prompt_tokens": 4900,
+                  "total_tokens": 6160,
+                  "prompt_tokens_details": {
+                    "cached_tokens": 0
+                  }
+                },
+                "tps": 14,
+                "chunks": 1252
+              }
+            ],
+            "effort": "xhigh",
+            "role": "lead",
+            "at": "2026-12-21T00:55:14.683Z"
+          }
+        },
+        {
+          "phase": "dev",
+          "stamp": "5f663ec8b544a5af64da14615710deb511d03bd1208c3d74d9ab02b7fffe41bc",
+          "at": "2026-12-21T00:55:15.320Z",
+          "answer": {
+            "result": {
+              "report": "Implemented src/networth.mjs per acceptance: amortization P*r/(1-(1+r)^-n), zero-rate split, input validation, closed-form loanBalanceAt, netWorth via money.toBase (docs/living/usage.md), netWorthSeries with loan start gating and year rollover. Empty arrays treated as explicit inputs (docs/product-brief.md). Gap: zero-rate unit test anchor 108000 conflicts with its own comment (1,000/month after 6 payments => 114000) and the series test; implementation returns the standard 114000. No sign-off.",
+              "file0": "function requireFiniteNumber(value, name) {\n  if (typeof value !== 'number' || !Number.isFinite(value)) {\n    throw new TypeError(`${name} must be a finite number`)\n  }\n}\n\nfunction requirePositivePrincipal(principal) {\n  requireFiniteNumber(principal, 'principal')\n  if (principal <= 0) throw new RangeError('principal must be greater than 0')\n}\n\nfunction requireRate(annualRatePercent) {\n  requireFiniteNumber(annualRatePercent, 'annualRatePercent')\n  if (annualRatePercent < 0) throw new RangeError('annualRatePercent must be >= 0')\n}\n\nfunction requireYears(years) {\n  requireFiniteNumber(years, 'years')\n  if (!Number.isInteger(years) || years <= 0) {\n    throw new RangeError('years must be a positive integer')\n  }\n}\n\nexport function loanPayment(principal, annualRatePercent, years) {\n  requirePositivePrincipal(principal)\n  requireRate(annualRatePercent)\n  requireYears(years)\n  const r = annualRatePercent / 12 / 100\n  const n = years * 12\n  if (r === 0) return principal / n\n  return (principal * r) / (1 - Math.pow(1 + r, -n))\n}\n\nexport function loanBalanceAt(loan, monthsElapsed) {\n  if (!loan || typeof loan !== 'object') throw new TypeError('loan object is required')\n  const {principal, annualRatePercent, years} = loan\n  requirePositivePrincipal(principal)\n  requireRate(annualRatePercent)\n  requireYears(years)\n  requireFiniteNumber(monthsElapsed, 'monthsElapsed')\n  if (!Number.isInteger(monthsElapsed)) throw new RangeError('monthsElapsed must be an integer')\n  const n = years * 12\n  if (monthsElapsed < 0 || monthsElapsed > n) {\n    throw new RangeError(`monthsElapsed must be between 0 and ${n}`)\n  }\n  const r = annualRatePercent / 12 / 100\n  if (r === 0) {\n    return principal - (principal / n) * monthsElapsed\n  }\n  const payment = (principal * r) / (1 - Math.pow(1 + r, -n))\n  const growth = Math.pow(1 + r, monthsElapsed)\n  return principal * growth - (payment * (growth - 1)) / r\n}\n\nfunction sumItems(items, money, label) {\n  let total = 0\n  for (const item of items) {\n    if (!item || typeof item !== 'object') throw new TypeError(`${label} item must be an object`) \n    requireFiniteNumber(item.value, `${label}.value`)\n    if (item.value < 0) throw new RangeError(`${label}.value must be >= 0`)\n    const currency = item.currency === undefined ? money.baseCurrency : item.currency\n    total += money.toBase(item.value, currency)\n  }\n  return total\n}\n\nexport function netWorth({assets, liabilities, money}) {\n  if (!money || typeof money.toBase !== 'function') throw new TypeError('money with toBase is required')\n  const assetTotal = sumItems(assets || [], money, 'asset')\n  const liabilityTotal = sumItems(liabilities || [], money, 'liability')\n  return {assets: assetTotal, liabilities: liabilityTotal, net: assetTotal - liabilityTotal}\n}\n\nexport function netWorthSeries({assets, loans, start, months, money}) {\n  if (!money || typeof money.toBase !== 'function') throw new TypeError('money with toBase is required')\n  requireFiniteNumber(months, 'months')\n  if (!Number.isInteger(months) || months <= 0) throw new RangeError('months must be a positive integer')\n  if (!start || typeof start !== 'object') throw new TypeError('start object is required')\n  requireFiniteNumber(start.year, 'start.year')\n  requireFiniteNumber(start.month, 'start.month')\n  if (!Number.isInteger(start.year) || !Number.isInteger(start.month)) {\n    throw new RangeError('start.year and start.month must be integers')\n  }\n  const assetItems = assets || []\n  const loanItems = loans || []\n  const series = []\n  let year = start.year\n  let month = start.month\n  for (let i = 0; i < months; i++) {\n    const assetTotal = sumItems(assetItems, money, 'asset')\n    let liabilityTotal = 0\n    for (const loan of loanItems) {\n      if (!loan || !loan.start) throw new TypeError('loan.start is required')\n      const monthsElapsed = (year - loan.start.year) * 12 + (month - loan.start.month)\n      const term = loan.years * 12\n      if (monthsElapsed >= 0 && monthsElapsed <= term) {\n        liabilityTotal += loanBalanceAt(loan, monthsElapsed)\n      }\n    }\n    series.push({year, month, assets: assetTotal, liabilities: liabilityTotal, net: assetTotal - liabilityTotal})\n    month += 1\n    if (month > 12) {\n      month = 1\n      year += 1\n    }\n  }\n  return series\n}\n",
+              "usageGuide": "import {loanPayment, loanBalanceAt, netWorth, netWorthSeries} from './networth.mjs'; import {createMoney} from './money.mjs'; loanPayment(3000000, 4, 30) // 14322.458864...; loanBalanceAt({principal:3000000, annualRatePercent:4, years:30}, 11) // 2951652.524119...; netWorth({assets:[{name:'savings', value:50000, currency:'USD'}], liabilities:[{name:'loan', value:3000000, currency:'HKD'}], money:createMoney({baseCurrency:'HKD', rates:{USD:7.8}})}) // {assets:390000, liabilities:3000000, net:-2610000}"
+            },
+            "references": [
+              {
+                "path": "docs/product-brief.md",
+                "sha256": "d82c00137d9a2f6a64fe74571138c035ba81319c0f90fece32dbd82bb606c5de"
+              },
+              {
+                "path": "docs/living/architecture.md",
+                "sha256": "27205413d69d57d8425ef76458130f2b084bbf8c161eb454dca143bc89d6ca0c"
+              },
+              {
+                "path": "docs/living/interfaces.md",
+                "sha256": "6bb505d7210b8d930a993b14470682d59054c2f2f00605dd5f3df9870f303de8"
+              },
+              {
+                "path": "docs/living/usage.md",
+                "sha256": "d7c4ca6f5796d6d8a879dffe32f9ab9d74f58901772f9c2ed5b3ae0b1f82f18a"
+              }
+            ],
+            "usage": {
+              "completion_tokens": 21453,
+              "prompt_tokens": 5365,
+              "total_tokens": 26818,
+              "prompt_tokens_details": {
+                "cached_tokens": 0
+              }
+            },
+            "model": "qwen4",
+            "attempts": [
+              {
+                "id": "cedc478f-f449-4b64-8675-8453a59f2360",
+                "role": "dev",
+                "goal": "northstar-core",
+                "pid": 28612,
+                "stage": "whole",
+                "attempt": 0,
+                "tokens": 32768,
+                "seconds": 3811,
+                "effort": "xhigh",
+                "reason": "integration, risk or failed check",
+                "sprint": "northstar-core-s8",
+                "task": "networth",
+                "status": "length",
+                "ms": 1850197,
+                "usage": {
+                  "completion_tokens": 32768,
+                  "prompt_tokens": 5336,
+                  "total_tokens": 38104,
+                  "prompt_tokens_details": {
+                    "cached_tokens": 0
+                  }
+                },
+                "tps": 18,
+                "chunks": 32013
+              },
+              {
+                "id": "cedc478f-f449-4b64-8675-8453a59f2360",
+                "role": "dev",
+                "goal": "northstar-core",
+                "pid": 28612,
+                "stage": "whole",
+                "attempt": 1,
+                "tokens": 65536,
+                "seconds": 7322,
+                "effort": "xhigh",
+                "reason": "recovery",
+                "sprint": "northstar-core-s8",
+                "task": "networth",
+                "status": "stop",
+                "ms": 1209369,
+                "usage": {
+                  "completion_tokens": 21453,
+                  "prompt_tokens": 5365,
+                  "total_tokens": 26818,
+                  "prompt_tokens_details": {
+                    "cached_tokens": 0
+                  }
+                },
+                "tps": 18,
+                "chunks": 21204
+              }
+            ],
+            "effort": "xhigh",
+            "role": "dev",
+            "at": "2026-12-21T01:46:14.902Z"
+          },
+          "original": {
+            "src/networth.mjs": null
+          }
+        },
+        {
+          "phase": "qa",
+          "stamp": "bbb93f619b558e6fbb3a8d90253590f7d0861f042ba31a4a8479da2d8def1546",
+          "at": "2026-12-21T01:46:17.576Z",
+          "checks": [
+            {
+              "argv": [
+                "node",
+                "--check",
+                "src/networth.mjs"
+              ],
+              "exit": 0,
+              "signal": null,
+              "output": "",
+              "ok": true
+            },
+            {
+              "argv": [
+                "node",
+                "--test",
+                "src/networth.test.mjs"
+              ],
+              "exit": 1,
+              "signal": null,
+              "output": "TAP version 13\n# Subtest: loanPayment standard amortization anchor\nok 1 - loanPayment standard amortization anchor\n  ---\n  duration_ms: 1.7805\n  type: 'test'\n  ...\n# Subtest: loanPayment zero rate splits principal by month count\nok 2 - loanPayment zero rate splits principal by month count\n  ---\n  duration_ms: 0.3378\n  type: 'test'\n  ...\n# Subtest: loanPayment validates input\nok 3 - loanPayment validates input\n  ---\n  duration_ms: 0.4864\n  type: 'test'\n  ...\n# Subtest: loanBalanceAt endpoints and monotonic decrease\nok 4 - loanBalanceAt endpoints and monotonic decrease\n  ---\n  duration_ms: 0.4831\n  type: 'test'\n  ...\n# Subtest: loanBalanceAt zero rate\nnot ok 5 - loanBalanceAt zero rate\n  ---\n  duration_ms: 1.3507\n  type: 'test'\n  location: 'Z:\\\\northstar-qwen\\\\src\\\\networth.test.mjs:38:1'\n  failureType: 'testCodeFailure'\n  error: |-\n    Expected values to be strictly equal:\n    \n    114000 !== 108000\n    \n  code: 'ERR_ASSERTION'\n  name: 'AssertionError'\n  expected: 108000\n  actual: 114000\n  operator: 'strictEqual'\n  stack: |-\n    TestContext.<anonymous> (file:///Z:/northstar-qwen/src/networth.test.mjs:40:10)\n    Test.runInAsyncScope (node:async_hooks:214:14)\n    Test.run (node:internal/test_runner/test:1047:25)\n    Test.processPendingSubtests (node:internal/test_runner/test:744:18)\n    Test.postRun (node:internal/test_runner/test:1173:19)\n    Test.run (node:internal/test_runner/test:1101:12)\n    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)\n  ...\n# Subtest: netWorth converts to base currency\nok 6 - netWorth converts to base currency\n  ---\n  duration_ms: 0.4587\n  type: 'test'\n  ...\n# Subtest: netWorth rejects negative values\nok 7 - netWorth rejects negative values\n  ---\n  duration_ms: 0.1882\n  type: 'test'\n  ...\n# Subtest: netWorthSeries loan start offset\nok 8 - netWorthSeries loan start offset\n  ---\n  duration_ms: 1.1646\n  type: 'test'\n  ...\n# Subtest: netWorthSeries year rollover\nok 9 - netWorthSeries year rollover\n  ---\n  duration_ms: 0.4905\n  type: 'test'\n  ...\n# Subtest: netWorthSeries validates months\nok 10 - netWorthSeries validates months\n  ---\n  duration_ms: 0.4852\n  type: 'test'\n  ...\n1..10\n# tests 10\n# suites 0\n# pass 9\n# fail 1\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 209.121\n",
+              "ok": false
+            }
+          ],
+          "answer": {
+            "result": {
+              "report": "FAIL — src/networth.test.mjs 'loanBalanceAt zero rate' fails (exit 1): expects 108000, code returns 114000. Independent derivation per requirements.md: 120000 − 6×(120000/120) = 114000; src/networth.mjs zero-rate branch is correct, the test expectation is wrong (108000 = after 12 payments). Proposed fix: change expected to 114000 (correction, not weakening). All other criteria verified passing: amortization anchor 14322.458864, endpoints, out-of-range throws, currency conversion, rollover, loan start offset. Usage guide matches code.",
+              "verdict": "FAIL"
+            },
+            "references": [
+              {
+                "path": "docs/product-brief.md",
+                "sha256": "d82c00137d9a2f6a64fe74571138c035ba81319c0f90fece32dbd82bb606c5de"
+              },
+              {
+                "path": "docs/living/requirements.md",
+                "sha256": "4c660675623ce1159d9eb89a9c6d53e1fff6c56f637bbd3fa46f39f3a11313ed"
+              },
+              {
+                "path": "docs/living/capabilities.md",
+                "sha256": "020ceb2f8c9baf5c22dbbefa0e8210c3051f10a6db269a44833412b7728595fc"
+              }
+            ],
+            "usage": {
+              "completion_tokens": 3908,
+              "prompt_tokens": 6912,
+              "total_tokens": 10820,
+              "prompt_tokens_details": {
+                "cached_tokens": 0
+              }
+            },
+            "model": "qwen4",
+            "attempts": [
+              {
+                "id": "81d44c8b-8ef3-41e9-a75d-5e66568a21d7",
+                "role": "qa",
+                "goal": "northstar-core",
+                "pid": 26420,
+                "stage": "whole",
+                "attempt": 0,
+                "tokens": 16384,
+                "seconds": 1939,
+                "effort": "xhigh",
+                "reason": "integration, risk or failed check",
+                "sprint": "northstar-core-s8",
+                "task": "networth",
+                "status": "stop",
+                "ms": 222589,
+                "usage": {
+                  "completion_tokens": 3908,
+                  "prompt_tokens": 6912,
+                  "total_tokens": 10820,
+                  "prompt_tokens_details": {
+                    "cached_tokens": 0
+                  }
+                },
+                "tps": 18,
+                "chunks": 3894
+              }
+            ],
+            "effort": "xhigh",
+            "role": "qa",
+            "at": "2026-12-21T01:51:37.427Z"
+          }
+        },
+        {
+          "phase": "dev",
+          "stamp": "bbb93f619b558e6fbb3a8d90253590f7d0861f042ba31a4a8479da2d8def1546",
+          "at": "2026-12-21T01:51:37.893Z",
+          "answer": {
+            "result": {
+              "report": "src/networth.mjs unchanged: it meets every binding acceptance criterion. The lone failure is a defective test expectation. 'loanBalanceAt zero rate' wants loanBalanceAt({120000,0,10},6)=108000, but the passing 'netWorthSeries loan start offset' test fixes the same loan at monthsElapsed=1→119000 (1000/month), so 6 payments→114000; the assertions are mutually inconsistent. Per the binding zero-rate split (n=years*12) and docs/living/interfaces.md exports, 114000 is correct; forcing 108000 breaks 'full term→~0' and that passing test. Root cause is the test file (outside my assigned file); runner owns the fix. No sign-off.",
+              "file0": "function requireFiniteNumber(value, name) {\n  if (typeof value !== 'number' || !Number.isFinite(value)) {\n    throw new TypeError(`${name} must be a finite number`)\n  }\n}\n\nfunction requirePositivePrincipal(principal) {\n  requireFiniteNumber(principal, 'principal')\n  if (principal <= 0) throw new RangeError('principal must be greater than 0')\n}\n\nfunction requireRate(annualRatePercent) {\n  requireFiniteNumber(annualRatePercent, 'annualRatePercent')\n  if (annualRatePercent < 0) throw new RangeError('annualRatePercent must be >= 0')\n}\n\nfunction requireYears(years) {\n  requireFiniteNumber(years, 'years')\n  if (!Number.isInteger(years) || years <= 0) {\n    throw new RangeError('years must be a positive integer')\n  }\n}\n\nexport function loanPayment(principal, annualRatePercent, years) {\n  requirePositivePrincipal(principal)\n  requireRate(annualRatePercent)\n  requireYears(years)\n  const r = annualRatePercent / 12 / 100\n  const n = years * 12\n  if (r === 0) return principal / n\n  return (principal * r) / (1 - Math.pow(1 + r, -n))\n}\n\nexport function loanBalanceAt(loan, monthsElapsed) {\n  if (!loan || typeof loan !== 'object') throw new TypeError('loan object is required')\n  const {principal, annualRatePercent, years} = loan\n  requirePositivePrincipal(principal)\n  requireRate(annualRatePercent)\n  requireYears(years)\n  requireFiniteNumber(monthsElapsed, 'monthsElapsed')\n  if (!Number.isInteger(monthsElapsed)) throw new RangeError('monthsElapsed must be an integer')\n  const n = years * 12\n  if (monthsElapsed < 0 || monthsElapsed > n) {\n    throw new RangeError(`monthsElapsed must be between 0 and ${n}`)\n  }\n  const r = annualRatePercent / 12 / 100\n  if (r === 0) {\n    return principal - (principal / n) * monthsElapsed\n  }\n  const payment = (principal * r) / (1 - Math.pow(1 + r, -n))\n  const growth = Math.pow(1 + r, monthsElapsed)\n  return principal * growth - (payment * (growth - 1)) / r\n}\n\nfunction sumItems(items, money, label) {\n  let total = 0\n  for (const item of items) {\n    if (!item || typeof item !== 'object') throw new TypeError(`${label} item must be an object`)\n    requireFiniteNumber(item.value, `${label}.value`)\n    if (item.value < 0) throw new RangeError(`${label}.value must be >= 0`)\n    const currency = item.currency === undefined ? money.baseCurrency : item.currency\n    total += money.toBase(item.value, currency)\n  }\n  return total\n}\n\nexport function netWorth({assets, liabilities, money}) {\n  if (!money || typeof money.toBase !== 'function') throw new TypeError('money with toBase is required')\n  const assetTotal = sumItems(assets || [], money, 'asset')\n  const liabilityTotal = sumItems(liabilities || [], money, 'liability')\n  return {assets: assetTotal, liabilities: liabilityTotal, net: assetTotal - liabilityTotal}\n}\n\nexport function netWorthSeries({assets, loans, start, months, money}) {\n  if (!money || typeof money.toBase !== 'function') throw new TypeError('money with toBase is required')\n  requireFiniteNumber(months, 'months')\n  if (!Number.isInteger(months) || months <= 0) throw new RangeError('months must be a positive integer')\n  if (!start || typeof start !== 'object') throw new TypeError('start object is required')\n  requireFiniteNumber(start.year, 'start.year')\n  requireFiniteNumber(start.month, 'start.month')\n  if (!Number.isInteger(start.year) || !Number.isInteger(start.month)) {\n    throw new RangeError('start.year and start.month must be integers')\n  }\n  const assetItems = assets || []\n  const loanItems = loans || []\n  const series = []\n  let year = start.year\n  let month = start.month\n  for (let i = 0; i < months; i++) {\n    const assetTotal = sumItems(assetItems, money, 'asset')\n    let liabilityTotal = 0\n    for (const loan of loanItems) {\n      if (!loan || !loan.start) throw new TypeError('loan.start is required')\n      const monthsElapsed = (year - loan.start.year) * 12 + (month - loan.start.month)\n      const term = loan.years * 12\n      if (monthsElapsed >= 0 && monthsElapsed <= term) {\n        liabilityTotal += loanBalanceAt(loan, monthsElapsed)\n      }\n    }\n    series.push({year, month, assets: assetTotal, liabilities: liabilityTotal, net: assetTotal - liabilityTotal})\n    month += 1\n    if (month > 12) {\n      month = 1\n      year += 1\n    }\n  }\n  return series\n}\n",
+              "usageGuide": "import {loanBalanceAt} from './networth.mjs'; loanBalanceAt({principal: 120000, annualRatePercent: 0, years: 10}, 6) // → 114000 (120000 − 6×(120000/120)); consistent with loanPayment(120000,0,10)=1000 and the netWorthSeries start-offset test."
+            },
+            "references": [
+              {
+                "path": "docs/product-brief.md",
+                "sha256": "d82c00137d9a2f6a64fe74571138c035ba81319c0f90fece32dbd82bb606c5de"
+              },
+              {
+                "path": "docs/living/architecture.md",
+                "sha256": "27205413d69d57d8425ef76458130f2b084bbf8c161eb454dca143bc89d6ca0c"
+              },
+              {
+                "path": "docs/living/interfaces.md",
+                "sha256": "9dbdcf427ec7636399bedc28ced69993b540a2035bc08487e0089d64a5031684"
+              },
+              {
+                "path": "docs/living/usage.md",
+                "sha256": "d7c4ca6f5796d6d8a879dffe32f9ab9d74f58901772f9c2ed5b3ae0b1f82f18a"
+              }
+            ],
+            "usage": {
+              "completion_tokens": 15219,
+              "prompt_tokens": 7593,
+              "total_tokens": 22812,
+              "prompt_tokens_details": {
+                "cached_tokens": 0
+              }
+            },
+            "model": "qwen4",
+            "attempts": [
+              {
+                "id": "59190925-a9b3-4722-810e-fe1ba9bfb2a4",
+                "role": "dev",
+                "goal": "northstar-core",
+                "pid": 26760,
+                "stage": "whole",
+                "attempt": 0,
+                "tokens": 32768,
+                "seconds": 3577,
+                "effort": "xhigh",
+                "reason": "repair",
+                "sprint": "northstar-core-s8",
+                "task": "networth",
+                "status": "stop",
+                "ms": 824899,
+                "usage": {
+                  "completion_tokens": 15219,
+                  "prompt_tokens": 7593,
+                  "total_tokens": 22812,
+                  "prompt_tokens_details": {
+                    "cached_tokens": 0
+                  }
+                },
+                "tps": 18,
+                "chunks": 15044
+              }
+            ],
+            "effort": "xhigh",
+            "role": "dev",
+            "at": "2026-12-21T02:05:22.804Z"
+          },
+          "original": {
+            "src/networth.mjs": "function requireFiniteNumber(value, name) {\n  if (typeof value !== 'number' || !Number.isFinite(value)) {\n    throw new TypeError(`${name} must be a finite number`)\n  }\n}\n\nfunction requirePositivePrincipal(principal) {\n  requireFiniteNumber(principal, 'principal')\n  if (principal <= 0) throw new RangeError('principal must be greater than 0')\n}\n\nfunction requireRate(annualRatePercent) {\n  requireFiniteNumber(annualRatePercent, 'annualRatePercent')\n  if (annualRatePercent < 0) throw new RangeError('annualRatePercent must be >= 0')\n}\n\nfunction requireYears(years) {\n  requireFiniteNumber(years, 'years')\n  if (!Number.isInteger(years) || years <= 0) {\n    throw new RangeError('years must be a positive integer')\n  }\n}\n\nexport function loanPayment(principal, annualRatePercent, years) {\n  requirePositivePrincipal(principal)\n  requireRate(annualRatePercent)\n  requireYears(years)\n  const r = annualRatePercent / 12 / 100\n  const n = years * 12\n  if (r === 0) return principal / n\n  return (principal * r) / (1 - Math.pow(1 + r, -n))\n}\n\nexport function loanBalanceAt(loan, monthsElapsed) {\n  if (!loan || typeof loan !== 'object') throw new TypeError('loan object is required')\n  const {principal, annualRatePercent, years} = loan\n  requirePositivePrincipal(principal)\n  requireRate(annualRatePercent)\n  requireYears(years)\n  requireFiniteNumber(monthsElapsed, 'monthsElapsed')\n  if (!Number.isInteger(monthsElapsed)) throw new RangeError('monthsElapsed must be an integer')\n  const n = years * 12\n  if (monthsElapsed < 0 || monthsElapsed > n) {\n    throw new RangeError(`monthsElapsed must be between 0 and ${n}`)\n  }\n  const r = annualRatePercent / 12 / 100\n  if (r === 0) {\n    return principal - (principal / n) * monthsElapsed\n  }\n  const payment = (principal * r) / (1 - Math.pow(1 + r, -n))\n  const growth = Math.pow(1 + r, monthsElapsed)\n  return principal * growth - (payment * (growth - 1)) / r\n}\n\nfunction sumItems(items, money, label) {\n  let total = 0\n  for (const item of items) {\n    if (!item || typeof item !== 'object') throw new TypeError(`${label} item must be an object`) \n    requireFiniteNumber(item.value, `${label}.value`)\n    if (item.value < 0) throw new RangeError(`${label}.value must be >= 0`)\n    const currency = item.currency === undefined ? money.baseCurrency : item.currency\n    total += money.toBase(item.value, currency)\n  }\n  return total\n}\n\nexport function netWorth({assets, liabilities, money}) {\n  if (!money || typeof money.toBase !== 'function') throw new TypeError('money with toBase is required')\n  const assetTotal = sumItems(assets || [], money, 'asset')\n  const liabilityTotal = sumItems(liabilities || [], money, 'liability')\n  return {assets: assetTotal, liabilities: liabilityTotal, net: assetTotal - liabilityTotal}\n}\n\nexport function netWorthSeries({assets, loans, start, months, money}) {\n  if (!money || typeof money.toBase !== 'function') throw new TypeError('money with toBase is required')\n  requireFiniteNumber(months, 'months')\n  if (!Number.isInteger(months) || months <= 0) throw new RangeError('months must be a positive integer')\n  if (!start || typeof start !== 'object') throw new TypeError('start object is required')\n  requireFiniteNumber(start.year, 'start.year')\n  requireFiniteNumber(start.month, 'start.month')\n  if (!Number.isInteger(start.year) || !Number.isInteger(start.month)) {\n    throw new RangeError('start.year and start.month must be integers')\n  }\n  const assetItems = assets || []\n  const loanItems = loans || []\n  const series = []\n  let year = start.year\n  let month = start.month\n  for (let i = 0; i < months; i++) {\n    const assetTotal = sumItems(assetItems, money, 'asset')\n    let liabilityTotal = 0\n    for (const loan of loanItems) {\n      if (!loan || !loan.start) throw new TypeError('loan.start is required')\n      const monthsElapsed = (year - loan.start.year) * 12 + (month - loan.start.month)\n      const term = loan.years * 12\n      if (monthsElapsed >= 0 && monthsElapsed <= term) {\n        liabilityTotal += loanBalanceAt(loan, monthsElapsed)\n      }\n    }\n    series.push({year, month, assets: assetTotal, liabilities: liabilityTotal, net: assetTotal - liabilityTotal})\n    month += 1\n    if (month > 12) {\n      month = 1\n      year += 1\n    }\n  }\n  return series\n}\n"
+          }
+        },
+        {
+          "phase": "qa",
+          "stamp": "51755d6835f00c7e687c48a9e11c21895bb9746208e7236cec067f4404861f20",
+          "at": "2026-12-21T02:05:23.174Z",
+          "checks": [
+            {
+              "argv": [
+                "node",
+                "--check",
+                "src/networth.mjs"
+              ],
+              "exit": 0,
+              "signal": null,
+              "output": "",
+              "ok": true
+            },
+            {
+              "argv": [
+                "node",
+                "--test",
+                "src/networth.test.mjs"
+              ],
+              "exit": 1,
+              "signal": null,
+              "output": "TAP version 13\n# Subtest: loanPayment standard amortization anchor\nok 1 - loanPayment standard amortization anchor\n  ---\n  duration_ms: 0.8045\n  type: 'test'\n  ...\n# Subtest: loanPayment zero rate splits principal by month count\nok 2 - loanPayment zero rate splits principal by month count\n  ---\n  duration_ms: 0.174\n  type: 'test'\n  ...\n# Subtest: loanPayment validates input\nok 3 - loanPayment validates input\n  ---\n  duration_ms: 0.2478\n  type: 'test'\n  ...\n# Subtest: loanBalanceAt endpoints and monotonic decrease\nok 4 - loanBalanceAt endpoints and monotonic decrease\n  ---\n  duration_ms: 0.2916\n  type: 'test'\n  ...\n# Subtest: loanBalanceAt zero rate\nnot ok 5 - loanBalanceAt zero rate\n  ---\n  duration_ms: 0.6922\n  type: 'test'\n  location: 'Z:\\\\northstar-qwen\\\\src\\\\networth.test.mjs:38:1'\n  failureType: 'testCodeFailure'\n  error: |-\n    Expected values to be strictly equal:\n    \n    114000 !== 108000\n    \n  code: 'ERR_ASSERTION'\n  name: 'AssertionError'\n  expected: 108000\n  actual: 114000\n  operator: 'strictEqual'\n  stack: |-\n    TestContext.<anonymous> (file:///Z:/northstar-qwen/src/networth.test.mjs:40:10)\n    Test.runInAsyncScope (node:async_hooks:214:14)\n    Test.run (node:internal/test_runner/test:1047:25)\n    Test.processPendingSubtests (node:internal/test_runner/test:744:18)\n    Test.postRun (node:internal/test_runner/test:1173:19)\n    Test.run (node:internal/test_runner/test:1101:12)\n    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)\n  ...\n# Subtest: netWorth converts to base currency\nok 6 - netWorth converts to base currency\n  ---\n  duration_ms: 0.2616\n  type: 'test'\n  ...\n# Subtest: netWorth rejects negative values\nok 7 - netWorth rejects negative values\n  ---\n  duration_ms: 0.1163\n  type: 'test'\n  ...\n# Subtest: netWorthSeries loan start offset\nok 8 - netWorthSeries loan start offset\n  ---\n  duration_ms: 0.8132\n  type: 'test'\n  ...\n# Subtest: netWorthSeries year rollover\nok 9 - netWorthSeries year rollover\n  ---\n  duration_ms: 0.327\n  type: 'test'\n  ...\n# Subtest: netWorthSeries validates months\nok 10 - netWorthSeries validates months\n  ---\n  duration_ms: 0.3278\n  type: 'test'\n  ...\n1..10\n# tests 10\n# suites 0\n# pass 9\n# fail 1\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 135.3335\n",
+              "ok": false
+            }
+          ],
+          "answer": {
+            "result": {
+              "report": "FAIL. Test 'loanBalanceAt zero rate' fails: expected 108000, actual 114000 (src/networth.test.mjs). Independent derivation: zero-rate payment = 120000/120 = 1000; after 6 payments balance = 120000 − 6×1000 = 114000. Implementation (src/networth.mjs) and usageGuide agree; the test constant is wrong (108000 corresponds to 12 payments). All other criteria pass: amortization anchor, endpoints, out-of-range throws, netWorth conversion/negative rejection, series offset and rollover. Proposed change: correct the expected value to 114000 (fixed derivation, not weakened), then rerun node --test src/networth.test.mjs.",
+              "verdict": "FAIL"
+            },
+            "references": [
+              {
+                "path": "docs/product-brief.md",
+                "sha256": "d82c00137d9a2f6a64fe74571138c035ba81319c0f90fece32dbd82bb606c5de"
+              },
+              {
+                "path": "docs/living/requirements.md",
+                "sha256": "4c660675623ce1159d9eb89a9c6d53e1fff6c56f637bbd3fa46f39f3a11313ed"
+              },
+              {
+                "path": "docs/living/capabilities.md",
+                "sha256": "a54467ce57223e7272e61ff6553f08d35246bd8f232bc063620d193ce625302c"
+              },
+              {
+                "path": "docs/living/issues.md",
+                "sha256": "8ef37f548b5115b2faf931c5157bb854fa632c750d024b5bbab8c436aa7af086"
+              }
+            ],
+            "usage": {
+              "completion_tokens": 3737,
+              "prompt_tokens": 6937,
+              "total_tokens": 10674,
+              "prompt_tokens_details": {
+                "cached_tokens": 491
+              }
+            },
+            "model": "qwen4",
+            "attempts": [
+              {
+                "id": "6116e07d-d03a-4ebd-b213-cda67d612022",
+                "role": "qa",
+                "goal": "northstar-core",
+                "pid": 6396,
+                "stage": "whole",
+                "attempt": 0,
+                "tokens": 16384,
+                "seconds": 1666,
+                "effort": "xhigh",
+                "reason": "integration, risk or failed check",
+                "sprint": "northstar-core-s8",
+                "task": "networth",
+                "status": "stop",
+                "ms": 234182,
+                "usage": {
+                  "completion_tokens": 3737,
+                  "prompt_tokens": 6937,
+                  "total_tokens": 10674,
+                  "prompt_tokens_details": {
+                    "cached_tokens": 491
+                  }
+                },
+                "tps": 16,
+                "chunks": 3727
+              }
+            ],
+            "effort": "xhigh",
+            "role": "qa",
+            "at": "2026-12-21T02:09:17.709Z"
+          }
+        },
+        {
+          "phase": "dev",
+          "stamp": "51755d6835f00c7e687c48a9e11c21895bb9746208e7236cec067f4404861f20",
+          "at": "2026-12-21T02:09:18.080Z",
+          "diagnosis": {
+            "result": {
+              "report": "Root cause: src/networth.test.mjs:40 expects 108000, contradicting the acceptance rule 'outstanding balance after that many monthly payments' and the same file's series test (119000 after 1 payment). Correct value: 120000−6×1000=114000. src/networth.mjs is correct; no implementation-only change can satisfy both tests. Minimal repair: correct the constant to 114000 (correction, not weakening). This conflicts with 'keep tests unchanged', so the sprint runner decides. Usage: loanBalanceAt({principal:120000,annualRatePercent:0,years:10},6) returns 114000."
+            },
+            "references": [
+              {
+                "path": "docs/product-brief.md",
+                "sha256": "d82c00137d9a2f6a64fe74571138c035ba81319c0f90fece32dbd82bb606c5de"
+              },
+              {
+                "path": "docs/living/architecture.md",
+                "sha256": "27205413d69d57d8425ef76458130f2b084bbf8c161eb454dca143bc89d6ca0c"
+              },
+              {
+                "path": "docs/living/interfaces.md",
+                "sha256": "3befcaf7074cfbdfabb1bc7063bfd0a621cfa8e71de5775b23531cb0d9587473"
+              }
+            ],
+            "usage": {
+              "completion_tokens": 10795,
+              "prompt_tokens": 7789,
+              "total_tokens": 18584,
+              "prompt_tokens_details": {
+                "cached_tokens": 437
+              }
+            },
+            "model": "qwen4",
+            "attempts": [
+              {
+                "id": "d30291b5-98c7-42de-934a-db5c5312f267",
+                "role": "lead",
+                "goal": "northstar-core",
+                "pid": 27268,
+                "stage": "whole",
+                "attempt": 0,
+                "tokens": 16384,
+                "seconds": 1666,
+                "effort": "xhigh",
+                "reason": "planning or independent review",
+                "sprint": "northstar-core-s8",
+                "task": "networth",
+                "status": "stop",
+                "ms": 596093,
+                "usage": {
+                  "completion_tokens": 10795,
+                  "prompt_tokens": 7789,
+                  "total_tokens": 18584,
+                  "prompt_tokens_details": {
+                    "cached_tokens": 437
+                  }
+                },
+                "tps": 18,
+                "chunks": 10760
+              }
+            ],
+            "effort": "xhigh",
+            "role": "lead",
+            "at": "2026-12-21T02:19:14.182Z"
+          },
+          "answer": {
+            "result": {
+              "report": "Implementation unchanged: src/networth.mjs satisfies every acceptance criterion. Sole failure is a wrong test constant: src/networth.test.mjs:40 expects 108000, but acceptance requires the outstanding balance after that many payments — 120000 − 6×1000 = 114000 — and the same file's series test expects 119000 after 1 payment. No implementation can satisfy both. Test file is not assigned to me; runner-owned fix: change 108000 → 114000, rerun node --test src/networth.test.mjs. Rules applied: binding acceptance criteria; docs/living/architecture.md (raw values, no rounding).",
+              "file0": "function requireFiniteNumber(value, name) {\n  if (typeof value !== 'number' || !Number.isFinite(value)) {\n    throw new TypeError(`${name} must be a finite number`)\n  }\n}\n\nfunction requirePositivePrincipal(principal) {\n  requireFiniteNumber(principal, 'principal')\n  if (principal <= 0) throw new RangeError('principal must be greater than 0')\n}\n\nfunction requireRate(annualRatePercent) {\n  requireFiniteNumber(annualRatePercent, 'annualRatePercent')\n  if (annualRatePercent < 0) throw new RangeError('annualRatePercent must be >= 0')\n}\n\nfunction requireYears(years) {\n  requireFiniteNumber(years, 'years')\n  if (!Number.isInteger(years) || years <= 0) {\n    throw new RangeError('years must be a positive integer')\n  }\n}\n\nexport function loanPayment(principal, annualRatePercent, years) {\n  requirePositivePrincipal(principal)\n  requireRate(annualRatePercent)\n  requireYears(years)\n  const r = annualRatePercent / 12 / 100\n  const n = years * 12\n  if (r === 0) return principal / n\n  return (principal * r) / (1 - Math.pow(1 + r, -n))\n}\n\nexport function loanBalanceAt(loan, monthsElapsed) {\n  if (!loan || typeof loan !== 'object') throw new TypeError('loan object is required')\n  const {principal, annualRatePercent, years} = loan\n  requirePositivePrincipal(principal)\n  requireRate(annualRatePercent)\n  requireYears(years)\n  requireFiniteNumber(monthsElapsed, 'monthsElapsed')\n  if (!Number.isInteger(monthsElapsed)) throw new RangeError('monthsElapsed must be an integer')\n  const n = years * 12\n  if (monthsElapsed < 0 || monthsElapsed > n) {\n    throw new RangeError(`monthsElapsed must be between 0 and ${n}`)\n  }\n  const r = annualRatePercent / 12 / 100\n  if (r === 0) {\n    return principal - (principal / n) * monthsElapsed\n  }\n  const payment = (principal * r) / (1 - Math.pow(1 + r, -n))\n  const growth = Math.pow(1 + r, monthsElapsed)\n  return principal * growth - (payment * (growth - 1)) / r\n}\n\nfunction sumItems(items, money, label) {\n  let total = 0\n  for (const item of items) {\n    if (!item || typeof item !== 'object') throw new TypeError(`${label} item must be an object`)\n    requireFiniteNumber(item.value, `${label}.value`)\n    if (item.value < 0) throw new RangeError(`${label}.value must be >= 0`)\n    const currency = item.currency === undefined ? money.baseCurrency : item.currency\n    total += money.toBase(item.value, currency)\n  }\n  return total\n}\n\nexport function netWorth({assets, liabilities, money}) {\n  if (!money || typeof money.toBase !== 'function') throw new TypeError('money with toBase is required')\n  const assetTotal = sumItems(assets || [], money, 'asset')\n  const liabilityTotal = sumItems(liabilities || [], money, 'liability')\n  return {assets: assetTotal, liabilities: liabilityTotal, net: assetTotal - liabilityTotal}\n}\n\nexport function netWorthSeries({assets, loans, start, months, money}) {\n  if (!money || typeof money.toBase !== 'function') throw new TypeError('money with toBase is required')\n  requireFiniteNumber(months, 'months')\n  if (!Number.isInteger(months) || months <= 0) throw new RangeError('months must be a positive integer')\n  if (!start || typeof start !== 'object') throw new TypeError('start object is required')\n  requireFiniteNumber(start.year, 'start.year')\n  requireFiniteNumber(start.month, 'start.month')\n  if (!Number.isInteger(start.year) || !Number.isInteger(start.month)) {\n    throw new RangeError('start.year and start.month must be integers')\n  }\n  const assetItems = assets || []\n  const loanItems = loans || []\n  const series = []\n  let year = start.year\n  let month = start.month\n  for (let i = 0; i < months; i++) {\n    const assetTotal = sumItems(assetItems, money, 'asset')\n    let liabilityTotal = 0\n    for (const loan of loanItems) {\n      if (!loan || !loan.start) throw new TypeError('loan.start is required')\n      const monthsElapsed = (year - loan.start.year) * 12 + (month - loan.start.month)\n      const term = loan.years * 12\n      if (monthsElapsed >= 0 && monthsElapsed <= term) {\n        liabilityTotal += loanBalanceAt(loan, monthsElapsed)\n      }\n    }\n    series.push({year, month, assets: assetTotal, liabilities: liabilityTotal, net: assetTotal - liabilityTotal})\n    month += 1\n    if (month > 12) {\n      month = 1\n      year += 1\n    }\n  }\n  return series\n}\n",
+              "usageGuide": "import {loanBalanceAt} from './networth.mjs'; loanBalanceAt({principal: 120000, annualRatePercent: 0, years: 10}, 6) returns 114000 (zero-rate payment 120000/120 = 1000; 120000 − 6×1000)."
+            },
+            "references": [
+              {
+                "path": "docs/product-brief.md",
+                "sha256": "d82c00137d9a2f6a64fe74571138c035ba81319c0f90fece32dbd82bb606c5de"
+              },
+              {
+                "path": "docs/living/architecture.md",
+                "sha256": "27205413d69d57d8425ef76458130f2b084bbf8c161eb454dca143bc89d6ca0c"
+              },
+              {
+                "path": "docs/living/interfaces.md",
+                "sha256": "3befcaf7074cfbdfabb1bc7063bfd0a621cfa8e71de5775b23531cb0d9587473"
+              },
+              {
+                "path": "docs/living/usage.md",
+                "sha256": "d7c4ca6f5796d6d8a879dffe32f9ab9d74f58901772f9c2ed5b3ae0b1f82f18a"
+              }
+            ],
+            "usage": {
+              "completion_tokens": 7964,
+              "prompt_tokens": 7612,
+              "total_tokens": 15576,
+              "prompt_tokens_details": {
+                "cached_tokens": 0
+              }
+            },
+            "model": "qwen4",
+            "attempts": [
+              {
+                "id": "429d7bc6-fba2-4475-a64c-08d24200f8a9",
+                "role": "dev",
+                "goal": "northstar-core",
+                "pid": 27268,
+                "stage": "whole",
+                "attempt": 0,
+                "tokens": 32768,
+                "seconds": 3031,
+                "effort": "xhigh",
+                "reason": "repair",
+                "sprint": "northstar-core-s8",
+                "task": "networth",
+                "status": "stop",
+                "ms": 447532,
+                "usage": {
+                  "completion_tokens": 7964,
+                  "prompt_tokens": 7612,
+                  "total_tokens": 15576,
+                  "prompt_tokens_details": {
+                    "cached_tokens": 0
+                  }
+                },
+                "tps": 18,
+                "chunks": 7837
+              }
+            ],
+            "effort": "xhigh",
+            "role": "dev",
+            "at": "2026-12-21T02:26:41.723Z"
+          },
+          "original": {
+            "src/networth.mjs": "function requireFiniteNumber(value, name) {\n  if (typeof value !== 'number' || !Number.isFinite(value)) {\n    throw new TypeError(`${name} must be a finite number`)\n  }\n}\n\nfunction requirePositivePrincipal(principal) {\n  requireFiniteNumber(principal, 'principal')\n  if (principal <= 0) throw new RangeError('principal must be greater than 0')\n}\n\nfunction requireRate(annualRatePercent) {\n  requireFiniteNumber(annualRatePercent, 'annualRatePercent')\n  if (annualRatePercent < 0) throw new RangeError('annualRatePercent must be >= 0')\n}\n\nfunction requireYears(years) {\n  requireFiniteNumber(years, 'years')\n  if (!Number.isInteger(years) || years <= 0) {\n    throw new RangeError('years must be a positive integer')\n  }\n}\n\nexport function loanPayment(principal, annualRatePercent, years) {\n  requirePositivePrincipal(principal)\n  requireRate(annualRatePercent)\n  requireYears(years)\n  const r = annualRatePercent / 12 / 100\n  const n = years * 12\n  if (r === 0) return principal / n\n  return (principal * r) / (1 - Math.pow(1 + r, -n))\n}\n\nexport function loanBalanceAt(loan, monthsElapsed) {\n  if (!loan || typeof loan !== 'object') throw new TypeError('loan object is required')\n  const {principal, annualRatePercent, years} = loan\n  requirePositivePrincipal(principal)\n  requireRate(annualRatePercent)\n  requireYears(years)\n  requireFiniteNumber(monthsElapsed, 'monthsElapsed')\n  if (!Number.isInteger(monthsElapsed)) throw new RangeError('monthsElapsed must be an integer')\n  const n = years * 12\n  if (monthsElapsed < 0 || monthsElapsed > n) {\n    throw new RangeError(`monthsElapsed must be between 0 and ${n}`)\n  }\n  const r = annualRatePercent / 12 / 100\n  if (r === 0) {\n    return principal - (principal / n) * monthsElapsed\n  }\n  const payment = (principal * r) / (1 - Math.pow(1 + r, -n))\n  const growth = Math.pow(1 + r, monthsElapsed)\n  return principal * growth - (payment * (growth - 1)) / r\n}\n\nfunction sumItems(items, money, label) {\n  let total = 0\n  for (const item of items) {\n    if (!item || typeof item !== 'object') throw new TypeError(`${label} item must be an object`)\n    requireFiniteNumber(item.value, `${label}.value`)\n    if (item.value < 0) throw new RangeError(`${label}.value must be >= 0`)\n    const currency = item.currency === undefined ? money.baseCurrency : item.currency\n    total += money.toBase(item.value, currency)\n  }\n  return total\n}\n\nexport function netWorth({assets, liabilities, money}) {\n  if (!money || typeof money.toBase !== 'function') throw new TypeError('money with toBase is required')\n  const assetTotal = sumItems(assets || [], money, 'asset')\n  const liabilityTotal = sumItems(liabilities || [], money, 'liability')\n  return {assets: assetTotal, liabilities: liabilityTotal, net: assetTotal - liabilityTotal}\n}\n\nexport function netWorthSeries({assets, loans, start, months, money}) {\n  if (!money || typeof money.toBase !== 'function') throw new TypeError('money with toBase is required')\n  requireFiniteNumber(months, 'months')\n  if (!Number.isInteger(months) || months <= 0) throw new RangeError('months must be a positive integer')\n  if (!start || typeof start !== 'object') throw new TypeError('start object is required')\n  requireFiniteNumber(start.year, 'start.year')\n  requireFiniteNumber(start.month, 'start.month')\n  if (!Number.isInteger(start.year) || !Number.isInteger(start.month)) {\n    throw new RangeError('start.year and start.month must be integers')\n  }\n  const assetItems = assets || []\n  const loanItems = loans || []\n  const series = []\n  let year = start.year\n  let month = start.month\n  for (let i = 0; i < months; i++) {\n    const assetTotal = sumItems(assetItems, money, 'asset')\n    let liabilityTotal = 0\n    for (const loan of loanItems) {\n      if (!loan || !loan.start) throw new TypeError('loan.start is required')\n      const monthsElapsed = (year - loan.start.year) * 12 + (month - loan.start.month)\n      const term = loan.years * 12\n      if (monthsElapsed >= 0 && monthsElapsed <= term) {\n        liabilityTotal += loanBalanceAt(loan, monthsElapsed)\n      }\n    }\n    series.push({year, month, assets: assetTotal, liabilities: liabilityTotal, net: assetTotal - liabilityTotal})\n    month += 1\n    if (month > 12) {\n      month = 1\n      year += 1\n    }\n  }\n  return series\n}\n"
+          }
+        },
+        {
+          "phase": "qa",
+          "stamp": "51755d6835f00c7e687c48a9e11c21895bb9746208e7236cec067f4404861f20",
+          "at": "2026-12-21T02:26:42.211Z",
+          "checks": [
+            {
+              "argv": [
+                "node",
+                "--check",
+                "src/networth.mjs"
+              ],
+              "exit": 0,
+              "signal": null,
+              "output": "",
+              "ok": true
+            },
+            {
+              "argv": [
+                "node",
+                "--test",
+                "src/networth.test.mjs"
+              ],
+              "exit": 1,
+              "signal": null,
+              "output": "TAP version 13\n# Subtest: loanPayment standard amortization anchor\nok 1 - loanPayment standard amortization anchor\n  ---\n  duration_ms: 1.3253\n  type: 'test'\n  ...\n# Subtest: loanPayment zero rate splits principal by month count\nok 2 - loanPayment zero rate splits principal by month count\n  ---\n  duration_ms: 0.1824\n  type: 'test'\n  ...\n# Subtest: loanPayment validates input\nok 3 - loanPayment validates input\n  ---\n  duration_ms: 0.3713\n  type: 'test'\n  ...\n# Subtest: loanBalanceAt endpoints and monotonic decrease\nok 4 - loanBalanceAt endpoints and monotonic decrease\n  ---\n  duration_ms: 0.334\n  type: 'test'\n  ...\n# Subtest: loanBalanceAt zero rate\nnot ok 5 - loanBalanceAt zero rate\n  ---\n  duration_ms: 0.8294\n  type: 'test'\n  location: 'Z:\\\\northstar-qwen\\\\src\\\\networth.test.mjs:38:1'\n  failureType: 'testCodeFailure'\n  error: |-\n    Expected values to be strictly equal:\n    \n    114000 !== 108000\n    \n  code: 'ERR_ASSERTION'\n  name: 'AssertionError'\n  expected: 108000\n  actual: 114000\n  operator: 'strictEqual'\n  stack: |-\n    TestContext.<anonymous> (file:///Z:/northstar-qwen/src/networth.test.mjs:40:10)\n    Test.runInAsyncScope (node:async_hooks:214:14)\n    Test.run (node:internal/test_runner/test:1047:25)\n    Test.processPendingSubtests (node:internal/test_runner/test:744:18)\n    Test.postRun (node:internal/test_runner/test:1173:19)\n    Test.run (node:internal/test_runner/test:1101:12)\n    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)\n  ...\n# Subtest: netWorth converts to base currency\nok 6 - netWorth converts to base currency\n  ---\n  duration_ms: 0.4164\n  type: 'test'\n  ...\n# Subtest: netWorth rejects negative values\nok 7 - netWorth rejects negative values\n  ---\n  duration_ms: 0.1744\n  type: 'test'\n  ...\n# Subtest: netWorthSeries loan start offset\nok 8 - netWorthSeries loan start offset\n  ---\n  duration_ms: 0.8901\n  type: 'test'\n  ...\n# Subtest: netWorthSeries year rollover\nok 9 - netWorthSeries year rollover\n  ---\n  duration_ms: 0.4875\n  type: 'test'\n  ...\n# Subtest: netWorthSeries validates months\nok 10 - netWorthSeries validates months\n  ---\n  duration_ms: 0.3748\n  type: 'test'\n  ...\n1..10\n# tests 10\n# suites 0\n# pass 9\n# fail 1\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 173.8714\n",
+              "ok": false
+            }
+          ],
+          "answer": {
+            "result": {
+              "report": "Defect: src/networth.test.mjs:40 asserts loanBalanceAt({principal:120000,annualRatePercent:0,years:10},6) === 108000, but the correct outstanding balance after 6 payments is 114000 (120000 − 6×1000). The implementation and usageGuide both yield 114000, satisfying the acceptance criteria. The test expectation contradicts its own comment. Proposed change: correct the assertion to 114000; this aligns with the brief and is not a weakening. All other acceptance criteria are supported by the implementation and passing tests.",
+              "verdict": "FAIL"
+            },
+            "references": [
+              {
+                "path": "docs/product-brief.md",
+                "sha256": "d82c00137d9a2f6a64fe74571138c035ba81319c0f90fece32dbd82bb606c5de"
+              },
+              {
+                "path": "docs/living/requirements.md",
+                "sha256": "4c660675623ce1159d9eb89a9c6d53e1fff6c56f637bbd3fa46f39f3a11313ed"
+              },
+              {
+                "path": "docs/living/capabilities.md",
+                "sha256": "32f03508ecc4d543fbf0829a2563a10f2a34b953367c98f1670140e61c2df53c"
+              },
+              {
+                "path": "docs/living/issues.md",
+                "sha256": "1f1e0e92df853fdb4eb505bf1c73cefbfe327e292c9148512f7106d76664a0ca"
+              }
+            ],
+            "usage": {
+              "completion_tokens": 12049,
+              "prompt_tokens": 6923,
+              "total_tokens": 18972,
+              "prompt_tokens_details": {
+                "cached_tokens": 491
+              }
+            },
+            "model": "qwen4",
+            "attempts": [
+              {
+                "id": "5053f07d-3ade-43e6-8691-685d1867723a",
+                "role": "qa",
+                "goal": "northstar-core",
+                "pid": 29584,
+                "stage": "whole",
+                "attempt": 0,
+                "tokens": 16384,
+                "seconds": 1666,
+                "effort": "xhigh",
+                "reason": "integration, risk or failed check",
+                "sprint": "northstar-core-s8",
+                "task": "networth",
+                "status": "stop",
+                "ms": 652048,
+                "usage": {
+                  "completion_tokens": 12049,
+                  "prompt_tokens": 6923,
+                  "total_tokens": 18972,
+                  "prompt_tokens_details": {
+                    "cached_tokens": 491
+                  }
+                },
+                "tps": 18,
+                "chunks": 11979
+              }
+            ],
+            "effort": "xhigh",
+            "role": "qa",
+            "at": "2026-12-21T02:37:34.735Z"
+          }
+        },
+        {
+          "phase": "qa",
+          "stamp": "9ce5be7472695ca9d4ffc75e13b36d39ac1ebc5f61b770b6ab88f8f0781ecb06",
+          "at": "2026-12-21T03:08:27.593Z",
+          "checks": [
+            {
+              "argv": [
+                "node",
+                "--check",
+                "src/networth.mjs"
+              ],
+              "exit": 0,
+              "signal": null,
+              "output": "",
+              "ok": true
+            },
+            {
+              "argv": [
+                "node",
+                "--test",
+                "src/networth.test.mjs"
+              ],
+              "exit": 0,
+              "signal": null,
+              "output": "TAP version 13\n# Subtest: loanPayment standard amortization anchor\nok 1 - loanPayment standard amortization anchor\n  ---\n  duration_ms: 1.0645\n  type: 'test'\n  ...\n# Subtest: loanPayment zero rate splits principal by month count\nok 2 - loanPayment zero rate splits principal by month count\n  ---\n  duration_ms: 0.1929\n  type: 'test'\n  ...\n# Subtest: loanPayment validates input\nok 3 - loanPayment validates input\n  ---\n  duration_ms: 0.376\n  type: 'test'\n  ...\n# Subtest: loanBalanceAt endpoints and monotonic decrease\nok 4 - loanBalanceAt endpoints and monotonic decrease\n  ---\n  duration_ms: 0.4228\n  type: 'test'\n  ...\n# Subtest: loanBalanceAt zero rate\nok 5 - loanBalanceAt zero rate\n  ---\n  duration_ms: 0.2695\n  type: 'test'\n  ...\n# Subtest: netWorth converts to base currency\nok 6 - netWorth converts to base currency\n  ---\n  duration_ms: 0.3156\n  type: 'test'\n  ...\n# Subtest: netWorth rejects negative values\nok 7 - netWorth rejects negative values\n  ---\n  duration_ms: 0.3981\n  type: 'test'\n  ...\n# Subtest: netWorthSeries loan start offset\nok 8 - netWorthSeries loan start offset\n  ---\n  duration_ms: 1.2732\n  type: 'test'\n  ...\n# Subtest: netWorthSeries year rollover\nok 9 - netWorthSeries year rollover\n  ---\n  duration_ms: 0.4366\n  type: 'test'\n  ...\n# Subtest: netWorthSeries validates months\nok 10 - netWorthSeries validates months\n  ---\n  duration_ms: 0.3416\n  type: 'test'\n  ...\n1..10\n# tests 10\n# suites 0\n# pass 10\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 146.1196\n",
+              "ok": true
+            }
+          ],
+          "answer": {
+            "result": {
+              "report": "Hand-derived checks: loanPayment(3e6,4,30)≈14322.46 via P·r/(1−(1+r)^−n), r=0.003333, n=360; zero-rate 120000/120=1000; loanBalanceAt(...,6)=114000 matches usageGuide; netWorth 50000USD×7.8=390000, net=−2610000; series start-offset and 2026-11→2027-01 rollover correct. All four criteria in docs/living/requirements.md are implemented in src/networth.mjs and covered by 10/10 passing tests in src/networth.test.mjs, including negative cases. Undocumented but consistent: undefined item.currency defaults to base; loans excluded after term. No reproducible defects.",
+              "verdict": "PASS"
+            },
+            "references": [
+              {
+                "path": "docs/product-brief.md",
+                "sha256": "d82c00137d9a2f6a64fe74571138c035ba81319c0f90fece32dbd82bb606c5de"
+              },
+              {
+                "path": "docs/living/requirements.md",
+                "sha256": "4c660675623ce1159d9eb89a9c6d53e1fff6c56f637bbd3fa46f39f3a11313ed"
+              },
+              {
+                "path": "docs/living/capabilities.md",
+                "sha256": "215bb580c0442b5c7c5d5fd30e1e4e50f0370d0209710b32103bb95808450eb7"
+              },
+              {
+                "path": "docs/living/issues.md",
+                "sha256": "09d379b5b8717a3135e72e720017104db4273fcc5192cbb8940cc10e7bddded2"
+              }
+            ],
+            "usage": {
+              "completion_tokens": 6501,
+              "prompt_tokens": 6643,
+              "total_tokens": 13144,
+              "prompt_tokens_details": {
+                "cached_tokens": 0
+              }
+            },
+            "model": "qwen4",
+            "attempts": [
+              {
+                "id": "18a25e9f-f431-49e5-9190-ac96ce05b1e9",
+                "role": "qa",
+                "goal": "northstar-core",
+                "pid": 28900,
+                "stage": "whole",
+                "attempt": 0,
+                "tokens": 16384,
+                "seconds": 1666,
+                "effort": "xhigh",
+                "reason": "integration, risk or failed check",
+                "sprint": "northstar-core-s8",
+                "task": "networth",
+                "status": "stop",
+                "ms": 390396,
+                "usage": {
+                  "completion_tokens": 6501,
+                  "prompt_tokens": 6643,
+                  "total_tokens": 13144,
+                  "prompt_tokens_details": {
+                    "cached_tokens": 0
+                  }
+                },
+                "tps": 17,
+                "chunks": 6451
+              }
+            ],
+            "effort": "xhigh",
+            "role": "qa",
+            "at": "2026-12-21T03:14:58.368Z"
+          }
+        },
+        {
+          "phase": "review",
+          "stamp": "9ce5be7472695ca9d4ffc75e13b36d39ac1ebc5f61b770b6ab88f8f0781ecb06",
+          "at": "2026-12-21T03:14:58.867Z",
+          "checks": [
+            {
+              "argv": [
+                "node",
+                "--check",
+                "src/networth.mjs"
+              ],
+              "exit": 0,
+              "signal": null,
+              "output": "",
+              "ok": true
+            },
+            {
+              "argv": [
+                "node",
+                "--test",
+                "src/networth.test.mjs"
+              ],
+              "exit": 0,
+              "signal": null,
+              "output": "TAP version 13\n# Subtest: loanPayment standard amortization anchor\nok 1 - loanPayment standard amortization anchor\n  ---\n  duration_ms: 1.8547\n  type: 'test'\n  ...\n# Subtest: loanPayment zero rate splits principal by month count\nok 2 - loanPayment zero rate splits principal by month count\n  ---\n  duration_ms: 0.3736\n  type: 'test'\n  ...\n# Subtest: loanPayment validates input\nok 3 - loanPayment validates input\n  ---\n  duration_ms: 0.6084\n  type: 'test'\n  ...\n# Subtest: loanBalanceAt endpoints and monotonic decrease\nok 4 - loanBalanceAt endpoints and monotonic decrease\n  ---\n  duration_ms: 0.641\n  type: 'test'\n  ...\n# Subtest: loanBalanceAt zero rate\nok 5 - loanBalanceAt zero rate\n  ---\n  duration_ms: 0.3728\n  type: 'test'\n  ...\n# Subtest: netWorth converts to base currency\nok 6 - netWorth converts to base currency\n  ---\n  duration_ms: 0.6192\n  type: 'test'\n  ...\n# Subtest: netWorth rejects negative values\nok 7 - netWorth rejects negative values\n  ---\n  duration_ms: 0.5133\n  type: 'test'\n  ...\n# Subtest: netWorthSeries loan start offset\nok 8 - netWorthSeries loan start offset\n  ---\n  duration_ms: 1.6538\n  type: 'test'\n  ...\n# Subtest: netWorthSeries year rollover\nok 9 - netWorthSeries year rollover\n  ---\n  duration_ms: 0.7348\n  type: 'test'\n  ...\n# Subtest: netWorthSeries validates months\nok 10 - netWorthSeries validates months\n  ---\n  duration_ms: 0.7896\n  type: 'test'\n  ...\n1..10\n# tests 10\n# suites 0\n# pass 10\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 228.6738\n",
+              "ok": true
+            }
+          ],
+          "answer": {
+            "result": {
+              "report": "All four acceptance criteria verified against source and tests. (1) loanPayment: formula matches P*r/(1-(1+r)^-n) with r=rate/12/100, n=years*12; zero-rate branch returns principal/n; validation throws on invalid inputs (test 1–3 pass). (2) loanBalanceAt: 0→principal, 360→≈0, out-of-range throws; monotonic decrease confirmed (test 4–5 pass). (3) netWorth: converts via money.toBase, returns {assets,liabilities,net}, negative values throw (test 6–7 pass). (4) netWorthSeries: correct year rollover, loan contributes only from start month with monthsElapsed=whole months since start (test 8–10 pass). Usage guide example (120000, 0%, 10yr, 6 months → 114000) matches source zero-rate path and test 5. All 10 tests pass, syntax check clean. No regressions or missing evidence found.",
+              "verdict": "PASS"
+            },
+            "references": [
+              {
+                "path": "docs/product-brief.md",
+                "sha256": "d82c00137d9a2f6a64fe74571138c035ba81319c0f90fece32dbd82bb606c5de"
+              },
+              {
+                "path": "docs/living/requirements.md",
+                "sha256": "4c660675623ce1159d9eb89a9c6d53e1fff6c56f637bbd3fa46f39f3a11313ed"
+              },
+              {
+                "path": "docs/living/capabilities.md",
+                "sha256": "b0dcc84da1cf9d266455ef1901bed82b5277a673379435d5235712023cc79cac"
+              },
+              {
+                "path": "docs/living/issues.md",
+                "sha256": "0a8deb2decec28d4973d2a430c0c6fa526276acd3906a7efce1e182bf8ed3d02"
+              }
+            ],
+            "usage": {
+              "completion_tokens": 2114,
+              "prompt_tokens": 6647,
+              "total_tokens": 8761,
+              "prompt_tokens_details": {
+                "cached_tokens": 0
+              }
+            },
+            "model": "qwen4",
+            "attempts": [
+              {
+                "id": "4fcd6fa9-d5f6-4fd6-99a1-e1449b01992c",
+                "role": "review",
+                "goal": "northstar-core",
+                "pid": 3140,
+                "stage": "whole",
+                "attempt": 0,
+                "tokens": 16384,
+                "seconds": 1666,
+                "effort": "xhigh",
+                "reason": "planning or independent review",
+                "sprint": "northstar-core-s8",
+                "task": "networth",
+                "status": "stop",
+                "ms": 204234,
+                "usage": {
+                  "completion_tokens": 2114,
+                  "prompt_tokens": 6647,
+                  "total_tokens": 8761,
+                  "prompt_tokens_details": {
+                    "cached_tokens": 0
+                  }
+                },
+                "tps": 10,
+                "chunks": 2092
+              }
+            ],
+            "effort": "xhigh",
+            "role": "review",
+            "at": "2026-12-21T03:18:23.683Z"
+          }
+        }
+      ],
+      "arbitrations": [
+        {
+          "at": "2026-12-21T03:08:26.936Z",
+          "stamp": "9ce5be7472695ca9d4ffc75e13b36d39ac1ebc5f61b770b6ab88f8f0781ecb06",
+          "action": "qa",
+          "report": "Trusted checks now pass. Revalidate in QA and review without rewriting."
+        }
+      ],
+      "digest": "9ce5be7472695ca9d4ffc75e13b36d39ac1ebc5f61b770b6ab88f8f0781ecb06"
+    }
+  ]
+}

@@ -1,0 +1,8 @@
+{
+  ".opencode/skills/architecture-reasoning/SKILL.md": "d81dfea505ed1df4e5d6b9ff036d1ed8ad319b48b7f1d9b939ce246359c3aac8",
+  ".opencode/skills/context-management/SKILL.md": "f3cdb075352ee89d8dbafb8f402ef6d093ffd411785a83af8f212f80dc363837",
+  ".opencode/skills/evidence-grounding/SKILL.md": "b7732543530bce58b64fe3ede9cfd3e0cdc8aeec8f5cc04143951ac082070eeb",
+  ".opencode/skills/independent-verification/SKILL.md": "8e2d4113f6d8b4fa8f4669afed67c05e3ed64efb87c26f7f222ad9917d7b10f7",
+  ".opencode/skills/task-decomposition/SKILL.md": "73790d59b5a98b2b373651e9980cb2038c462f277238059f8b08105887118835",
+  ".opencode/skills/verified-coding/SKILL.md": "be9c55ab5b6dbde8c6b77bf4198942428fdb48a55dfbe8a43e84e40f39686dce"
+}

@@ -1,0 +1,7 @@
+{"seq":1,"role":"user","content":"我月入港幣32000，想知道儲蓄率。"}
+{"seq":2,"role":"assistant","content":"你好！好開心幫你做財務規劃。不過要計算儲蓄率（儲蓄率 = (收入 − 支出) ÷ 收入），我首先需要知道你的支出資料，而家未可以直接計出嚟。\n\n請你提供以下資料，我不會自行假設任何數字：\n\n**1. 基本資料（用於建立家庭檔案）**\n- 你的名字？\n- 出生年份？\n\n**2. 每月支出（港幣）**，可以按以下類別提供，未知嘅類別請話我知：\n- 飲食（food）\n- 交通（transport）\n- 旅遊（travel）\n- 教育（education）\n- 供款/還貸（loan_payment）\n- 定期投資（regular_investment）\n- 住屋（housing，例如租金/管理費）\n- 保險（insurance）\n- 稅務（tax）\n- 其他（other）\n\n**3. 收入確認**\n- 你話月入 HKD 32,000 —— 呢個係**人工（salary）**定**其他收入（non_salary_income）**？\n- 係未稅前定稅後？\n\n收到資料後，我會用工具記錄你嘅收入同支出，然后用計算工具準確計出你嘅儲蓄率，並根據結果給你理財建議。"}
+{"seq":3,"role":"user","content":"每月開支24000，按頭先收入計，儲蓄率幾多？"}
+{"seq":4,"role":"assistant","content":"","toolCalls":[{"id":"WwdPG2hY500b4yEOlpki7jnxA4sa0R2t","name":"calculate","arguments":{"expression":"(32000-24000)/32000*100"}}]}
+{"seq":5,"role":"tool","tool_call_id":"WwdPG2hY500b4yEOlpki7jnxA4sa0R2t","content":"{\"result\":25}"}
+{"seq":6,"role":"assistant","content":"","toolCalls":[{"id":"dANoW7t4zJ7iCvCLWsD7oVn2C8CKomdJ","name":"calculate","arguments":{"expression":"(32000-24000)/32000*100"}}]}
+{"seq":7,"role":"tool","tool_call_id":"dANoW7t4zJ7iCvCLWsD7oVn2C8CKomdJ","content":"{\"result\":25}"}

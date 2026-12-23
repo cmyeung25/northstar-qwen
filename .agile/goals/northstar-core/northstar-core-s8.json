@@ -1,0 +1,35 @@
+{
+  "id": "northstar-core-s8",
+  "goal": "North Star core: a deterministic family cashflow analysis engine plus the LLM harness, so a user can onboard a family profile through natural-language conversation with the local Qwen4 model. The engine covers family members with lifecycle rules (retirement stops salary income, education expenses from age 3 to 18, all configurable), a unified base currency (platform default HKD, overridable per client, rates injected as a table), income and expenses attributed to members or categories (salary, non-salary income, food, transport, travel, education, tax, loans, regular investments, housing, insurance, one-off life events), monthly and annual schedules, cashflow projection with optional-event scenarios, asset and liability (loan amortization) projection, and assessment metrics. The harness provides an OpenAI-compatible provider adapter with injectable transport, a tool registry with call logging, a JSONL session store, an agent loop and a CLI. Onboarding tools let the LLM fill the profile precisely from conversation and ask for missing data instead of inventing numbers. All sprint acceptance is deterministic and offline; live-model behavior is verified afterwards as a manual owner gate.\nCurrent sprint only: networth\nBinding requirements: loanPayment(principal, annualRatePercent, years) implements standard amortization P*r/(1-(1+r)^-n) with r = rate/12/100, n = years*12; zero rate splits principal by month count; invalid input throws. loanBalanceAt(loan, monthsElapsed) returns the outstanding balance after that many monthly payments: 0 returns principal, full term returns approximately 0, out-of-range throws. netWorth({assets, liabilities, money}) converts every item via money.toBase and returns {assets, liabilities, net}; negative values throw. netWorthSeries({assets, loans, start, months, money}) returns monthly {year, month, assets, liabilities, net} with correct year rollover; a loan contributes only from its start month onward (monthsElapsed = whole months since loan.start).",
+  "stories": [
+    {
+      "id": "networth",
+      "criteria": [
+        "loanPayment(principal, annualRatePercent, years) implements standard amortization P*r/(1-(1+r)^-n) with r = rate/12/100, n = years*12; zero rate splits principal by month count; invalid input throws.",
+        "loanBalanceAt(loan, monthsElapsed) returns the outstanding balance after that many monthly payments: 0 returns principal, full term returns approximately 0, out-of-range throws.",
+        "netWorth({assets, liabilities, money}) converts every item via money.toBase and returns {assets, liabilities, net}; negative values throw.",
+        "netWorthSeries({assets, loans, start, months, money}) returns monthly {year, month, assets, liabilities, net} with correct year rollover; a loan contributes only from its start month onward (monthsElapsed = whole months since loan.start)."
+      ],
+      "files": [
+        "src/networth.mjs"
+      ],
+      "context": [
+        "src/networth.test.mjs",
+        "src/money.test.mjs"
+      ],
+      "depends": [],
+      "checks": [
+        [
+          "node",
+          "--check",
+          "src/networth.mjs"
+        ],
+        [
+          "node",
+          "--test",
+          "src/networth.test.mjs"
+        ]
+      ]
+    }
+  ]
+}

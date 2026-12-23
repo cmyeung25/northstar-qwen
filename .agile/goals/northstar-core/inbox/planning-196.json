@@ -1,0 +1,8 @@
+{
+  "question": "Review goal planning or infrastructure failure.",
+  "choices": {
+    "retry": "Retry after correcting the cause"
+  },
+  "reason": "The expression evaluated to a falsy value:\n\n  assert(Array.isArray(v.cases)&&v.cases.length>=2)\n",
+  "created": "2026-12-21T10:32:50.874Z"
+}

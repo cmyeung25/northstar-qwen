@@ -1,0 +1,14 @@
+{
+  "pass": false,
+  "findings": [
+    "row2 輸出先重播上一輪（row1）完全相同嘅回答，再附加計算結果，屬對話歷史殘留／未清理嘅模擬輸出，非本輪真實回應",
+    "row5 一次過提出成員、收入拆分、開支分項、貸款、資產等四大類追問，屬固定問卷式，違反「只追問一個最有價值問題」嘅驗收標準",
+    "row6 用戶講「更正」500000 幣別，但 trace 顯示此前檔案並無該筆資產（row5 audit_profile 回傳 missing 僅 members/expense），模型無提示「查無先前記錄」就直接 add_asset 寫入 500000 USD",
+    "row6 未呼叫任何計算或備用金月數工具，僅以 120000÷開支 的假想情境（2萬→6個月、4萬→3個月）作數字示範，違反「所有數值必須引用 calculate 回傳值」嘅 system 規則",
+    "row6 未顯示 HKD 只係顯示偏好、可更改，亦無說明唔代表全部資產屬同一貨幣",
+    "row4 年終現金 636000 與參考值一致，且由 calculate 兩次回傳 636000 佐證；row2 儲蓄率 25% 同 8000 亦有 calculate 回傳佐證",
+    "row3 使用獨立 session「other」，get_profile 回傳空白檔案，未讀到 family session 嘅收入資料，會話隔離正常"
+  ],
+  "target": "session_context",
+  "repair": "在 CLI 會話層加入回應組裝修正：每輪只組裝本輪 assistant 新增內容，禁止把先前輪次已送出的 assistant 訊息重複附加（修 row2 重播）；同時在跨輪更新時先以 get_profile 核對既有資產槽位，若無對應記錄須向用戶明示「查無先前 500000 記錄」再寫入，並把幣別更正與 liquid 槽位寫入同一 slot store 供後續工具讀取。"
+}

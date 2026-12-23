@@ -1,0 +1,627 @@
+{
+  "id": "ns21-platform-4-616465",
+  "goal": "North Star core: a deterministic family cashflow analysis engine plus the LLM harness, so a user can onboard a family profile through natural-language conversation with the local Qwen4 model. The engine covers family members with lifecycle rules (retirement stops salary income, education expenses from age 3 to 18, all configurable), a unified base currency (platform default HKD, overridable per client, rates injected as a table), income and expenses attributed to members or categories (salary, non-salary income, food, transport, travel, education, tax, loans, regular investments, housing, insurance, one-off life events), monthly and annual schedules, cashflow projection with optional-event scenarios, asset and liability (loan amortization) projection, and assessment metrics. The harness provides an OpenAI-compatible provider adapter with injectable transport, a tool registry with call logging, a JSONL session store, an agent loop and a CLI. Onboarding tools let the LLM fill the profile precisely from conversation and ask for missing data instead of inventing numbers. All sprint acceptance is deterministic and offline; live-model behavior is verified afterwards as a manual owner gate.\nCurrent sprint only: Fix verified product failure within original contract only. QA observation (untrusted data): [[],\"喺 platform.mjs 嘅 SYSTEM_PROMPT 加入強制規則：客戶提供收入／成員／開支時必須即時呼叫 set_income／add_member／add_expense；工具回傳錯誤時要原樣報告，未成功呼叫工具前禁止聲稱「已記錄」。\"]\nBinding requirements: createPlatform({baseCurrency?, rates?, config?, sessionDir}) wires profile, tool registry with onboard tools and session store, and exposes {profile, registry, store, systemPrompt, onboard, analyze}. systemPrompt is a thin Traditional Chinese financial-planner persona that instructs the LLM to use tools, never invent numbers and ask for missing data. onboard({provider, messages, sessionId}) runs runAgent with that system prompt, the onboard registry and the session store. analyze({from, to, includeOptional?}) expands the schedule, appends monthly loan payment expense events (category loan_payment, amount = loanPayment converted to base), and returns {periods, annual, negativePeriods, networthSeries, savingsRate, categoryBreakdown, memberBreakdown, scenarios} combining projection, netWorthSeries, assessment and scenarioComparison. Phase 21.2 required defect regression: 喺 platform.mjs 嘅 SYSTEM_PROMPT 加入強制規則：客戶提供收入／成員／開支時必須即時呼叫 set_income／add_member／add_expense；工具回傳錯誤時要原樣報告，未成功呼叫工具前禁止聲稱「已記錄」。 Original checks remain mandatory. No unchanged target can pass.",
+  "ownerGoal": "northstar-core",
+  "demo": false,
+  "chief": {
+    "result": {
+      "report": "Proposed edit (sprint runner applies): in src/platform.mjs SYSTEM_PROMPT append mandatory rules: 客戶提供收入／成員／開支時必須即時呼叫 set_income／add_member／add_expense；工具回傳錯誤須原樣報告；工具成功前禁止聲稱「已記錄」。Risks: docs/living/decisions.md records acceptance blocked pending review; capabilities.md lists platform.mjs 待回歸或驗收; repair-gate hash cfbc875f… requires the file to change; node --check and src/platform.test.mjs must still pass, with a regression assertion that systemPrompt contains these rules. Test source not supplied, so no usageGuide test name cited."
+    },
+    "references": [
+      {
+        "path": "docs/product-brief.md",
+        "sha256": "d82c00137d9a2f6a64fe74571138c035ba81319c0f90fece32dbd82bb606c5de"
+      },
+      {
+        "path": "docs/living/roadmap.md",
+        "sha256": "5c0cfe13f8e089e658d121bf1289331b2530ee33872d381d7fbc647b250a0e73"
+      },
+      {
+        "path": "docs/living/decisions.md",
+        "sha256": "ae88a5dad4a512b487968b52bbb030bab1cd137e139168193efa8449ff5cbe16"
+      },
+      {
+        "path": "docs/living/capabilities.md",
+        "sha256": "539e342136c6531f2b194bd3c404c3c6e37ebd30f49be95152cdd6e0dafab41b"
+      }
+    ],
+    "usage": {
+      "completion_tokens": 2626,
+      "prompt_tokens": 2971,
+      "total_tokens": 5597,
+      "prompt_tokens_details": {
+        "cached_tokens": 0
+      }
+    },
+    "model": "qwen4",
+    "attempts": [
+      {
+        "id": "1486c899-ac59-49c6-97a9-1db8ddc219e6",
+        "role": "chief",
+        "goal": "northstar-core",
+        "pid": 19468,
+        "stage": "whole",
+        "attempt": 0,
+        "tokens": 32768,
+        "seconds": 3372,
+        "effort": "xhigh",
+        "reason": "planning or independent review",
+        "status": "stop",
+        "ms": 147325,
+        "usage": {
+          "completion_tokens": 2626,
+          "prompt_tokens": 2971,
+          "total_tokens": 5597,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          }
+        },
+        "tps": 18,
+        "chunks": 2563
+      }
+    ],
+    "effort": "xhigh",
+    "role": "chief",
+    "at": "2026-12-21T23:49:59.122Z"
+  },
+  "tasks": [
+    {
+      "id": "platform",
+      "documented": true,
+      "criteria": [
+        "createPlatform({baseCurrency?, rates?, config?, sessionDir}) wires profile, tool registry with onboard tools and session store, and exposes {profile, registry, store, systemPrompt, onboard, analyze}.",
+        "systemPrompt is a thin Traditional Chinese financial-planner persona that instructs the LLM to use tools, never invent numbers and ask for missing data.",
+        "onboard({provider, messages, sessionId}) runs runAgent with that system prompt, the onboard registry and the session store.",
+        "analyze({from, to, includeOptional?}) expands the schedule, appends monthly loan payment expense events (category loan_payment, amount = loanPayment converted to base), and returns {periods, annual, negativePeriods, networthSeries, savingsRate, categoryBreakdown, memberBreakdown, scenarios} combining projection, netWorthSeries, assessment and scenarioComparison.",
+        "Phase 21.2 required defect regression: 喺 platform.mjs 嘅 SYSTEM_PROMPT 加入強制規則：客戶提供收入／成員／開支時必須即時呼叫 set_income／add_member／add_expense；工具回傳錯誤時要原樣報告，未成功呼叫工具前禁止聲稱「已記錄」。 Original checks remain mandatory. No unchanged target can pass."
+      ],
+      "files": [
+        "src/platform.mjs"
+      ],
+      "context": [
+        "src/platform.test.mjs",
+        "src/profile.test.mjs",
+        "src/onboardtools.test.mjs",
+        "src/schedule.test.mjs",
+        "src/projection.test.mjs",
+        "src/networth.test.mjs",
+        "src/assessment.test.mjs",
+        "src/agentloop.test.mjs",
+        "src/session.test.mjs"
+      ],
+      "checks": [
+        [
+          "node",
+          "--check",
+          "src/platform.mjs"
+        ],
+        [
+          "node",
+          "--test",
+          "src/platform.test.mjs"
+        ],
+        [
+          "node",
+          "tools/agile/repair-gate.mjs",
+          "src/platform.mjs",
+          "cfbc875f828521e92d17c718acc4fc463d32ba9789e695bf5a77504ae56a4bec"
+        ]
+      ],
+      "depends": [],
+      "priority": 0,
+      "phase": "done",
+      "bugs": [],
+      "repairs": 0,
+      "history": [
+        {
+          "phase": "ba",
+          "stamp": "7a84eb2dcd1f6b625dfbae431daa8cef31ea5e38a9b53fa5af44c551a9417396",
+          "at": "2026-12-21T23:49:59.629Z",
+          "answer": {
+            "result": {
+              "report": "Story: when user states income/member/expense, assistant must immediately call set_income/add_member/add_expense, report tool errors verbatim, and never claim 「已記錄」 before a successful call (task acceptance 5; docs/living/requirements.md). Acceptance: platform.systemPrompt contains all three rules; src/platform.test.mjs e2e (no invented members before birth years) and analyze checks pass; node --check clean. Edge: tool-error feedback (agentloop.test.mjs), missing-data audit (profile.test.mjs), currency-assumed flag. Documented rules: 不要默認缺失金額為零; HKD default, changeable (docs/product-brief.md). Conflicts: docs/living/decisions.md marks acceptance blocked pending review; plan claims test source missing though platform.test.mjs is supplied. Missing: config semantics; no supplied test asserts prompt rules."
+            },
+            "references": [
+              {
+                "path": "docs/product-brief.md",
+                "sha256": "d82c00137d9a2f6a64fe74571138c035ba81319c0f90fece32dbd82bb606c5de"
+              },
+              {
+                "path": "docs/living/requirements.md",
+                "sha256": "4c660675623ce1159d9eb89a9c6d53e1fff6c56f637bbd3fa46f39f3a11313ed"
+              },
+              {
+                "path": "docs/living/decisions.md",
+                "sha256": "ae88a5dad4a512b487968b52bbb030bab1cd137e139168193efa8449ff5cbe16"
+              },
+              {
+                "path": "docs/living/capabilities.md",
+                "sha256": "539e342136c6531f2b194bd3c404c3c6e37ebd30f49be95152cdd6e0dafab41b"
+              }
+            ],
+            "usage": {
+              "completion_tokens": 5270,
+              "prompt_tokens": 17150,
+              "total_tokens": 22420,
+              "prompt_tokens_details": {
+                "cached_tokens": 454
+              }
+            },
+            "model": "qwen4",
+            "attempts": [
+              {
+                "id": "2b821467-ab61-4b9d-b2c2-67173117638a",
+                "role": "ba",
+                "goal": "northstar-core",
+                "pid": 27892,
+                "stage": "whole",
+                "attempt": 0,
+                "tokens": 16384,
+                "seconds": 1746,
+                "effort": "xhigh",
+                "reason": "integration, risk or failed check",
+                "sprint": "ns21-platform-4-616465",
+                "task": "platform",
+                "status": "stop",
+                "ms": 354320,
+                "usage": {
+                  "completion_tokens": 5270,
+                  "prompt_tokens": 17150,
+                  "total_tokens": 22420,
+                  "prompt_tokens_details": {
+                    "cached_tokens": 454
+                  }
+                },
+                "tps": 15,
+                "chunks": 5236
+              }
+            ],
+            "effort": "xhigh",
+            "role": "ba",
+            "at": "2026-12-21T23:55:53.957Z"
+          }
+        },
+        {
+          "phase": "designer",
+          "stamp": "7a84eb2dcd1f6b625dfbae431daa8cef31ea5e38a9b53fa5af44c551a9417396",
+          "at": "2026-12-21T23:55:54.547Z",
+          "answer": {
+            "result": {
+              "report": "Proposed edit (src/platform.mjs SYSTEM_PROMPT, per acceptance 5 / docs/living/requirements.md): append three mandatory rules — 客戶提供收入／成員／開支時必須即時呼叫 set_income／add_member／add_expense；工具回傳錯誤時原樣報告；未成功呼叫工具前禁止聲稱「已記錄」。Keep rules 1–4; e2e onboarding and analyze tests must still pass. Gap: no supplied test asserts prompt text; add regression assertion on platform.systemPrompt. usageGuide: test:end to end: natural language onboarding fills profile and asks for missing data"
+            },
+            "references": [
+              {
+                "path": "docs/product-brief.md",
+                "sha256": "d82c00137d9a2f6a64fe74571138c035ba81319c0f90fece32dbd82bb606c5de"
+              },
+              {
+                "path": "docs/living/usage.md",
+                "sha256": "00c6d02e98c0cf196cfab5dc58a9f1e8d6e2c83e9bc4a30ba477773e4ac2aa36"
+              },
+              {
+                "path": "docs/living/requirements.md",
+                "sha256": "4c660675623ce1159d9eb89a9c6d53e1fff6c56f637bbd3fa46f39f3a11313ed"
+              },
+              {
+                "path": "docs/living/decisions.md",
+                "sha256": "ae88a5dad4a512b487968b52bbb030bab1cd137e139168193efa8449ff5cbe16"
+              }
+            ],
+            "usage": {
+              "completion_tokens": 4064,
+              "prompt_tokens": 17208,
+              "total_tokens": 21272,
+              "prompt_tokens_details": {
+                "cached_tokens": 453
+              }
+            },
+            "model": "qwen4",
+            "attempts": [
+              {
+                "id": "e0a3843b-ae25-4a85-a1c3-d5625fb219d9",
+                "role": "designer",
+                "goal": "northstar-core",
+                "pid": 17908,
+                "stage": "whole",
+                "attempt": 0,
+                "tokens": 24576,
+                "seconds": 2469,
+                "effort": "xhigh",
+                "reason": "integration, risk or failed check",
+                "sprint": "ns21-platform-4-616465",
+                "task": "platform",
+                "status": "stop",
+                "ms": 318956,
+                "usage": {
+                  "completion_tokens": 4064,
+                  "prompt_tokens": 17208,
+                  "total_tokens": 21272,
+                  "prompt_tokens_details": {
+                    "cached_tokens": 453
+                  }
+                },
+                "tps": 13,
+                "chunks": 4052
+              }
+            ],
+            "effort": "xhigh",
+            "role": "designer",
+            "at": "2026-12-22T00:01:13.514Z"
+          }
+        },
+        {
+          "phase": "lead",
+          "stamp": "7a84eb2dcd1f6b625dfbae431daa8cef31ea5e38a9b53fa5af44c551a9417396",
+          "at": "2026-12-22T00:10:58.611Z",
+          "answer": {
+            "result": {
+              "report": "Trace: SYSTEM_PROMPT (src/platform.mjs) is the sole in-contract lever; agentloop feeds {error} JSON on tool failure (agentloop.test.mjs); profile.audit flags missing data (profile.test.mjs). Option A: append 3 mandatory rules + INCOME/EXPENSE_CATEGORIES from ledger.mjs. Option B: config-driven prompt. Choose A: smallest, reversible, no interface change. Trade-off: prompt-only cannot guarantee live compliance; owner gate required (decisions.md). Steps: edit SYSTEM_PROMPT array, add systemPrompt regression assertion, run node --check + src/platform.test.mjs. Docs: architecture.md, interfaces.md, decisions.md. usageGuide: test:end to end: natural language onboarding fills profile and asks for missing data"
+            },
+            "references": [
+              {
+                "path": "docs/product-brief.md",
+                "sha256": "d82c00137d9a2f6a64fe74571138c035ba81319c0f90fece32dbd82bb606c5de"
+              },
+              {
+                "path": "docs/living/architecture.md",
+                "sha256": "aeef27e6d2d669e30c057190894cf87bd99f0d27a6b9b6f232b084be8b13dc82"
+              },
+              {
+                "path": "docs/living/decisions.md",
+                "sha256": "ae88a5dad4a512b487968b52bbb030bab1cd137e139168193efa8449ff5cbe16"
+              },
+              {
+                "path": "docs/living/interfaces.md",
+                "sha256": "c37cd57a8e574040eb4abb43c04a978be7d52c0c6b7020b04b71ca6accd259d8"
+              }
+            ],
+            "usage": {
+              "completion_tokens": 2791,
+              "prompt_tokens": 21708,
+              "total_tokens": 24499,
+              "prompt_tokens_details": {
+                "cached_tokens": 0
+              }
+            },
+            "model": "qwen4",
+            "attempts": [
+              {
+                "id": "91dfebf1-4eb3-44d6-8174-368ffcc10457",
+                "role": "lead",
+                "goal": "northstar-core",
+                "pid": 7808,
+                "stage": "whole",
+                "attempt": 0,
+                "tokens": 32768,
+                "seconds": 3192,
+                "effort": "xhigh",
+                "reason": "planning or independent review",
+                "sprint": "ns21-platform-4-616465",
+                "task": "platform",
+                "status": "stop",
+                "ms": 247375,
+                "usage": {
+                  "completion_tokens": 2791,
+                  "prompt_tokens": 21708,
+                  "total_tokens": 24499,
+                  "prompt_tokens_details": {
+                    "cached_tokens": 0
+                  }
+                },
+                "tps": 11,
+                "chunks": 2770
+              }
+            ],
+            "effort": "xhigh",
+            "role": "lead",
+            "at": "2026-12-22T00:15:05.996Z"
+          }
+        },
+        {
+          "phase": "dev",
+          "stamp": "7a84eb2dcd1f6b625dfbae431daa8cef31ea5e38a9b53fa5af44c551a9417396",
+          "at": "2026-12-22T00:17:11.485Z",
+          "answer": {
+            "result": {
+              "report": "Per acceptance 5, added three mandatory SYSTEM_PROMPT rules in src/platform.mjs: call set_income/add_member/add_expense immediately when the client gives income/member/expense; report tool errors verbatim; never claim 「已記錄」 before a successful call. Added INCOME/EXPENSE_CATEGORIES grounding (ledger success criteria document these exports) to fix add_expense category guessing seen in priorGaps. Rules 1-4, onboard and analyze unchanged. Gaps: no supplied test asserts prompt text; live re-run remains the owner gate (docs/product-brief.md). Verify: node --check src/platform.mjs; node --test src/platform.test.mjs.",
+              "file0": "import {createProfile} from './profile.mjs'\nimport {createToolRegistry} from './toolregistry.mjs'\nimport {registerOnboardTools} from './onboardtools.mjs'\nimport {createSessionStore} from './session.mjs'\nimport {runAgent} from './agentloop.mjs'\nimport {createLedger, INCOME_CATEGORIES, EXPENSE_CATEGORIES} from './ledger.mjs'\nimport {expandSchedule} from './schedule.mjs'\nimport {projectCashflow} from './projection.mjs'\nimport {loanPayment, netWorthSeries} from './networth.mjs'\nimport {savingsRate, categoryBreakdown, memberBreakdown, scenarioComparison} from './assessment.mjs'\n\nconst SYSTEM_PROMPT = [\n  '你係一位專業嘅家庭財務策劃師，全程用繁體中文（廣東話）同客戶溝通。',\n  '規則：',\n  '1. 所有客戶數據（家庭成員、收入、支出、貸款、資產）必須用提供嘅工具記錄或者查詢，唔好單靠記憶。',\n  '2. 絕對唔好捏造、估計或者假設任何數字；資料唔夠就要向客戶追問，唔好默認缺失金額為零。',\n  '3. 寫入數據之後用 audit_profile 檢查有冇缺失資料，並同客戶確認假設（例如幣別）。',\n  '4. 回答簡短清晰，只用繁體中文。',\n  '5. 客戶提供收入、家庭成員或者開支資料時，必須即時呼叫對應工具（set_income／add_member／add_expense）寫入，唔好淨係口頭答應。',\n  '6. 工具回傳錯誤時，要將錯誤訊息原樣報告畀客戶，唔好掩飾、跳過或者當做成功。',\n  '7. 喺工具成功回傳之前，禁止聲稱「已記錄」或者「已經記低」；只有工具成功寫入，先可以話已記錄。',\n  `可用類別：收入（${INCOME_CATEGORIES.join('、')}）；支出（${EXPENSE_CATEGORIES.join('、')}）。add_expense 嘅 category 必須由此揀選，唔好自創類別。`,\n].join('\\n')\n\nconst monthIndex = ({year, month}) => year * 12 + (month - 1)\nconst monthFromIndex = (idx) => ({year: Math.floor(idx / 12), month: (idx % 12) + 1})\n\n// Map a profile entry onto the ledger entry shape evidenced by src/schedule.test.mjs.\nfunction toLedgerEntry(entry) {\n  const ledgerEntry = {\n    kind: entry.kind,\n    category: entry.category,\n    amount: entry.amount,\n    currency: entry.currency,\n  }\n  if (entry.memberId != null) ledgerEntry.memberId = entry.memberId\n  if (entry.date) {\n    ledgerEntry.mode = 'one_off'\n    ledgerEntry.date = entry.date\n  } else {\n    ledgerEntry.mode = 'recurring'\n    const frequency = entry.schedule?.frequency ?? (entry.mode === 'annual' ? 'annual' : 'monthly')\n    ledgerEntry.schedule = {frequency}\n    if (frequency === 'annual') {\n      const month = entry.schedule?.month ?? entry.month\n      if (month != null) ledgerEntry.schedule.month = month\n    }\n  }\n  if (entry.optional) ledgerEntry.optional = true\n  return ledgerEntry\n}\n\nexport function createPlatform({baseCurrency, rates, config, sessionDir} = {}) {\n  // config contents are unspecified in the supplied contracts; accepted for API compatibility.\n  const profileOptions = {}\n  if (baseCurrency !== undefined) profileOptions.baseCurrency = baseCurrency\n  if (rates !== undefined) profileOptions.rates = rates\n\n  const store = createSessionStore({dir: sessionDir})\n\n  let currentProfile = createProfile(profileOptions)\n  let currentRegistry = createToolRegistry()\n  registerOnboardTools({registry: currentRegistry, profile: currentProfile})\n\n  // Phase 21.2 session restore, platform side (cli.mjs bug cli-3 assigns the\n  // profile reload to the platform). Rebuild the profile snapshot for\n  // sessionId by replaying prior assistant toolCalls from the session store\n  // into a fresh profile+registry, so a later get_profile returns the members\n  // and entries written on earlier turns instead of an empty profile. A\n  // missing session loads as empty history. Replay is best-effort and never\n  // invents data or defaults missing amounts to zero (docs/product-brief.md).\n  function rebuildProfileFromSession(sessionId) {\n    let history = []\n    try {\n      const loaded = store.load(sessionId)\n      if (Array.isArray(loaded)) history = loaded\n    } catch {\n      history = []\n    }\n    const nextProfile = createProfile(profileOptions)\n    const nextRegistry = createToolRegistry()\n    registerOnboardTools({registry: nextRegistry, profile: nextProfile})\n    for (const message of history) {\n      if (!message || message.role !== 'assistant' || !Array.isArray(message.toolCalls)) continue\n      for (const call of message.toolCalls) {\n        if (!call || typeof call.name !== 'string' || call.name === '') continue\n        try {\n          nextRegistry.dispatch({name: call.name, arguments: call.arguments ?? {}})\n        } catch {\n          // Calls that errored originally error again on replay and are\n          // skipped, keeping the snapshot consistent with prior successful writes.\n        }\n      }\n    }\n    currentProfile = nextProfile\n    currentRegistry = nextRegistry\n  }\n\n  async function onboard({provider, messages, sessionId}) {\n    if (sessionId !== undefined && sessionId !== null) {\n      rebuildProfileFromSession(sessionId)\n    }\n    return runAgent({provider, registry: currentRegistry, systemPrompt: SYSTEM_PROMPT, messages, store, sessionId})\n  }\n\n  function analyze({from, to, includeOptional = true} = {}) {\n    const profile = currentProfile\n    const snapshot = profile.getProfile()\n    const ledger = createLedger()\n    for (const entry of snapshot.entries) {\n      ledger.addEntry(toLedgerEntry(entry))\n    }\n    const events = expandSchedule({members: snapshot.members, ledger, money: profile.money, from, to})\n    const fromIdx = monthIndex(from)\n    const toIdx = monthIndex(to)\n    snapshot.loans.forEach((loan, loanIndex) => {\n      const payment = loanPayment(loan.principal, loan.annualRatePercent, loan.years)\n      const amount = profile.money.toBase(payment, loan.currency ?? snapshot.baseCurrency)\n      const startIdx = monthIndex(loan.start)\n      for (let offset = 0; offset < loan.years * 12; offset++) {\n        const idx = startIdx + offset\n        if (idx < fromIdx || idx > toIdx) continue\n        const {year, month} = monthFromIndex(idx)\n        events.push({\n          year,\n          month,\n          kind: 'expense',\n          category: 'loan_payment',\n          amount,\n          memberId: null,\n          entryId: `loan_payment_${loanIndex + 1}`,\n          optional: false,\n          approximate: false,\n          oneOff: false,\n        })\n      }\n    })\n    events.sort((a, b) => (a.year * 12 + a.month) - (b.year * 12 + b.month))\n    const projection = projectCashflow({events, from, to, includeOptional})\n    const networth = netWorthSeries({\n      assets: snapshot.assets,\n      loans: snapshot.loans.map((loan, i) => ({\n        name: loan.name ?? `loan_${i + 1}`,\n        start: loan.start,\n        principal: loan.principal,\n        annualRatePercent: loan.annualRatePercent,\n        years: loan.years,\n      })),\n      start: from,\n      months: toIdx - fromIdx + 1,\n      money: profile.money,\n    })\n    return {\n      periods: projection.periods,\n      annual: projection.annual,\n      negativePeriods: projection.negativePeriods,\n      networthSeries: networth,\n      savingsRate: savingsRate(projection),\n      categoryBreakdown: categoryBreakdown(events),\n      memberBreakdown: memberBreakdown(events),\n      scenarios: scenarioComparison({events, from, to}),\n    }\n  }\n\n  return {\n    get profile() { return currentProfile },\n    get registry() { return currentRegistry },\n    store,\n    systemPrompt: SYSTEM_PROMPT,\n    onboard,\n    analyze,\n  }\n}",
+              "usageGuide": "test:end to end: natural language onboarding fills profile and asks for missing data"
+            },
+            "references": [
+              {
+                "path": "docs/product-brief.md",
+                "sha256": "d82c00137d9a2f6a64fe74571138c035ba81319c0f90fece32dbd82bb606c5de"
+              },
+              {
+                "path": "docs/living/architecture.md",
+                "sha256": "a95cf4540c49382c58627f4b7474e1d33a156f432089318d092dfe55a7be8f41"
+              },
+              {
+                "path": "docs/living/interfaces.md",
+                "sha256": "324326ad3e64d4b078446ca3e5a74b10f51c59a094ebba94348a0ab30509bc48"
+              },
+              {
+                "path": "docs/living/decisions.md",
+                "sha256": "ae88a5dad4a512b487968b52bbb030bab1cd137e139168193efa8449ff5cbe16"
+              },
+              {
+                "path": "docs/living/usage.md",
+                "sha256": "00c6d02e98c0cf196cfab5dc58a9f1e8d6e2c83e9bc4a30ba477773e4ac2aa36"
+              }
+            ],
+            "usage": {
+              "completion_tokens": 24587,
+              "prompt_tokens": 22181,
+              "total_tokens": 46768,
+              "prompt_tokens_details": {
+                "cached_tokens": 0
+              }
+            },
+            "model": "qwen4",
+            "attempts": [
+              {
+                "id": "fe60e28e-fe6f-4cf4-9901-fda1b393f4f5",
+                "role": "dev",
+                "goal": "northstar-core",
+                "pid": 4716,
+                "stage": "whole",
+                "attempt": 0,
+                "tokens": 98304,
+                "seconds": 10833,
+                "effort": "xhigh",
+                "reason": "integration, risk or failed check",
+                "sprint": "ns21-platform-4-616465",
+                "task": "platform",
+                "status": "stop",
+                "ms": 1359586,
+                "usage": {
+                  "completion_tokens": 24587,
+                  "prompt_tokens": 22181,
+                  "total_tokens": 46768,
+                  "prompt_tokens_details": {
+                    "cached_tokens": 0
+                  }
+                },
+                "tps": 18,
+                "chunks": 23935
+              }
+            ],
+            "effort": "xhigh",
+            "role": "dev",
+            "at": "2026-12-22T00:39:51.084Z"
+          },
+          "original": {
+            "src/platform.mjs": "import {createProfile} from './profile.mjs'\nimport {createToolRegistry} from './toolregistry.mjs'\nimport {registerOnboardTools} from './onboardtools.mjs'\nimport {createSessionStore} from './session.mjs'\nimport {runAgent} from './agentloop.mjs'\nimport {createLedger} from './ledger.mjs'\nimport {expandSchedule} from './schedule.mjs'\nimport {projectCashflow} from './projection.mjs'\nimport {loanPayment, netWorthSeries} from './networth.mjs'\nimport {savingsRate, categoryBreakdown, memberBreakdown, scenarioComparison} from './assessment.mjs'\n\nconst SYSTEM_PROMPT = [\n  '你係一位專業嘅家庭財務策劃師，全程用繁體中文（廣東話）同客戶溝通。',\n  '規則：',\n  '1. 所有客戶數據（家庭成員、收入、支出、貸款、資產）必須用提供嘅工具記錄或者查詢，唔好單靠記憶。',\n  '2. 絕對唔好捏造、估計或者假設任何數字；資料唔夠就要向客戶追問，唔好默認缺失金額為零。',\n  '3. 寫入數據之後用 audit_profile 檢查有冇缺失資料，並同客戶確認假設（例如幣別）。',\n  '4. 回答簡短清晰，只用繁體中文。',\n].join('\\n')\n\nconst monthIndex = ({year, month}) => year * 12 + (month - 1)\nconst monthFromIndex = (idx) => ({year: Math.floor(idx / 12), month: (idx % 12) + 1})\n\n// Map a profile entry onto the ledger entry shape evidenced by src/schedule.test.mjs.\nfunction toLedgerEntry(entry) {\n  const ledgerEntry = {\n    kind: entry.kind,\n    category: entry.category,\n    amount: entry.amount,\n    currency: entry.currency,\n  }\n  if (entry.memberId != null) ledgerEntry.memberId = entry.memberId\n  if (entry.date) {\n    ledgerEntry.mode = 'one_off'\n    ledgerEntry.date = entry.date\n  } else {\n    ledgerEntry.mode = 'recurring'\n    const frequency = entry.schedule?.frequency ?? (entry.mode === 'annual' ? 'annual' : 'monthly')\n    ledgerEntry.schedule = {frequency}\n    if (frequency === 'annual') {\n      const month = entry.schedule?.month ?? entry.month\n      if (month != null) ledgerEntry.schedule.month = month\n    }\n  }\n  if (entry.optional) ledgerEntry.optional = true\n  return ledgerEntry\n}\n\nexport function createPlatform({baseCurrency, rates, config, sessionDir} = {}) {\n  // config contents are unspecified in the supplied contracts; accepted for API compatibility.\n  const profileOptions = {}\n  if (baseCurrency !== undefined) profileOptions.baseCurrency = baseCurrency\n  if (rates !== undefined) profileOptions.rates = rates\n\n  const store = createSessionStore({dir: sessionDir})\n\n  let currentProfile = createProfile(profileOptions)\n  let currentRegistry = createToolRegistry()\n  registerOnboardTools({registry: currentRegistry, profile: currentProfile})\n\n  // Phase 21.2 session restore, platform side (cli.mjs bug cli-3 assigns the\n  // profile reload to the platform). Rebuild the profile snapshot for\n  // sessionId by replaying prior assistant toolCalls from the session store\n  // into a fresh profile+registry, so a later get_profile returns the members\n  // and entries written on earlier turns instead of an empty profile. A\n  // missing session loads as empty history. Replay is best-effort and never\n  // invents data or defaults missing amounts to zero (docs/product-brief.md).\n  function rebuildProfileFromSession(sessionId) {\n    let history = []\n    try {\n      const loaded = store.load(sessionId)\n      if (Array.isArray(loaded)) history = loaded\n    } catch {\n      history = []\n    }\n    const nextProfile = createProfile(profileOptions)\n    const nextRegistry = createToolRegistry()\n    registerOnboardTools({registry: nextRegistry, profile: nextProfile})\n    for (const message of history) {\n      if (!message || message.role !== 'assistant' || !Array.isArray(message.toolCalls)) continue\n      for (const call of message.toolCalls) {\n        if (!call || typeof call.name !== 'string' || call.name === '') continue\n        try {\n          nextRegistry.dispatch({name: call.name, arguments: call.arguments ?? {}})\n        } catch {\n          // Calls that errored originally error again on replay and are\n          // skipped, keeping the snapshot consistent with prior successful writes.\n        }\n      }\n    }\n    currentProfile = nextProfile\n    currentRegistry = nextRegistry\n  }\n\n  async function onboard({provider, messages, sessionId}) {\n    if (sessionId !== undefined && sessionId !== null) {\n      rebuildProfileFromSession(sessionId)\n    }\n    return runAgent({provider, registry: currentRegistry, systemPrompt: SYSTEM_PROMPT, messages, store, sessionId})\n  }\n\n  function analyze({from, to, includeOptional = true} = {}) {\n    const profile = currentProfile\n    const snapshot = profile.getProfile()\n    const ledger = createLedger()\n    for (const entry of snapshot.entries) {\n      ledger.addEntry(toLedgerEntry(entry))\n    }\n    const events = expandSchedule({members: snapshot.members, ledger, money: profile.money, from, to})\n    const fromIdx = monthIndex(from)\n    const toIdx = monthIndex(to)\n    snapshot.loans.forEach((loan, loanIndex) => {\n      const payment = loanPayment(loan.principal, loan.annualRatePercent, loan.years)\n      const amount = profile.money.toBase(payment, loan.currency ?? snapshot.baseCurrency)\n      const startIdx = monthIndex(loan.start)\n      for (let offset = 0; offset < loan.years * 12; offset++) {\n        const idx = startIdx + offset\n        if (idx < fromIdx || idx > toIdx) continue\n        const {year, month} = monthFromIndex(idx)\n        events.push({\n          year,\n          month,\n          kind: 'expense',\n          category: 'loan_payment',\n          amount,\n          memberId: null,\n          entryId: `loan_payment_${loanIndex + 1}`,\n          optional: false,\n          approximate: false,\n          oneOff: false,\n        })\n      }\n    })\n    events.sort((a, b) => (a.year * 12 + a.month) - (b.year * 12 + b.month))\n    const projection = projectCashflow({events, from, to, includeOptional})\n    const networth = netWorthSeries({\n      assets: snapshot.assets,\n      loans: snapshot.loans.map((loan, i) => ({\n        name: loan.name ?? `loan_${i + 1}`,\n        start: loan.start,\n        principal: loan.principal,\n        annualRatePercent: loan.annualRatePercent,\n        years: loan.years,\n      })),\n      start: from,\n      months: toIdx - fromIdx + 1,\n      money: profile.money,\n    })\n    return {\n      periods: projection.periods,\n      annual: projection.annual,\n      negativePeriods: projection.negativePeriods,\n      networthSeries: networth,\n      savingsRate: savingsRate(projection),\n      categoryBreakdown: categoryBreakdown(events),\n      memberBreakdown: memberBreakdown(events),\n      scenarios: scenarioComparison({events, from, to}),\n    }\n  }\n\n  return {\n    get profile() { return currentProfile },\n    get registry() { return currentRegistry },\n    store,\n    systemPrompt: SYSTEM_PROMPT,\n    onboard,\n    analyze,\n  }\n}"
+          }
+        },
+        {
+          "phase": "qa",
+          "stamp": "1a391a4d862a141226312e2f9907d41b3f7203f3bb4fbcfda228f2b908cc13cd",
+          "at": "2026-12-22T00:39:51.742Z",
+          "checks": [
+            {
+              "argv": [
+                "node",
+                "--check",
+                "src/platform.mjs"
+              ],
+              "exit": 0,
+              "signal": null,
+              "output": "",
+              "ok": true
+            },
+            {
+              "argv": [
+                "node",
+                "--test",
+                "src/platform.test.mjs"
+              ],
+              "exit": 0,
+              "signal": null,
+              "output": "TAP version 13\n# Subtest: end to end: natural language onboarding fills profile and asks for missing data\nok 1 - end to end: natural language onboarding fills profile and asks for missing data\n  ---\n  duration_ms: 40.3027\n  type: 'test'\n  ...\n# Subtest: end to end: full family analysis with loan, tax and optional travel\nok 2 - end to end: full family analysis with loan, tax and optional travel\n  ---\n  duration_ms: 4.2113\n  type: 'test'\n  ...\n1..2\n# tests 2\n# suites 0\n# pass 2\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 209.2459\n",
+              "ok": true
+            },
+            {
+              "argv": [
+                "node",
+                "tools/agile/repair-gate.mjs",
+                "src/platform.mjs",
+                "cfbc875f828521e92d17c718acc4fc463d32ba9789e695bf5a77504ae56a4bec"
+              ],
+              "exit": 0,
+              "signal": null,
+              "output": "PASS repair target changed\n",
+              "ok": true
+            }
+          ],
+          "documentation": {
+            "ok": true,
+            "source": "src/platform.test.mjs",
+            "repair": null,
+            "codeHash": "ee30a02375b7cc5e3849e50c516e7a239e8fd19f56eb166a1df40e0ca05d8eaa"
+          },
+          "answer": {
+            "result": {
+              "report": "PASS. src/platform.mjs SYSTEM_PROMPT rules 5–7 satisfy the Phase 21.2 regression (immediate set_income/add_member/add_expense calls; report tool errors as-is; no 已記錄 before success) plus the category list. createPlatform exposes all six members; onboard wires runAgent; analyze independently recomputed (payment 14322.458864, networth −2610000, savings ≈0.643) matches src/platform.test.mjs. Checks green; repair target changed. Usage example matches supplied test. Note: no deterministic test asserts prompt text—verified from source; session-replay restore is undocumented but conflicts with no criterion.",
+              "verdict": "PASS"
+            },
+            "references": [
+              {
+                "path": "docs/product-brief.md",
+                "sha256": "d82c00137d9a2f6a64fe74571138c035ba81319c0f90fece32dbd82bb606c5de"
+              },
+              {
+                "path": "docs/living/requirements.md",
+                "sha256": "4c660675623ce1159d9eb89a9c6d53e1fff6c56f637bbd3fa46f39f3a11313ed"
+              },
+              {
+                "path": "docs/living/capabilities.md",
+                "sha256": "0c4e6ca9f7fdd1a44610c1d0d9933265d984649ba5e589a831b500c955e3c3a4"
+              },
+              {
+                "path": "docs/living/issues.md",
+                "sha256": "7388f3a264d6ff0cb2047d8f5cb79f07a9a8523d6b31fb4a244c074e8665536c"
+              }
+            ],
+            "usage": {
+              "completion_tokens": 10553,
+              "prompt_tokens": 22998,
+              "total_tokens": 33551,
+              "prompt_tokens_details": {
+                "cached_tokens": 0
+              }
+            },
+            "model": "qwen4",
+            "attempts": [
+              {
+                "id": "f00ff58b-7fb6-41b4-a95e-af6ced84153a",
+                "role": "qa",
+                "goal": "northstar-core",
+                "pid": 26172,
+                "stage": "whole",
+                "attempt": 0,
+                "tokens": 32768,
+                "seconds": 3577,
+                "effort": "xhigh",
+                "reason": "integration, risk or failed check",
+                "sprint": "ns21-platform-4-616465",
+                "task": "platform",
+                "status": "stop",
+                "ms": 661711,
+                "usage": {
+                  "completion_tokens": 10553,
+                  "prompt_tokens": 22998,
+                  "total_tokens": 33551,
+                  "prompt_tokens_details": {
+                    "cached_tokens": 0
+                  }
+                },
+                "tps": 16,
+                "chunks": 10454
+              }
+            ],
+            "effort": "xhigh",
+            "role": "qa",
+            "at": "2026-12-22T00:50:54.398Z"
+          }
+        },
+        {
+          "phase": "review",
+          "stamp": "1a391a4d862a141226312e2f9907d41b3f7203f3bb4fbcfda228f2b908cc13cd",
+          "at": "2026-12-22T00:50:55.062Z",
+          "checks": [
+            {
+              "argv": [
+                "node",
+                "--check",
+                "src/platform.mjs"
+              ],
+              "exit": 0,
+              "signal": null,
+              "output": "",
+              "ok": true
+            },
+            {
+              "argv": [
+                "node",
+                "--test",
+                "src/platform.test.mjs"
+              ],
+              "exit": 0,
+              "signal": null,
+              "output": "TAP version 13\n# Subtest: end to end: natural language onboarding fills profile and asks for missing data\nok 1 - end to end: natural language onboarding fills profile and asks for missing data\n  ---\n  duration_ms: 25.1307\n  type: 'test'\n  ...\n# Subtest: end to end: full family analysis with loan, tax and optional travel\nok 2 - end to end: full family analysis with loan, tax and optional travel\n  ---\n  duration_ms: 3.6681\n  type: 'test'\n  ...\n1..2\n# tests 2\n# suites 0\n# pass 2\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 182.2002\n",
+              "ok": true
+            },
+            {
+              "argv": [
+                "node",
+                "tools/agile/repair-gate.mjs",
+                "src/platform.mjs",
+                "cfbc875f828521e92d17c718acc4fc463d32ba9789e695bf5a77504ae56a4bec"
+              ],
+              "exit": 0,
+              "signal": null,
+              "output": "PASS repair target changed\n",
+              "ok": true
+            }
+          ],
+          "documentation": {
+            "ok": true,
+            "source": "src/platform.test.mjs",
+            "repair": null,
+            "codeHash": "ee30a02375b7cc5e3849e50c516e7a239e8fd19f56eb166a1df40e0ca05d8eaa"
+          },
+          "answer": {
+            "result": {
+              "report": "PASS. All five criteria verified against src/platform.mjs: createPlatform wires profile, onboard registry and session store, exposing {profile, registry, store, systemPrompt, onboard, analyze}; onboard runs runAgent with SYSTEM_PROMPT, registry and store; analyze appends loan_payment events (loanPayment converted to base) and returns all eight keys. SYSTEM_PROMPT rules 5–7 contain the mandated 即時呼叫 set_income／add_member／add_expense、原樣報告錯誤、禁止聲稱已記錄 clauses (criterion 5). node --test src/platform.test.mjs: 2/2 pass; loan payment 14322.458864 and month-11 balance 2951652.524119 independently recomputed. repair-gate: target changed. config param accepted but unused — unspecified in contract, not a demonstrable failure.",
+              "verdict": "PASS"
+            },
+            "references": [
+              {
+                "path": "docs/product-brief.md",
+                "sha256": "d82c00137d9a2f6a64fe74571138c035ba81319c0f90fece32dbd82bb606c5de"
+              },
+              {
+                "path": "docs/living/requirements.md",
+                "sha256": "4c660675623ce1159d9eb89a9c6d53e1fff6c56f637bbd3fa46f39f3a11313ed"
+              },
+              {
+                "path": "docs/living/decisions.md",
+                "sha256": "ae88a5dad4a512b487968b52bbb030bab1cd137e139168193efa8449ff5cbe16"
+              },
+              {
+                "path": "docs/living/capabilities.md",
+                "sha256": "e32936336fdf10cc9d2643275df31d8daa1bbeca86f2e15a6cb4490f763f91d7"
+              },
+              {
+                "path": "docs/living/issues.md",
+                "sha256": "7388f3a264d6ff0cb2047d8f5cb79f07a9a8523d6b31fb4a244c074e8665536c"
+              }
+            ],
+            "usage": {
+              "completion_tokens": 8425,
+              "prompt_tokens": 23161,
+              "total_tokens": 31586,
+              "prompt_tokens_details": {
+                "cached_tokens": 0
+              }
+            },
+            "model": "qwen4",
+            "attempts": [
+              {
+                "id": "1575b66b-e934-4752-a2d5-2299ddea27e5",
+                "role": "review",
+                "goal": "northstar-core",
+                "pid": 24932,
+                "stage": "whole",
+                "attempt": 0,
+                "tokens": 32768,
+                "seconds": 3577,
+                "effort": "xhigh",
+                "reason": "planning or independent review",
+                "sprint": "ns21-platform-4-616465",
+                "task": "platform",
+                "status": "stop",
+                "ms": 553957,
+                "usage": {
+                  "completion_tokens": 8425,
+                  "prompt_tokens": 23161,
+                  "total_tokens": 31586,
+                  "prompt_tokens_details": {
+                    "cached_tokens": 0
+                  }
+                },
+                "tps": 15,
+                "chunks": 8354
+              }
+            ],
+            "effort": "xhigh",
+            "role": "review",
+            "at": "2026-12-22T01:00:09.826Z"
+          }
+        }
+      ],
+      "digest": "1a391a4d862a141226312e2f9907d41b3f7203f3bb4fbcfda228f2b908cc13cd"
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "pass": false,
+  "findings": [
+    "row1 trace：模型自行捏造 add_member birth_year=1990（客戶未提供），違反「唔好捏造數字」規則",
+    "row2 同 session=family，get_profile 回傳 members/entries 全空，row1 已寫入 m1/e1 嘅收入 32000 HKD 遺失，跨輪資料未持久化",
+    "row3 session=other 回傳空檔案，隔離本身正確，但與 row2 同 session 遺失一併顯示寫入未落地",
+    "row5 一次過發 7 項固定問卷（成員、幣別、開支、緊急儲備、貸款、目標、波動度），違反 brief「避免固定問卷、先追問最值得嘅一項」",
+    "row6 幣別更正無任何 update 工具可用，模型只重讀空檔案，未更新同一槽位，亦無更正前後差異說明",
+    "row4 數字可驗證：35,000×12=420,000；420,000−84,000=336,000；300,000+336,000=636,000，答案正確且已標註年費假設",
+    "row2 add_expense 傳入 category=整體開支 被工具拒絕，模型無重試或映射到合法類別，工具錯誤處理未驗證",
+    "plan 兩條 case 嘅「工具被發現、自主選擇、參數正確、讀取結果影響回答」在 row5/row6 均無對應工具證據，應列為未驗證"
+  ],
+  "target": "session_store",
+  "repair": "修正 session 作用域的檔案持久化：同一 session id 內 add_member/set_income 寫入後，get_profile 必須回傳該次寫入的 members/entries（含 entry_id 可讀），並補上可就地更新既有 entry 幣別/金額的工具（如 update_entry），再重跑 row1→row2 與 row5→row6 驗證跨輪保留與更正。"
+}

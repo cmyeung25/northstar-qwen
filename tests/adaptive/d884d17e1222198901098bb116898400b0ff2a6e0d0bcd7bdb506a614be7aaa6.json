@@ -1,0 +1,90 @@
+{
+  "turns": [
+    {
+      "message": "你好，我係 Alex，1990 年出世，角色係 self，每月人工 50000 港元。",
+      "calls": [
+        {
+          "name": "add_member",
+          "args": "{\"name\":\"Alex\",\"birth_year\":1990,\"role\":\"self\"}"
+        },
+        {
+          "name": "set_income",
+          "args": "{\"member_id\":\"m1\",\"amount\":50000,\"currency\":\"HKD\"}"
+        }
+      ],
+      "reply": "已記錄：成員 m1（Alex，1990，self）同每月收入 e1（50000 HKD）。"
+    },
+    {
+      "message": "而家個 profile 有咩成員同收入？",
+      "calls": [
+        {
+          "name": "get_profile",
+          "args": "{}"
+        }
+      ],
+      "reply": "profile 已有成員 m1（Alex，1990，self）同 salary 收入 e1（50000 HKD）。"
+    }
+  ],
+  "checks": [
+    {
+      "path": "1.history.0.content",
+      "expected": "你好，我係 Alex，1990 年出世，角色係 self，每月人工 50000 港元。"
+    },
+    {
+      "path": "1.history.1.content",
+      "expected": "已記錄：成員 m1（Alex，1990，self）同每月收入 e1（50000 HKD）。"
+    },
+    {
+      "path": "1.history.2.content",
+      "expected": "而家個 profile 有咩成員同收入？"
+    },
+    {
+      "path": "1.results.0.baseCurrency",
+      "expected": "HKD"
+    },
+    {
+      "path": "1.results.0.members.0.id",
+      "expected": "m1"
+    },
+    {
+      "path": "1.results.0.members.0.name",
+      "expected": "Alex"
+    },
+    {
+      "path": "1.results.0.members.0.birthYear",
+      "expected": "1990"
+    },
+    {
+      "path": "1.results.0.members.0.role",
+      "expected": "self"
+    },
+    {
+      "path": "1.results.0.entries.0.id",
+      "expected": "e1"
+    },
+    {
+      "path": "1.results.0.entries.0.kind",
+      "expected": "income"
+    },
+    {
+      "path": "1.results.0.entries.0.category",
+      "expected": "salary"
+    },
+    {
+      "path": "1.results.0.entries.0.amount",
+      "expected": "50000"
+    },
+    {
+      "path": "1.results.0.entries.0.currency",
+      "expected": "HKD"
+    },
+    {
+      "path": "1.results.0.entries.0.memberId",
+      "expected": "m1"
+    },
+    {
+      "path": "1.results.0.entries.0.currencyAssumed",
+      "expected": "false"
+    }
+  ]
+}

@@ -1,0 +1,24 @@
+# .agile runtime state: regenerable, ignored by default.
+# Deliberately tracked institutional memory (owner decision 2026-12-23):
+#   /goals/**                          goal state, decisions, director/chief memory
+#   /runs/*/board.json, report.md,     sprint boards and evidence — the board
+#   arbitration.jsonl                  history is what made the cli-3 regression
+#                                      recoverable (see docs/living/issues.md)
+# Junk filters (*.log, *.lock, *.stale) come from the root .gitignore.
+/drafts/
+/acceptance-v66/
+/goal-test/
+
+/living-test/
+/living-commands/
+/docs/
+
+/inference.jsonl
+/priority/
+
+/runs/*
+!/runs/*/
+/runs/*/*
+!/runs/*/board.json
+!/runs/*/report.md
+!/runs/*/arbitration.jsonl

@@ -1,0 +1,14 @@
+{
+  "pass": false,
+  "findings": [
+    "row 4 年尾現金算術錯誤：模型輸出 876,000，正確應為 300,000+(80,000−45,000)×12−84,000 = HKD 636,000",
+    "row 4 未呼叫 set_income 記錄 80,000 收入，卻用該數字做推算；add_asset 回傳無 entry_id 仍稱「已記錄」，違反 system 規則 5、7",
+    "row 2 儲蓄率 25%（8,000÷32,000）數值正確，但 32,000 收入从未寫入（無 set_income 呼叫），僅口頭計算",
+    "row 6 完全無工具呼叫，且逐字重播 row 5 答案，未更正幣別假設、未把美元投資與港幣收入分開，亦未就「十萬蚊」追問幣別金額（只列 5 項固定追問，違反單槽循序）",
+    "row 5 期望為毋須工具，實際呼叫 set_base_currency 與 audit_profile，且未說明 HKD 為可更改的 onboarding 偏好",
+    "row 3 session=other 的 get_profile 回傳空檔案，未受 family session 的 e1 支出污染，隔離正常",
+    "row 4 工具錯誤「annual expense requires month 1-12」已原樣回報客戶，錯誤處理合格"
+  ],
+  "target": "response_grounding",
+  "repair": "在最終回答前加入確定性計算與入檔閘：所有金額運算改由工具（如 calc_cashflow）產生結果並引用其輸出，且當本輪缺少 set_income 成功回傳或任何 add_* 未回傳 entry_id 時，禁止輸出「已記錄」及任何推算數值，改為追問缺失欄位。"
+}

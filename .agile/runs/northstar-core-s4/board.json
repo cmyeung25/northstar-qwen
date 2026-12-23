@@ -1,0 +1,238 @@
+{
+  "id": "northstar-core-s4",
+  "goal": "North Star core: a deterministic family cashflow analysis engine plus the LLM harness, so a user can onboard a family profile through natural-language conversation with the local Qwen4 model. The engine covers family members with lifecycle rules (retirement stops salary income, education expenses from age 3 to 18, all configurable), a unified base currency (platform default HKD, overridable per client, rates injected as a table), income and expenses attributed to members or categories (salary, non-salary income, food, transport, travel, education, tax, loans, regular investments, housing, insurance, one-off life events), monthly and annual schedules, cashflow projection with optional-event scenarios, asset and liability (loan amortization) projection, and assessment metrics. The harness provides an OpenAI-compatible provider adapter with injectable transport, a tool registry with call logging, a JSONL session store, an agent loop and a CLI. Onboarding tools let the LLM fill the profile precisely from conversation and ask for missing data instead of inventing numbers. All sprint acceptance is deterministic and offline; live-model behavior is verified afterwards as a manual owner gate.\nCurrent sprint only: provider\nBinding requirements: createProvider({baseUrl, model, apiKey?, transport}) exposes chat({messages, tools?}) which POSTs JSON {model, messages, tools?} to baseUrl + '/chat/completions' with content-type application/json and authorization Bearer apiKey when apiKey is set; tools omitted when empty. chat returns {content, toolCalls: [{id, name, arguments (parsed object)}]} from choices[0].message; malformed response or invalid tool argument JSON throws ProviderError. parseReactToolCall(text) returns {name, arguments} from the first ```tool fenced block, null when absent, and throws ProviderError when the block is malformed or missing name.",
+  "ownerGoal": "northstar-core",
+  "demo": false,
+  "chief": {
+    "result": {
+      "report": "Plan, one active step: 1) src/provider.mjs — createProvider({baseUrl,model,apiKey?,transport}): body {model,messages,tools?}, omit tools when empty; headers content-type application/json, Bearer only when apiKey; injectable transport; map choices[0].message → {content,toolCalls:[{id,name,arguments}]}; ProviderError on malformed response or invalid tool-argument JSON. 2) parseReactToolCall: first ```tool block → {name,arguments}; null if absent; ProviderError if malformed or name missing. Risks: transport signature unconfirmed (assume fetch-like); fence regex edge cases. Checks: node --check src/provider.mjs; node --test src/provider.test.mjs. No writes; runner owns."
+    },
+    "usage": {
+      "completion_tokens": 416,
+      "prompt_tokens": 1014,
+      "total_tokens": 1430,
+      "prompt_tokens_details": {
+        "cached_tokens": 573
+      }
+    },
+    "model": "qwen4",
+    "role": "chief",
+    "at": "2026-12-20T19:17:05.194Z"
+  },
+  "tasks": [
+    {
+      "id": "provider",
+      "criteria": [
+        "createProvider({baseUrl, model, apiKey?, transport}) exposes chat({messages, tools?}) which POSTs JSON {model, messages, tools?} to baseUrl + '/chat/completions' with content-type application/json and authorization Bearer apiKey when apiKey is set; tools omitted when empty.",
+        "chat returns {content, toolCalls: [{id, name, arguments (parsed object)}]} from choices[0].message; malformed response or invalid tool argument JSON throws ProviderError.",
+        "parseReactToolCall(text) returns {name, arguments} from the first ```tool fenced block, null when absent, and throws ProviderError when the block is malformed or missing name."
+      ],
+      "files": [
+        "src/provider.mjs"
+      ],
+      "context": [
+        "src/provider.test.mjs"
+      ],
+      "checks": [
+        [
+          "node",
+          "--check",
+          "src/provider.mjs"
+        ],
+        [
+          "node",
+          "--test",
+          "src/provider.test.mjs"
+        ]
+      ],
+      "depends": [],
+      "priority": 0,
+      "phase": "done",
+      "bugs": [],
+      "repairs": 0,
+      "history": [
+        {
+          "phase": "ba",
+          "stamp": "f14b57f410d3342606b69feb5aa91bb8e84bf35c734b5db8aba5a7bc846d3520",
+          "at": "2026-12-20T19:17:05.404Z",
+          "answer": {
+            "result": {
+              "report": "Stories: (1) as caller, chat() posts OpenAI-compatible request; (2) as caller, malformed responses raise ProviderError; (3) as agent, parseReactToolCall extracts first ```tool block. AC: mirror acceptance 1–3; observable via src/provider.test.mjs assertions (URL, headers, body, normalized result, rejects, null/throws). Edge cases: choices[] empty; content null; apiKey absent; tools [] vs omitted; multiple fences; fence without language; arguments missing/non-object. Missing: transport signature (plan assumes fetch-like — inference, unconfirmed); baseUrl trailing slash; default content/toolCalls; ProviderError export shape. src/provider.mjs not supplied."
+            },
+            "usage": {
+              "completion_tokens": 936,
+              "prompt_tokens": 2004,
+              "total_tokens": 2940,
+              "prompt_tokens_details": {
+                "cached_tokens": 0
+              }
+            },
+            "model": "qwen4",
+            "role": "ba",
+            "at": "2026-12-20T19:18:07.214Z"
+          }
+        },
+        {
+          "phase": "designer",
+          "stamp": "f14b57f410d3342606b69feb5aa91bb8e84bf35c734b5db8aba5a7bc846d3520",
+          "at": "2026-12-20T19:18:07.437Z",
+          "answer": {
+            "result": {
+              "report": "Observed (src/provider.test.mjs): transport(url, init) with init.method/headers/body; headers lowercase 'content-type','authorization'; body JSON string; no apiKey → no authorization key; tools absent → key omitted; result {content, toolCalls:[{id,name,arguments}]}, toolCalls [] when none; ProviderError on choices[] empty and bad argument JSON; parseReactToolCall → object|null|throws.\n\nContract to specify: ProviderError carries message plus cause (upstream body/JSON snippet); no silent defaults for missing content.\n\nUnknowns: default transport (fetch?), baseUrl trailing slash, content default. Smallest check: supply src/provider.mjs."
+            },
+            "usage": {
+              "completion_tokens": 307,
+              "prompt_tokens": 2155,
+              "total_tokens": 2462,
+              "prompt_tokens_details": {
+                "cached_tokens": 0
+              }
+            },
+            "model": "qwen4",
+            "role": "designer",
+            "at": "2026-12-20T19:18:34.179Z"
+          }
+        },
+        {
+          "phase": "lead",
+          "stamp": "f14b57f410d3342606b69feb5aa91bb8e84bf35c734b5db8aba5a7bc846d3520",
+          "at": "2026-12-20T19:18:34.413Z",
+          "answer": {
+            "result": {
+              "report": "Contract: provider.mjs is the only boundary; tests fix transport(url,init) fetch-like, lowercase headers, omitted tools, normalized {content,toolCalls}. Options: (A) one module exporting createProvider, parseReactToolCall, ProviderError; (B) split transport/parser. Choose A: smallest, reversible, fully testable via existing suite; downside is coupling, revisit if streaming/retry appears. Steps: 1 ProviderError(message,cause); 2 request build+normalize, ProviderError on empty choices or bad argument JSON; 3 fence regex, first block only. Failure: bad JSON throws with cause, no partial state; chat is stateless, so repeats are safe."
+            },
+            "usage": {
+              "completion_tokens": 340,
+              "prompt_tokens": 2291,
+              "total_tokens": 2631,
+              "prompt_tokens_details": {
+                "cached_tokens": 0
+              }
+            },
+            "model": "qwen4",
+            "role": "lead",
+            "at": "2026-12-20T19:19:03.232Z"
+          }
+        },
+        {
+          "phase": "dev",
+          "stamp": "f14b57f410d3342606b69feb5aa91bb8e84bf35c734b5db8aba5a7bc846d3520",
+          "at": "2026-12-20T19:19:03.429Z",
+          "answer": {
+            "result": {
+              "report": "Proposed src/provider.mjs: exports ProviderError(message, cause), createProvider({baseUrl, model, apiKey, transport=fetch}) with chat({messages, tools}) building POST baseUrl+'/chat/completions' (trailing slash trimmed), lowercase content-type/authorization headers, tools omitted when empty/absent, normalizing choices[0].message to {content, toolCalls:[{id,name,arguments}]}; ProviderError on empty choices or invalid argument JSON. parseReactToolCall takes the first ```tool fence, returns null when absent, throws on bad JSON or missing name. Not run: no workspace/tool access; suite unverified.",
+              "file0": "export class ProviderError extends Error {\n  constructor(message, cause) {\n    super(message)\n    this.name = 'ProviderError'\n    if (cause !== undefined) this.cause = cause\n  }\n}\n\nconst joinUrl = (baseUrl, path) => `${String(baseUrl).replace(/\\/+$/, '')}${path}`\n\nconst parseArguments = (raw, id) => {\n  if (raw === undefined || raw === null || raw === '') return {}\n  if (typeof raw === 'object') return raw\n  if (typeof raw !== 'string') throw new ProviderError(`tool call ${id ?? ''} has non-string arguments`)\n  try {\n    const parsed = JSON.parse(raw)\n    if (parsed === null || typeof parsed !== 'object' || Array.isArray(parsed)) {\n      throw new ProviderError(`tool call ${id ?? ''} arguments are not an object`)\n    }\n    return parsed\n  } catch (err) {\n    if (err instanceof ProviderError) throw err\n    throw new ProviderError(`invalid tool call arguments JSON: ${err.message}`, err)\n  }\n}\n\nexport function createProvider({baseUrl, model, apiKey, transport = fetch} = {}) {\n  if (typeof transport !== 'function') throw new ProviderError('transport must be a function')\n\n  async function chat({messages, tools} = {}) {\n    const payload = {model, messages}\n    if (Array.isArray(tools) && tools.length > 0) payload.tools = tools\n\n    const headers = {'content-type': 'application/json'}\n    if (apiKey) headers.authorization = `Bearer ${apiKey}`\n\n    let data\n    try {\n      const res = await transport(joinUrl(baseUrl, '/chat/completions'), {\n        method: 'POST',\n        headers,\n        body: JSON.stringify(payload),\n      })\n      data = res && typeof res.json === 'function' ? await res.json() : res\n    } catch (err) {\n      throw new ProviderError(`chat request failed: ${err.message}`, err)\n    }\n\n    const message = data && Array.isArray(data.choices) && data.choices[0] && data.choices[0].message\n    if (!message) throw new ProviderError('malformed response: missing choices[0].message')\n\n    const rawCalls = Array.isArray(message.tool_calls) ? message.tool_calls : []\n    const toolCalls = rawCalls.map((call) => {\n      const fn = (call && call.function) || {}\n      return {\n        id: call && call.id !== undefined ? call.id : undefined,\n        name: fn.name,\n        arguments: parseArguments(fn.arguments, call && call.id),\n      }\n    })\n\n    return {content: message.content === undefined || message.content === null ? '' : message.content, toolCalls}\n  }\n\n  return {chat}\n}\n\nconst FENCE = /```tool[ \\t]*\\r?\\n([\\s\\S]*?)```/\n\nexport function parseReactToolCall(text) {\n  if (typeof text !== 'string') return null\n  const match = FENCE.exec(text)\n  if (!match) return null\n  let parsed\n  try {\n    parsed = JSON.parse(match[1])\n  } catch (err) {\n    throw new ProviderError(`malformed tool block: ${err.message}`, err)\n  }\n  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {\n    throw new ProviderError('malformed tool block: expected an object')\n  }\n  if (typeof parsed.name !== 'string' || parsed.name === '') {\n    throw new ProviderError('malformed tool block: missing name')\n  }\n  const args = parsed.arguments\n  if (args === undefined || args === null) return {name: parsed.name, arguments: {}}\n  if (typeof args !== 'object' || Array.isArray(args)) {\n    throw new ProviderError('malformed tool block: arguments must be an object')\n  }\n  return {name: parsed.name, arguments: args}\n}\n"
+            },
+            "usage": {
+              "completion_tokens": 1225,
+              "prompt_tokens": 2327,
+              "total_tokens": 3552,
+              "prompt_tokens_details": {
+                "cached_tokens": 0
+              }
+            },
+            "model": "qwen4",
+            "role": "dev",
+            "at": "2026-12-20T19:20:20.453Z"
+          },
+          "original": {
+            "src/provider.mjs": null
+          }
+        },
+        {
+          "phase": "qa",
+          "stamp": "492244eaa0072a2b5a6606dc8be5c9b74637d4469a86b0aff3b3c6238b29a003",
+          "at": "2026-12-20T19:20:20.661Z",
+          "checks": [
+            {
+              "argv": [
+                "node",
+                "--check",
+                "src/provider.mjs"
+              ],
+              "exit": 0,
+              "signal": null,
+              "output": "",
+              "ok": true
+            },
+            {
+              "argv": [
+                "node",
+                "--test",
+                "src/provider.test.mjs"
+              ],
+              "exit": 0,
+              "signal": null,
+              "output": "TAP version 13\n# Subtest: chat builds OpenAI-compatible request and normalizes response\nok 1 - chat builds OpenAI-compatible request and normalizes response\n  ---\n  duration_ms: 3.6615\n  type: 'test'\n  ...\n# Subtest: chat omits tools when empty and handles plain text\nok 2 - chat omits tools when empty and handles plain text\n  ---\n  duration_ms: 0.4087\n  type: 'test'\n  ...\n# Subtest: chat throws on malformed response or arguments\nok 3 - chat throws on malformed response or arguments\n  ---\n  duration_ms: 0.8875\n  type: 'test'\n  ...\n# Subtest: no apiKey means no authorization header\nok 4 - no apiKey means no authorization header\n  ---\n  duration_ms: 0.2375\n  type: 'test'\n  ...\n# Subtest: parseReactToolCall extracts first tool block\nok 5 - parseReactToolCall extracts first tool block\n  ---\n  duration_ms: 0.5844\n  type: 'test'\n  ...\n1..5\n# tests 5\n# suites 0\n# pass 5\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 173.7676\n",
+              "ok": true
+            }
+          ],
+          "answer": {
+            "result": {
+              "report": "Independently derived: URL join, header set, body {model,messages,tools?}, normalization to {content,toolCalls}, and ProviderError on choices:[] and '{\"a\":}' — all match src/provider.mjs and the 5 passing tests (ran against final source, offline). Negative cases (no apiKey, missing name, non-JSON block) covered. No demonstrable defect. Unverified: real fetch transport and trailing-slash baseUrl (outside supplied evidence).",
+              "verdict": "PASS"
+            },
+            "usage": {
+              "completion_tokens": 747,
+              "prompt_tokens": 3216,
+              "total_tokens": 3963,
+              "prompt_tokens_details": {
+                "cached_tokens": 0
+              }
+            },
+            "model": "qwen4",
+            "role": "qa",
+            "at": "2026-12-20T19:21:15.237Z"
+          }
+        },
+        {
+          "phase": "review",
+          "stamp": "492244eaa0072a2b5a6606dc8be5c9b74637d4469a86b0aff3b3c6238b29a003",
+          "at": "2026-12-20T19:21:15.498Z",
+          "checks": [
+            {
+              "argv": [
+                "node",
+                "--check",
+                "src/provider.mjs"
+              ],
+              "exit": 0,
+              "signal": null,
+              "output": "",
+              "ok": true
+            },
+            {
+              "argv": [
+                "node",
+                "--test",
+                "src/provider.test.mjs"
+              ],
+              "exit": 0,
+              "signal": null,
+              "output": "TAP version 13\n# Subtest: chat builds OpenAI-compatible request and normalizes response\nok 1 - chat builds OpenAI-compatible request and normalizes response\n  ---\n  duration_ms: 4.9897\n  type: 'test'\n  ...\n# Subtest: chat omits tools when empty and handles plain text\nok 2 - chat omits tools when empty and handles plain text\n  ---\n  duration_ms: 0.5155\n  type: 'test'\n  ...\n# Subtest: chat throws on malformed response or arguments\nok 3 - chat throws on malformed response or arguments\n  ---\n  duration_ms: 1.1982\n  type: 'test'\n  ...\n# Subtest: no apiKey means no authorization header\nok 4 - no apiKey means no authorization header\n  ---\n  duration_ms: 0.4296\n  type: 'test'\n  ...\n# Subtest: parseReactToolCall extracts first tool block\nok 5 - parseReactToolCall extracts first tool block\n  ---\n  duration_ms: 1.5242\n  type: 'test'\n  ...\n1..5\n# tests 5\n# suites 0\n# pass 5\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 251.4873\n",
+              "ok": true
+            }
+          ],
+          "answer": {
+            "result": {
+              "report": "Reviewed src/provider.mjs and provider.test.mjs against the three acceptance criteria. Criterion 1: URL join, POST, content-type, Bearer header, tools omitted when empty — asserted in tests 1, 2, 4. Criterion 2: normalization to {content, toolCalls:[{id,name,arguments}]}, ProviderError on empty choices and invalid argument JSON — tests 1 and 3. Criterion 3: first fenced block extraction, null when absent, ProviderError on malformed/missing name — test 5. Independent check: FENCE regex is non-global with exec, so it matches the first block; parseArguments rejects arrays/scalars. No demonstrable failures. Note: no test for multiple blocks or trailing-slash baseUrl, but neither is required.",
+              "verdict": "PASS"
+            },
+            "usage": {
+              "completion_tokens": 320,
+              "prompt_tokens": 3234,
+              "total_tokens": 3554,
+              "prompt_tokens_details": {
+                "cached_tokens": 0
+              }
+            },
+            "model": "qwen4",
+            "role": "review",
+            "at": "2026-12-20T19:21:49.339Z"
+          }
+        }
+      ],
+      "digest": "492244eaa0072a2b5a6606dc8be5c9b74637d4469a86b0aff3b3c6238b29a003"
+    }
+  ]
+}

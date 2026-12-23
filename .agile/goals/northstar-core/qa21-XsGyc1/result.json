@@ -1,0 +1,12 @@
+{
+  "expected": {
+    "rate": 25,
+    "cash": 636000
+  },
+  "failures": [],
+  "state": "failed",
+  "digest": "616465e5fda20870737138ea74033e0f56e73fae7bbcf456147c869488cd0cf8",
+  "dir": "Z:\\northstar-qwen\\.agile\\goals\\northstar-core\\qa21-XsGyc1",
+  "target": "platform",
+  "repair": "喺 platform.mjs 嘅 SYSTEM_PROMPT 加入強制規則：客戶提供收入／成員／開支時必須即時呼叫 set_income／add_member／add_expense；工具回傳錯誤時要原樣報告，未成功呼叫工具前禁止聲稱「已記錄」。"
+}

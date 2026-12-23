@@ -1,0 +1,36 @@
+{
+  "id": "replay-one",
+  "goal": "Fix monthly savings for a library caller. Synthetic amounts in HKD.",
+  "demo": true,
+  "chief": null,
+  "tasks": [
+    {
+      "id": "cash",
+      "criteria": [
+        "Export function savings(monthlyIncome, annualCost) from savings.mjs. Inputs are finite nonnegative numbers. Return monthlyIncome minus annualCost divided by 12, no rounding. Deficits allowed. No input validation needed."
+      ],
+      "files": [
+        "savings.mjs"
+      ],
+      "context": [],
+      "checks": [
+        [
+          "node",
+          "--check",
+          "savings.mjs"
+        ],
+        [
+          "node",
+          "--test",
+          "savings.test.mjs"
+        ]
+      ],
+      "depends": [],
+      "priority": 0,
+      "phase": "ba",
+      "bugs": [],
+      "repairs": 0,
+      "history": []
+    }
+  ]
+}

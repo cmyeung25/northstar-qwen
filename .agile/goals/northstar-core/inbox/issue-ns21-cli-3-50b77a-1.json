@@ -1,0 +1,9 @@
+{
+  "question": "Review ns21-cli-3-50b77a and choose recovery.",
+  "choices": {
+    "retry": "Resume after correcting the cause",
+    "hold": "Keep this work blocked"
+  },
+  "reason": "Error: Inference stream error\n    at stream (file:///Z:/northstar-qwen/tools/agile/inference.mjs:65:28)\n    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)\n    at async scheduled (file:///Z:/northstar-qwen/tools/agile/priority.mjs:83:19)\n    at async run (file:///Z:/northstar-qwen/tools/agile/inference.mjs:122:21)\n    at async infer (file:///Z:/northstar-qwen/tools/agile/inference.mjs:178:12)\n    at async ask (file:///Z:/northstar-qwen/tools/agile/runner.mjs:37:39)\n    at async call (file:///Z:/northstar-qwen/tools/agile/runner.mjs:266:20)\n    at async main (file:///Z:/northstar-qwen/tools/agile/runner.mjs:316:22)\n",
+  "created": "2026-12-21T14:43:00.351Z"
+}

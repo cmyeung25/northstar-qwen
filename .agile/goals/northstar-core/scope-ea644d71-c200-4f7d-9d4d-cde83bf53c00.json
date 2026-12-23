@@ -1,0 +1,268 @@
+[
+  {
+    "plan": {
+      "report": "Per docs/living/architecture.md rule 'binding acceptance (owner criteria)' and product-brief (no invented data): edit only platform.mjs. onboard must rebuild the profile snapshot for sessionId—replay prior assistant toolCalls (add_member→m1, set_income→e1) into a fresh profile+registry before runAgent—so turn-2 get_profile returns m1/e1, not empty. cli.mjs restore path is correct; omit from writes, verify last. Regression: two runCli calls sharing --session, fresh createPlatform(same sessionDir) each turn; assert onboard history ['user','assistant','user'] and get_profile yields m1/e1.",
+      "writeOrder": [
+        "platform"
+      ],
+      "readOnly": [
+        "cli",
+        "session",
+        "agentloop",
+        "onboardtools",
+        "profile",
+        "toolregistry"
+      ],
+      "turns": [
+        {
+          "message": "你好，我係 Alex，1990 年出世，角色係 self，每月人工 50000 港元。",
+          "calls": [
+            {
+              "name": "add_member",
+              "args": "{\"name\":\"Alex\",\"birth_year\":1990,\"role\":\"self\"}"
+            },
+            {
+              "name": "set_income",
+              "args": "{\"member_id\":\"m1\",\"amount\":50000,\"currency\":\"HKD\"}"
+            }
+          ],
+          "reply": "已記錄：成員 m1（Alex，1990，self）同每月收入 e1（50000 HKD）。"
+        },
+        {
+          "message": "而家個 profile 有咩成員同收入？",
+          "calls": [
+            {
+              "name": "get_profile",
+              "args": "{}"
+            }
+          ],
+          "reply": "profile 已有成員 m1（Alex，1990，self）同 salary 收入 e1（50000 HKD）。"
+        }
+      ]
+    },
+    "trace": [
+      {
+        "history": [
+          {
+            "role": "user",
+            "content": "你好，我係 Alex，1990 年出世，角色係 self，每月人工 50000 港元。"
+          }
+        ],
+        "results": [
+          {
+            "id": "m1",
+            "name": "Alex"
+          },
+          {
+            "entry_id": "e1"
+          }
+        ]
+      },
+      {
+        "history": [
+          {
+            "role": "user",
+            "content": "你好，我係 Alex，1990 年出世，角色係 self，每月人工 50000 港元。"
+          },
+          {
+            "role": "assistant",
+            "content": "已記錄：成員 m1（Alex，1990，self）同每月收入 e1（50000 HKD）。"
+          },
+          {
+            "role": "user",
+            "content": "而家個 profile 有咩成員同收入？"
+          }
+        ],
+        "results": [
+          {
+            "baseCurrency": "HKD",
+            "config": {},
+            "members": [],
+            "entries": [],
+            "loans": [],
+            "assets": []
+          }
+        ]
+      }
+    ],
+    "oracle": {
+      "report": "Red baseline confirmed: turn-2 get_profile returns empty members/entries because createPlatform builds a fresh profile with no snapshot reload; cli.mjs comment concedes this (cli-3). platform.mjs is supplied here, so the reload is unimplemented, not merely unverified. Second defect: cli.mjs SESSION_SLUG_RE accepts uppercase, dot and underscore, but session.mjs ID_RE rejects them, so CLI-accepted slugs throw at append. No test source was supplied, so no exact test name can be cited.",
+      "checks": [
+        {
+          "path": "1.history.0.content",
+          "expected": "你好，我係 Alex，1990 年出世，角色係 self，每月人工 50000 港元。"
+        },
+        {
+          "path": "1.history.1.content",
+          "expected": "已記錄：成員 m1（Alex，1990，self）同每月收入 e1（50000 HKD）。"
+        },
+        {
+          "path": "1.history.2.content",
+          "expected": "而家個 profile 有咩成員同收入？"
+        },
+        {
+          "path": "1.results.0.baseCurrency",
+          "expected": "HKD"
+        },
+        {
+          "path": "1.results.0.members.0.id",
+          "expected": "m1"
+        },
+        {
+          "path": "1.results.0.members.0.name",
+          "expected": "Alex"
+        },
+        {
+          "path": "1.results.0.members.0.birthYear",
+          "expected": "1990"
+        },
+        {
+          "path": "1.results.0.members.0.role",
+          "expected": "self"
+        },
+        {
+          "path": "1.results.0.entries.0.id",
+          "expected": "e1"
+        },
+        {
+          "path": "1.results.0.entries.0.kind",
+          "expected": "income"
+        },
+        {
+          "path": "1.results.0.entries.0.category",
+          "expected": "salary"
+        },
+        {
+          "path": "1.results.0.entries.0.amount",
+          "expected": "50000"
+        },
+        {
+          "path": "1.results.0.entries.0.currency",
+          "expected": "HKD"
+        },
+        {
+          "path": "1.results.0.entries.0.memberId",
+          "expected": "m1"
+        },
+        {
+          "path": "1.results.0.entries.0.currencyAssumed",
+          "expected": "false"
+        }
+      ]
+    },
+    "failed": [
+      {
+        "path": "1.results.0.members.0.id",
+        "expected": "m1"
+      },
+      {
+        "path": "1.results.0.members.0.name",
+        "expected": "Alex"
+      },
+      {
+        "path": "1.results.0.members.0.birthYear",
+        "expected": "1990"
+      },
+      {
+        "path": "1.results.0.members.0.role",
+        "expected": "self"
+      },
+      {
+        "path": "1.results.0.entries.0.id",
+        "expected": "e1"
+      },
+      {
+        "path": "1.results.0.entries.0.kind",
+        "expected": "income"
+      },
+      {
+        "path": "1.results.0.entries.0.category",
+        "expected": "salary"
+      },
+      {
+        "path": "1.results.0.entries.0.amount",
+        "expected": "50000"
+      },
+      {
+        "path": "1.results.0.entries.0.currency",
+        "expected": "HKD"
+      },
+      {
+        "path": "1.results.0.entries.0.memberId",
+        "expected": "m1"
+      },
+      {
+        "path": "1.results.0.entries.0.currencyAssumed",
+        "expected": "false"
+      }
+    ],
+    "review": {
+      "result": {
+        "report": "PASS. Defect is real: src/platform.mjs createPlatform builds a fresh profile and onboard never reloads a snapshot, so turn-2 get_profile is empty (oracle red baseline). Test is valid: history checks assert real prior user/assistant messages (passed), profile checks assert m1 fields and e1 income fields (failed). Write scope ['platform'] is minimal and feasible—platform.mjs can replay persisted assistant toolCalls into a rebuilt profile before runAgent; cli.mjs restore path already correct. Caveat: no test source supplied, so no exact test name citable; cli.mjs SESSION_SLUG_RE vs session.mjs ID_RE mismatch is out of scope.",
+        "verdict": "PASS"
+      },
+      "references": [
+        {
+          "path": "docs/product-brief.md",
+          "sha256": "d82c00137d9a2f6a64fe74571138c035ba81319c0f90fece32dbd82bb606c5de"
+        },
+        {
+          "path": "docs/living/requirements.md",
+          "sha256": "4c660675623ce1159d9eb89a9c6d53e1fff6c56f637bbd3fa46f39f3a11313ed"
+        },
+        {
+          "path": "docs/living/decisions.md",
+          "sha256": "ae88a5dad4a512b487968b52bbb030bab1cd137e139168193efa8449ff5cbe16"
+        },
+        {
+          "path": "docs/living/capabilities.md",
+          "sha256": "91fab4de09f7a58112e59a682fb5253859a147cfea69988bbd24cc74e26f4342"
+        },
+        {
+          "path": "docs/living/issues.md",
+          "sha256": "187f7a36710110f035e680090b51f5fb3f9e9a7b0b568866d1ab2ec820dc3d14"
+        }
+      ],
+      "usage": {
+        "completion_tokens": 7365,
+        "prompt_tokens": 12074,
+        "total_tokens": 19439,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "model": "qwen4",
+      "attempts": [
+        {
+          "id": "fb9b09a4-b443-4b70-80bd-f964d5c93ff8",
+          "role": "review",
+          "goal": "northstar-core",
+          "pid": 10900,
+          "stage": "whole",
+          "attempt": 0,
+          "tokens": 32768,
+          "seconds": 3811,
+          "effort": "xhigh",
+          "reason": "planning or independent review",
+          "sprint": "ns21-cli-3-50b77a",
+          "task": "regression-review",
+          "status": "stop",
+          "ms": 447468,
+          "usage": {
+            "completion_tokens": 7365,
+            "prompt_tokens": 12074,
+            "total_tokens": 19439,
+            "prompt_tokens_details": {
+              "cached_tokens": 0
+            }
+          },
+          "tps": 16,
+          "chunks": 7342
+        }
+      ],
+      "effort": "xhigh",
+      "role": "review",
+      "at": "2026-12-21T16:27:22.480Z"
+    }
+  }
+]

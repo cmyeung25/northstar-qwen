@@ -1,0 +1,329 @@
+{
+  "id": "savings-smoke",
+  "goal": "Fix monthly savings for a library caller. Synthetic amounts in HKD.",
+  "demo": true,
+  "chief": {
+    "result": {
+      "report": "Single obvious edit. Create `savings.mjs` exporting `savings(monthlyIncome, annualCost)` returning `monthlyIncome - annualCost / 12`. No validation, no rounding, deficits allowed. Write `savings.test.mjs` covering: positive surplus, deficit, zero, large values. Run `node --check savings.mjs` then `node --test savings.test.mjs`. No dependencies or risks identified. Proceed to implementation."
+    },
+    "usage": {
+      "completion_tokens": 97,
+      "prompt_tokens": 392,
+      "total_tokens": 489,
+      "prompt_tokens_details": {
+        "cached_tokens": 255
+      }
+    },
+    "model": "qwen4",
+    "role": "chief",
+    "at": "2026-12-20T15:28:20.239Z"
+  },
+  "tasks": [
+    {
+      "id": "cash",
+      "criteria": [
+        "Export function savings(monthlyIncome, annualCost) from savings.mjs. Inputs are finite nonnegative numbers. Return monthlyIncome minus annualCost divided by 12, no rounding. Deficits allowed. No input validation needed."
+      ],
+      "files": [
+        "savings.mjs"
+      ],
+      "checks": [
+        [
+          "node",
+          "--check",
+          "savings.mjs"
+        ],
+        [
+          "node",
+          "--test",
+          "savings.test.mjs"
+        ]
+      ],
+      "depends": [],
+      "priority": 0,
+      "phase": "done",
+      "bugs": [
+        {
+          "id": "cash-1",
+          "reason": {
+            "report": "Acceptance requires `monthlyIncome - annualCost / 12`. Implementation returns `monthlyIncome - annualCost` (no division by 12). Test 1: expected 10000, got −12000. Test 3: expected −100, got −2300. Test 4: expected 49.75, got 47. Three of five tests fail. Fix: change return to `monthlyIncome - annualCost / 12`.",
+            "errors": [
+              {
+                "argv": [
+                  "node",
+                  "--test",
+                  "savings.test.mjs"
+                ],
+                "exit": 1,
+                "signal": null,
+                "output": "TAP version 13\n# Subtest: monthly 12000 annual 24000 expected 10000\nnot ok 1 - monthly 12000 annual 24000 expected 10000\n  ---\n  duration_ms: 2.1548\n  type: 'test'\n  location: 'Z:\\\\northstar-qwen\\\\.agile\\\\runs\\\\savings-smoke\\\\sample\\\\savings.test.mjs:5:3'\n  failureType: 'testCodeFailure'\n  error: |-\n    Expected values to be strictly equal:\n    \n    -12000 !== 10000\n    \n  code: 'ERR_ASSERTION'\n  name: 'AssertionError'\n  expected: 10000\n  actual: -12000\n  operator: 'strictEqual'\n  stack: |-\n    TestContext.<anonymous> (file:///Z:/northstar-qwen/.agile/runs/savings-smoke/sample/savings.test.mjs:5:75)\n    Test.runInAsyncScope (node:async_hooks:214:14)\n    Test.run (node:internal/test_runner/test:1047:25)\n    Test.start (node:internal/test_runner/test:944:17)\n    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)\n  ...\n# Subtest: monthly 0 annual 0 expected 0\nok 2 - monthly 0 annual 0 expected 0\n  ---\n  duration_ms: 0.2981\n  type: 'test'\n  ...\n# Subtest: monthly 100 annual 2400 expected -100\nnot ok 3 - monthly 100 annual 2400 expected -100\n  ---\n  duration_ms: 0.316\n  type: 'test'\n  location: 'Z:\\\\northstar-qwen\\\\.agile\\\\runs\\\\savings-smoke\\\\sample\\\\savings.test.mjs:5:3'\n  failureType: 'testCodeFailure'\n  error: |-\n    Expected values to be strictly equal:\n    \n    -2300 !== -100\n    \n  code: 'ERR_ASSERTION'\n  name: 'AssertionError'\n  expected: -100\n  actual: -2300\n  operator: 'strictEqual'\n  stack: |-\n    TestContext.<anonymous> (file:///Z:/northstar-qwen/.agile/runs/savings-smoke/sample/savings.test.mjs:5:75)\n    Test.runInAsyncScope (node:async_hooks:214:14)\n    Test.run (node:internal/test_runner/test:1047:25)\n    Test.processPendingSubtests (node:internal/test_runner/test:744:18)\n    Test.postRun (node:internal/test_runner/test:1173:19)\n    Test.run (node:internal/test_runner/test:1101:12)\n    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)\n  ...\n# Subtest: monthly 50 annual 3 expected 49.75\nnot ok 4 - monthly 50 annual 3 expected 49.75\n  ---\n  duration_ms: 0.2782\n  type: 'test'\n  location: 'Z:\\\\northstar-qwen\\\\.agile\\\\runs\\\\savings-smoke\\\\sample\\\\savings.test.mjs:5:3'\n  failureType: 'testCodeFailure'\n  error: |-\n    Expected values to be strictly equal:\n    \n    47 !== 49.75\n    \n  code: 'ERR_ASSERTION'\n  name: 'AssertionError'\n  expected: 49.75\n  actual: 47\n  operator: 'strictEqual'\n  stack: |-\n    TestContext.<anonymous> (file:///Z:/northstar-qwen/.agile/runs/savings-smoke/sample/savings.test.mjs:5:75)\n    Test.runInAsyncScope (node:async_hooks:214:14)\n    Test.run (node:internal/test_runner/test:1047:25)\n    Test.processPendingSubtests (node:internal/test_runner/test:744:18)\n    Test.postRun (node:internal/test_runner/test:1173:19)\n    Test.run (node:internal/test_runner/test:1101:12)\n    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)\n  ...\n# Subtest: monthly 123 annual 0 expected 123\nok 5 - monthly 123 annual 0 expected 123\n  ---\n  duration_ms: 0.1723\n  type: 'test'\n  ...\n1..5\n# tests 5\n# suites 0\n# pass 2\n# fail 3\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 180.4486\n",
+                "ok": false
+              }
+            ]
+          },
+          "attempt": 0,
+          "at": "2026-12-20T15:29:23.779Z"
+        }
+      ],
+      "repairs": 1,
+      "history": [
+        {
+          "phase": "ba",
+          "stamp": "9032b63877e74d95cea4a8e2119e8a98f798baaa3e07bf0fcc6c6773038be101",
+          "at": "2026-12-20T15:28:20.364Z",
+          "answer": {
+            "result": {
+              "report": "**User Stories & Acceptance Criteria**\n\nUS: Library caller computes monthly savings from income and annual cost.\n\nAC1: `savings(10000, 24000)` returns `10000 - 24000/12 = 8000`.\nAC2: `savings(1000, 24000)` returns `1000 - 24000/12 = -1000` (deficit).\nAC3: `savings(0, 0)` returns `0`.\nAC4: No rounding applied; `savings(1000, 100)` returns `991.666…`.\n\n**Edge Cases**: Zero income, zero cost, very large values, annualCost not divisible by 12.\n\n**Bug Identified**: Current `savings.mjs` returns `monthlyIncome - annualCost` (no `/12`). Plan correctly specifies `monthlyIncome - annualCost / 12`.\n\n**Missing Data / Assumptions**:\n- Currency is HKD per goal; function is currency-agnostic (no unit in code).\n- \"Finite nonnegative\" stated in acceptance but plan says \"no validation\" — contradiction. Plan wins; caller guarantees inputs.\n- No rounding mode specified; raw JS division is fine per AC.\n\n**Conflict**: Acceptance says \"Inputs are finite nonnegative numbers\" then \"No input validation needed.\" Interpreted as caller contract, not enforced in code."
+            },
+            "usage": {
+              "completion_tokens": 349,
+              "prompt_tokens": 461,
+              "total_tokens": 810,
+              "prompt_tokens_details": {
+                "cached_tokens": 0
+              }
+            },
+            "model": "qwen4",
+            "role": "ba",
+            "at": "2026-12-20T15:28:43.338Z"
+          }
+        },
+        {
+          "phase": "designer",
+          "stamp": "9032b63877e74d95cea4a8e2119e8a98f798baaa3e07bf0fcc6c6773038be101",
+          "at": "2026-12-20T15:28:43.350Z",
+          "answer": {
+            "result": {
+              "report": "**Bug confirmed.** `savings.mjs` returns `monthlyIncome - annualCost`; missing `/ 12` on annualCost. Plan and AC1–AC4 are consistent with `monthlyIncome - annualCost / 12`. **Conflict resolved:** \"finite nonnegative\" is a caller contract, not enforced in code—plan's \"no validation\" governs. **No unknowns.** Single-line fix; no dependencies, no risks. Proceed with plan as stated."
+            },
+            "usage": {
+              "completion_tokens": 103,
+              "prompt_tokens": 810,
+              "total_tokens": 913,
+              "prompt_tokens_details": {
+                "cached_tokens": 0
+              }
+            },
+            "model": "qwen4",
+            "role": "designer",
+            "at": "2026-12-20T15:28:53.918Z"
+          }
+        },
+        {
+          "phase": "lead",
+          "stamp": "9032b63877e74d95cea4a8e2119e8a98f798baaa3e07bf0fcc6c6773038be101",
+          "at": "2026-12-20T15:28:53.924Z",
+          "answer": {
+            "result": {
+              "report": "**Bug:** `savings.mjs` returns `monthlyIncome - annualCost`; missing `/12` on `annualCost`. **Fix:** single-line change to `monthlyIncome - annualCost / 12`. **Contract:** caller guarantees finite nonnegative inputs; no validation in function. **Reversible:** yes, trivial revert. **Testable:** four cases (surplus, deficit, zero, non-divisible-by-12) cover all ACs. **Downside:** none identified. **Steps:** 1) Edit `savings.mjs` return expression. 2) Write `savings.test.mjs` with four assertions. 3) `node --check` then `node --test`. No migration, no dependencies, no readers/writers affected beyond the single export."
+            },
+            "usage": {
+              "completion_tokens": 169,
+              "prompt_tokens": 905,
+              "total_tokens": 1074,
+              "prompt_tokens_details": {
+                "cached_tokens": 0
+              }
+            },
+            "model": "qwen4",
+            "role": "lead",
+            "at": "2026-12-20T15:29:08.133Z"
+          }
+        },
+        {
+          "phase": "qa",
+          "stamp": "9032b63877e74d95cea4a8e2119e8a98f798baaa3e07bf0fcc6c6773038be101",
+          "at": "2026-12-20T15:29:08.140Z",
+          "checks": [
+            {
+              "argv": [
+                "node",
+                "--check",
+                "savings.mjs"
+              ],
+              "exit": 0,
+              "signal": null,
+              "output": "",
+              "ok": true
+            },
+            {
+              "argv": [
+                "node",
+                "--test",
+                "savings.test.mjs"
+              ],
+              "exit": 1,
+              "signal": null,
+              "output": "TAP version 13\n# Subtest: monthly 12000 annual 24000 expected 10000\nnot ok 1 - monthly 12000 annual 24000 expected 10000\n  ---\n  duration_ms: 2.1548\n  type: 'test'\n  location: 'Z:\\\\northstar-qwen\\\\.agile\\\\runs\\\\savings-smoke\\\\sample\\\\savings.test.mjs:5:3'\n  failureType: 'testCodeFailure'\n  error: |-\n    Expected values to be strictly equal:\n    \n    -12000 !== 10000\n    \n  code: 'ERR_ASSERTION'\n  name: 'AssertionError'\n  expected: 10000\n  actual: -12000\n  operator: 'strictEqual'\n  stack: |-\n    TestContext.<anonymous> (file:///Z:/northstar-qwen/.agile/runs/savings-smoke/sample/savings.test.mjs:5:75)\n    Test.runInAsyncScope (node:async_hooks:214:14)\n    Test.run (node:internal/test_runner/test:1047:25)\n    Test.start (node:internal/test_runner/test:944:17)\n    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)\n  ...\n# Subtest: monthly 0 annual 0 expected 0\nok 2 - monthly 0 annual 0 expected 0\n  ---\n  duration_ms: 0.2981\n  type: 'test'\n  ...\n# Subtest: monthly 100 annual 2400 expected -100\nnot ok 3 - monthly 100 annual 2400 expected -100\n  ---\n  duration_ms: 0.316\n  type: 'test'\n  location: 'Z:\\\\northstar-qwen\\\\.agile\\\\runs\\\\savings-smoke\\\\sample\\\\savings.test.mjs:5:3'\n  failureType: 'testCodeFailure'\n  error: |-\n    Expected values to be strictly equal:\n    \n    -2300 !== -100\n    \n  code: 'ERR_ASSERTION'\n  name: 'AssertionError'\n  expected: -100\n  actual: -2300\n  operator: 'strictEqual'\n  stack: |-\n    TestContext.<anonymous> (file:///Z:/northstar-qwen/.agile/runs/savings-smoke/sample/savings.test.mjs:5:75)\n    Test.runInAsyncScope (node:async_hooks:214:14)\n    Test.run (node:internal/test_runner/test:1047:25)\n    Test.processPendingSubtests (node:internal/test_runner/test:744:18)\n    Test.postRun (node:internal/test_runner/test:1173:19)\n    Test.run (node:internal/test_runner/test:1101:12)\n    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)\n  ...\n# Subtest: monthly 50 annual 3 expected 49.75\nnot ok 4 - monthly 50 annual 3 expected 49.75\n  ---\n  duration_ms: 0.2782\n  type: 'test'\n  location: 'Z:\\\\northstar-qwen\\\\.agile\\\\runs\\\\savings-smoke\\\\sample\\\\savings.test.mjs:5:3'\n  failureType: 'testCodeFailure'\n  error: |-\n    Expected values to be strictly equal:\n    \n    47 !== 49.75\n    \n  code: 'ERR_ASSERTION'\n  name: 'AssertionError'\n  expected: 49.75\n  actual: 47\n  operator: 'strictEqual'\n  stack: |-\n    TestContext.<anonymous> (file:///Z:/northstar-qwen/.agile/runs/savings-smoke/sample/savings.test.mjs:5:75)\n    Test.runInAsyncScope (node:async_hooks:214:14)\n    Test.run (node:internal/test_runner/test:1047:25)\n    Test.processPendingSubtests (node:internal/test_runner/test:744:18)\n    Test.postRun (node:internal/test_runner/test:1173:19)\n    Test.run (node:internal/test_runner/test:1101:12)\n    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)\n  ...\n# Subtest: monthly 123 annual 0 expected 123\nok 5 - monthly 123 annual 0 expected 123\n  ---\n  duration_ms: 0.1723\n  type: 'test'\n  ...\n1..5\n# tests 5\n# suites 0\n# pass 2\n# fail 3\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 180.4486\n",
+              "ok": false
+            }
+          ],
+          "answer": {
+            "result": {
+              "report": "Acceptance requires `monthlyIncome - annualCost / 12`. Implementation returns `monthlyIncome - annualCost` (no division by 12). Test 1: expected 10000, got −12000. Test 3: expected −100, got −2300. Test 4: expected 49.75, got 47. Three of five tests fail. Fix: change return to `monthlyIncome - annualCost / 12`.",
+              "verdict": "FAIL"
+            },
+            "usage": {
+              "completion_tokens": 117,
+              "prompt_tokens": 1696,
+              "total_tokens": 1813,
+              "prompt_tokens_details": {
+                "cached_tokens": 0
+              }
+            },
+            "model": "qwen4",
+            "role": "qa",
+            "at": "2026-12-20T15:29:23.778Z"
+          }
+        },
+        {
+          "phase": "dev",
+          "stamp": "9032b63877e74d95cea4a8e2119e8a98f798baaa3e07bf0fcc6c6773038be101",
+          "at": "2026-12-20T15:29:23.784Z",
+          "answer": {
+            "result": {
+              "report": "Bug: `savings.mjs` returned `monthlyIncome - annualCost` without dividing `annualCost` by 12. Fix: changed return expression to `monthlyIncome - annualCost / 12`. This satisfies all four ACs (surplus, deficit, zero, non-divisible). No validation added per plan. Single-line change, no dependencies.",
+              "file0": "export function savings(monthlyIncome, annualCost) {\n  return monthlyIncome - annualCost / 12;\n}\n"
+            },
+            "usage": {
+              "completion_tokens": 110,
+              "prompt_tokens": 2422,
+              "total_tokens": 2532,
+              "prompt_tokens_details": {
+                "cached_tokens": 0
+              }
+            },
+            "model": "qwen4",
+            "role": "dev",
+            "at": "2026-12-20T15:29:41.168Z"
+          },
+          "original": {
+            "savings.mjs": "export function savings(monthlyIncome, annualCost) { return monthlyIncome - annualCost }\r\n"
+          }
+        },
+        {
+          "phase": "qa",
+          "stamp": "492adc144a51df79acfdf4e7361c5012119f1a4bde200959b53eb17fd1057eff",
+          "at": "2026-12-20T15:29:41.181Z",
+          "checks": [
+            {
+              "argv": [
+                "node",
+                "--check",
+                "savings.mjs"
+              ],
+              "exit": 0,
+              "signal": null,
+              "output": "",
+              "ok": true
+            },
+            {
+              "argv": [
+                "node",
+                "--test",
+                "savings.test.mjs"
+              ],
+              "exit": 0,
+              "signal": null,
+              "output": "TAP version 13\n# Subtest: monthly 12000 annual 24000 expected 10000\nok 1 - monthly 12000 annual 24000 expected 10000\n  ---\n  duration_ms: 0.9935\n  type: 'test'\n  ...\n# Subtest: monthly 0 annual 0 expected 0\nok 2 - monthly 0 annual 0 expected 0\n  ---\n  duration_ms: 0.9023\n  type: 'test'\n  ...\n# Subtest: monthly 100 annual 2400 expected -100\nok 3 - monthly 100 annual 2400 expected -100\n  ---\n  duration_ms: 0.1263\n  type: 'test'\n  ...\n# Subtest: monthly 50 annual 3 expected 49.75\nok 4 - monthly 50 annual 3 expected 49.75\n  ---\n  duration_ms: 0.1256\n  type: 'test'\n  ...\n# Subtest: monthly 123 annual 0 expected 123\nok 5 - monthly 123 annual 0 expected 123\n  ---\n  duration_ms: 0.2286\n  type: 'test'\n  ...\n1..5\n# tests 5\n# suites 0\n# pass 5\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 161.3567\n",
+              "ok": true
+            }
+          ],
+          "answer": {
+            "result": {
+              "report": "All 5 tests pass and cover surplus, zero, deficit, fractional, and zero-cost cases. However, the acceptance criterion requires the function to be a named export from savings.mjs. The file uses `export function savings` (named export), which is correct. Independent check: savings(12000,24000)=12000-2000=10000 ✓; savings(100,2400)=100-200=-100 ✓; savings(50,3)=50-0.25=49.75 ✓. No rounding applied. Deficits allowed. No validation needed. All criteria met.",
+              "verdict": "PASS"
+            },
+            "usage": {
+              "completion_tokens": 160,
+              "prompt_tokens": 874,
+              "total_tokens": 1034,
+              "prompt_tokens_details": {
+                "cached_tokens": 0
+              }
+            },
+            "model": "qwen4",
+            "role": "qa",
+            "at": "2026-12-20T15:29:54.904Z"
+          }
+        },
+        {
+          "phase": "review",
+          "stamp": "492adc144a51df79acfdf4e7361c5012119f1a4bde200959b53eb17fd1057eff",
+          "at": "2026-12-20T15:29:54.912Z",
+          "checks": [
+            {
+              "argv": [
+                "node",
+                "--check",
+                "savings.mjs"
+              ],
+              "exit": 0,
+              "signal": null,
+              "output": "",
+              "ok": true
+            },
+            {
+              "argv": [
+                "node",
+                "--test",
+                "savings.test.mjs"
+              ],
+              "exit": 0,
+              "signal": null,
+              "output": "TAP version 13\n# Subtest: monthly 12000 annual 24000 expected 10000\nok 1 - monthly 12000 annual 24000 expected 10000\n  ---\n  duration_ms: 1.2461\n  type: 'test'\n  ...\n# Subtest: monthly 0 annual 0 expected 0\nok 2 - monthly 0 annual 0 expected 0\n  ---\n  duration_ms: 1.8004\n  type: 'test'\n  ...\n# Subtest: monthly 100 annual 2400 expected -100\nok 3 - monthly 100 annual 2400 expected -100\n  ---\n  duration_ms: 0.2993\n  type: 'test'\n  ...\n# Subtest: monthly 50 annual 3 expected 49.75\nok 4 - monthly 50 annual 3 expected 49.75\n  ---\n  duration_ms: 0.1902\n  type: 'test'\n  ...\n# Subtest: monthly 123 annual 0 expected 123\nok 5 - monthly 123 annual 0 expected 123\n  ---\n  duration_ms: 0.3396\n  type: 'test'\n  ...\n1..5\n# tests 5\n# suites 0\n# pass 5\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 184.7491\n",
+              "ok": true
+            }
+          ],
+          "answer": {
+            "result": {
+              "report": "All acceptance criteria verified. (1) `savings` is exported from `savings.mjs`. (2) Formula `monthlyIncome - annualCost / 12` matches spec; operator precedence correct. (3) No rounding applied (test 4: 49.75 exact). (4) Deficits allowed (test 3: -100). (5) No input validation present. (6) Syntax check and all 5 tests pass. Independent hand-check: 12000−24000/12=10000 ✓; 100−2400/12=−100 ✓; 50−3/12=49.75 ✓. No missing evidence or regressions.",
+              "verdict": "PASS"
+            },
+            "usage": {
+              "completion_tokens": 176,
+              "prompt_tokens": 883,
+              "total_tokens": 1059,
+              "prompt_tokens_details": {
+                "cached_tokens": 0
+              }
+            },
+            "model": "qwen4",
+            "role": "review",
+            "at": "2026-12-20T15:30:09.604Z"
+          }
+        }
+      ],
+      "digest": "492adc144a51df79acfdf4e7361c5012119f1a4bde200959b53eb17fd1057eff"
+    }
+  ],
+  "regression": [
+    {
+      "id": "cash",
+      "checks": [
+        {
+          "argv": [
+            "node",
+            "--check",
+            "savings.mjs"
+          ],
+          "exit": 0,
+          "signal": null,
+          "output": "",
+          "ok": true
+        },
+        {
+          "argv": [
+            "node",
+            "--test",
+            "savings.test.mjs"
+          ],
+          "exit": 0,
+          "signal": null,
+          "output": "TAP version 13\n# Subtest: monthly 12000 annual 24000 expected 10000\nok 1 - monthly 12000 annual 24000 expected 10000\n  ---\n  duration_ms: 1.3538\n  type: 'test'\n  ...\n# Subtest: monthly 0 annual 0 expected 0\nok 2 - monthly 0 annual 0 expected 0\n  ---\n  duration_ms: 1.1541\n  type: 'test'\n  ...\n# Subtest: monthly 100 annual 2400 expected -100\nok 3 - monthly 100 annual 2400 expected -100\n  ---\n  duration_ms: 0.1665\n  type: 'test'\n  ...\n# Subtest: monthly 50 annual 3 expected 49.75\nok 4 - monthly 50 annual 3 expected 49.75\n  ---\n  duration_ms: 0.1682\n  type: 'test'\n  ...\n# Subtest: monthly 123 annual 0 expected 123\nok 5 - monthly 123 annual 0 expected 123\n  ---\n  duration_ms: 0.3039\n  type: 'test'\n  ...\n1..5\n# tests 5\n# suites 0\n# pass 5\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 177.807\n",
+          "ok": true
+        }
+      ]
+    }
+  ]
+}

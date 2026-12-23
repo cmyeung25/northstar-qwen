@@ -1,0 +1,13 @@
+{
+  "pass": false,
+  "findings": [
+    "row 1：模型答「初步記錄咗你嘅收入 HK$32,000」，但 trace id 1 只有 set_base_currency 同 audit_profile，冇 set_income 呼叫，屬無證據宣稱已入檔（grounding 缺陷）。",
+    "row 2：add_expense 連續兩次被拒（「not an expense category: 總開支（待細分）」、「monthly_expenses」），開支最終冇寫入，核心「記錄開支」流程未驗證；工具回傳錯誤冇列出可用類別，模型只能盲試。",
+    "row 2：儲蓄率 8,000÷32,000 = 25% 數字本身正確，但係用未入檔的假設數字計算，且回答開頭重複上一輪整段內容（上下文殘留）。",
+    "row 4：年尾現金 300,000+960,000−540,000−84,000 = 636,000 HKD 算術正確；但 add_expense 四次全部失敗（monthly_living／annual_fees／living／monthly_expenses／annual_expenses），get_profile 顯示 entries 仍為空，收入 80,000 亦从未用 set_income 記錄。",
+    "row 5／6（baseline）：兩輪完全冇任何 tool_calls，未發現或調用任何工具；row 6 幣別更正為 CNY 只屬口頭，冇 currency 參數寫入，跨輪意圖與幣別更正能力屬未驗證。",
+    "row 3：session「other」get_profile 回傳空檔案，會話資料隔離正常，此項通過。"
+  ],
+  "target": "expense_category_schema",
+  "repair": "在 add_expense 的 tool schema 內明列 allowed expense category 枚舉（例如 housing/food/transport/insurance/other），並令錯誤訊息回傳 valid categories 清單；同時在 harness 斷言「宣稱已記錄」前必須有對應 set_income/add_expense 成功回傳，否則判 fail。"
+}

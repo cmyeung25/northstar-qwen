@@ -1,0 +1,4 @@
+{"seq":1,"role":"user","content":"早晨，你記得我收入嗎？"}
+{"seq":2,"role":"assistant","content":"早晨！等我幫你查返档案先。","toolCalls":[{"id":"gJDxr6pahNetGe41EUVNa6Os1NAUQ0L6","name":"get_profile","arguments":{}}]}
+{"seq":3,"role":"tool","tool_call_id":"gJDxr6pahNetGe41EUVNa6Os1NAUQ0L6","content":"{\"baseCurrency\":\"HKD\",\"config\":{},\"members\":[],\"entries\":[],\"loans\":[],\"assets\":[]}"}
+{"seq":4,"role":"assistant","content":"早晨！我查咗你嘅檔案，目前係空白嘅——未有任何成員、收入、支出、貸款或者資產記錄，所以未有存你嘅收入資料。\n\n不如而家開始記錄：請話我知你嘅收入金額同幣別（例如月薪 HKD 幾多），同埋屋企有幾多位成員，我幫你即刻登記。"}

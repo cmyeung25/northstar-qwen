@@ -1,0 +1,46 @@
+{
+  "at": "2026-12-23T11:56:24.952Z",
+  "proof": [
+    {
+      "id": "profile",
+      "criteria": [
+        "createProfile({baseCurrency='HKD', rates={}, config?}) wraps members, ledger and money (exposed as .money) and provides addMember (unique ids), setIncome (existing member only, currency defaults to base currency with currencyAssumed flag), addExpense (expense categories only; mode monthly/annual/one_off maps to ledger shapes), addLoan (validated through loanPayment), addAsset, setBaseCurrency, setRates, getProfile.",
+        "audit() returns {complete, missing} flagging: no members; self/spouse members without salary income (with memberId); no expense entries; entries with currencyAssumed (field currency_confirmation); entries with category 'other' (field expense_category). Every missing item carries a non-empty Traditional Chinese question string."
+      ],
+      "phase": "done",
+      "stamp": "987d43e23b5507553159541da2404b5cc1d3ff2d4b4a952157bbd0ad9ce34d9f",
+      "verified": true,
+      "review": "Both acceptance criteria verified against src/profile.mjs and 11/11 passing tests (node --test src/profile.test.mjs, exit 0). createProfile defaults, .money exposure, addMember uniqueness, setIncome existing-member check with currencyAssumed flag, addExpense expense-only categories and monthly/annual/one_off mapping, addLoan via loanPayment, setBaseCurrency/setRates, getProfile all present and tested. audit() flags members, income with memberId, expense, currency_confirmation, expense_category with non-empty zh-Hant questions (tests 7–10). Minor: usageGuide lists missing order [currency_confirmation, expense]; implementation emits [expense, currency_confirmation] — cosmetic, not an acceptance criterion."
+    }
+  ],
+  "results": [
+    {
+      "id": "profile",
+      "checks": [
+        {
+          "argv": [
+            "node",
+            "--check",
+            "src/profile.mjs"
+          ],
+          "exit": 0,
+          "signal": null,
+          "output": "",
+          "ok": true
+        },
+        {
+          "argv": [
+            "node",
+            "--test",
+            "src/profile.test.mjs"
+          ],
+          "exit": 0,
+          "signal": null,
+          "output": "TAP version 13\n# Subtest: addMember and duplicate rejection\nok 1 - addMember and duplicate rejection\n  ---\n  duration_ms: 4.0829\n  type: 'test'\n  ...\n# Subtest: setIncome requires existing member; currency defaults to base with assumed flag\nok 2 - setIncome requires existing member; currency defaults to base with assumed flag\n  ---\n  duration_ms: 1.2671\n  type: 'test'\n  ...\n# Subtest: setIncome explicit currency is not assumed\nok 3 - setIncome explicit currency is not assumed\n  ---\n  duration_ms: 1.1495\n  type: 'test'\n  ...\n# Subtest: addExpense validates category and mode shapes\nok 4 - addExpense validates category and mode shapes\n  ---\n  duration_ms: 2.0038\n  type: 'test'\n  ...\n# Subtest: addLoan validates via amortization\nok 5 - addLoan validates via amortization\n  ---\n  duration_ms: 1.5393\n  type: 'test'\n  ...\n# Subtest: addAsset stores currency\nok 6 - addAsset stores currency\n  ---\n  duration_ms: 2.1155\n  type: 'test'\n  ...\n# Subtest: audit: empty profile missing members\nok 7 - audit: empty profile missing members\n  ---\n  duration_ms: 1.1199\n  type: 'test'\n  ...\n# Subtest: audit: flags assumed currency and other-category expenses\nok 8 - audit: flags assumed currency and other-category expenses\n  ---\n  duration_ms: 0.8116\n  type: 'test'\n  ...\n# Subtest: audit: complete when everything explicit\nok 9 - audit: complete when everything explicit\n  ---\n  duration_ms: 1.3843\n  type: 'test'\n  ...\n# Subtest: audit: member without income flagged with memberId\nok 10 - audit: member without income flagged with memberId\n  ---\n  duration_ms: 4.5987\n  type: 'test'\n  ...\n# Subtest: setBaseCurrency and setRates\nok 11 - setBaseCurrency and setRates\n  ---\n  duration_ms: 1.2835\n  type: 'test'\n  ...\n1..11\n# tests 11\n# suites 0\n# pass 11\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 400.6784\n",
+          "ok": true
+        }
+      ]
+    }
+  ],
+  "ok": true
+}

@@ -1,0 +1,240 @@
+{
+  "id": "northstar-core-s3",
+  "goal": "North Star core: a deterministic family cashflow analysis engine plus the LLM harness, so a user can onboard a family profile through natural-language conversation with the local Qwen4 model. The engine covers family members with lifecycle rules (retirement stops salary income, education expenses from age 3 to 18, all configurable), a unified base currency (platform default HKD, overridable per client, rates injected as a table), income and expenses attributed to members or categories (salary, non-salary income, food, transport, travel, education, tax, loans, regular investments, housing, insurance, one-off life events), monthly and annual schedules, cashflow projection with optional-event scenarios, asset and liability (loan amortization) projection, and assessment metrics. The harness provides an OpenAI-compatible provider adapter with injectable transport, a tool registry with call logging, a JSONL session store, an agent loop and a CLI. Onboarding tools let the LLM fill the profile precisely from conversation and ask for missing data instead of inventing numbers. All sprint acceptance is deterministic and offline; live-model behavior is verified afterwards as a manual owner gate.\nCurrent sprint only: ledger\nBinding requirements: createLedger().addEntry validates and stores cashflow entries with deterministic ids e1, e2, ...; optional and approximate default false, note defaults to empty string. kind must match category: salary and non_salary_income are income-only; food, transport, travel, education, loan_payment, regular_investment, housing, insurance, tax, other are expense-only (export INCOME_CATEGORIES and EXPENSE_CATEGORIES). amount must be finite and greater than 0; currency must be a non-empty string. mode one_off requires date {year, month 1-12}; mode recurring requires schedule {frequency:'monthly'} or {frequency:'annual', month 1-12}; other mode values throw. listEntries filters by memberId, category and kind; entries() returns all; removeEntry(id) returns true/false.",
+  "ownerGoal": "northstar-core",
+  "demo": false,
+  "chief": {
+    "result": {
+      "report": "Plan (ledger, no deps): 1) src/ledger.mjs — export INCOME_CATEGORIES/EXPENSE_CATEGORIES; createLedger() with addEntry, entries, listEntries, removeEntry. 2) Validate order: kind↔category match, amount finite >0, currency non-empty string, mode/date/schedule shape; throw on mismatch. 3) Defaults: optional/approximate false, note ''. Ids e1,e2,... 4) src/ledger.test.mjs: happy path, each throw, filters, remove true/false. 5) Run node --check then node --test. Risks: ambiguous validation order — fail loudly, no silent coercion. Stop for decision if criteria conflict."
+    },
+    "usage": {
+      "completion_tokens": 237,
+      "prompt_tokens": 1089,
+      "total_tokens": 1326,
+      "prompt_tokens_details": {
+        "cached_tokens": 559
+      }
+    },
+    "model": "qwen4",
+    "role": "chief",
+    "at": "2026-12-20T19:11:50.113Z"
+  },
+  "tasks": [
+    {
+      "id": "ledger",
+      "criteria": [
+        "createLedger().addEntry validates and stores cashflow entries with deterministic ids e1, e2, ...; optional and approximate default false, note defaults to empty string.",
+        "kind must match category: salary and non_salary_income are income-only; food, transport, travel, education, loan_payment, regular_investment, housing, insurance, tax, other are expense-only (export INCOME_CATEGORIES and EXPENSE_CATEGORIES).",
+        "amount must be finite and greater than 0; currency must be a non-empty string.",
+        "mode one_off requires date {year, month 1-12}; mode recurring requires schedule {frequency:'monthly'} or {frequency:'annual', month 1-12}; other mode values throw.",
+        "listEntries filters by memberId, category and kind; entries() returns all; removeEntry(id) returns true/false."
+      ],
+      "files": [
+        "src/ledger.mjs"
+      ],
+      "context": [
+        "src/ledger.test.mjs"
+      ],
+      "checks": [
+        [
+          "node",
+          "--check",
+          "src/ledger.mjs"
+        ],
+        [
+          "node",
+          "--test",
+          "src/ledger.test.mjs"
+        ]
+      ],
+      "depends": [],
+      "priority": 0,
+      "phase": "done",
+      "bugs": [],
+      "repairs": 0,
+      "history": [
+        {
+          "phase": "ba",
+          "stamp": "de9c5e89307a9f81be3637071dfc5f1bbe0721c7e2a1fde74399f25c55b9278c",
+          "at": "2026-12-20T19:11:50.323Z",
+          "answer": {
+            "result": {
+              "report": "Stories: (1) As a user, addEntry stores validated entries with ids e1,e2…; defaults optional/approximate false, note ''. (2) As a user, invalid kind/category, amount≤0/non-finite, empty currency, bad mode/date/schedule throw. (3) As a user, listEntries filters memberId/category/kind; entries() all; removeEntry true/false.\nEdge cases: amount Infinity/'40000'; currency non-string; month 0/13; annual without month; unknown id remove; combined filters; id sequence after removal.\nUnknowns: filter combination semantics; whether stored entry echoes input fields; date year bounds; error types/messages. src/ledger.mjs absent — no observed behavior."
+            },
+            "usage": {
+              "completion_tokens": 186,
+              "prompt_tokens": 2608,
+              "total_tokens": 2794,
+              "prompt_tokens_details": {
+                "cached_tokens": 0
+              }
+            },
+            "model": "qwen4",
+            "role": "ba",
+            "at": "2026-12-20T19:12:12.363Z"
+          }
+        },
+        {
+          "phase": "designer",
+          "stamp": "de9c5e89307a9f81be3637071dfc5f1bbe0721c7e2a1fde74399f25c55b9278c",
+          "at": "2026-12-20T19:12:12.571Z",
+          "answer": {
+            "result": {
+              "report": "Caller flow: createLedger() → addEntry(input) → entries()/listEntries(filters) → removeEntry(id). Labels: kind, category, amount, currency, memberId, mode, date{year,month}, schedule{frequency,month}, optional, approximate, note. Error contract: addEntry throws on kind↔category mismatch, amount ≤0/non-finite, empty/non-string currency, mode other than one_off|recurring, missing/invalid date or schedule (test file). Empty states: entries() → []; removeEntry(unknown) → false. Unknowns (no evidence): error type/message, filter AND/OR semantics, id reuse after removal, year bounds — propose decisions before implementation."
+            },
+            "usage": {
+              "completion_tokens": 228,
+              "prompt_tokens": 2773,
+              "total_tokens": 3001,
+              "prompt_tokens_details": {
+                "cached_tokens": 0
+              }
+            },
+            "model": "qwen4",
+            "role": "designer",
+            "at": "2026-12-20T19:12:37.498Z"
+          }
+        },
+        {
+          "phase": "lead",
+          "stamp": "de9c5e89307a9f81be3637071dfc5f1bbe0721c7e2a1fde74399f25c55b9278c",
+          "at": "2026-12-20T19:12:37.693Z",
+          "answer": {
+            "result": {
+              "report": "Trace: no src/ledger.mjs; only ledger.test.mjs defines the contract. Proposal: in-memory array + monotonic counter (ids never reused after removeEntry — smallest reversible design; alternative id-from-length would collide, rejected). Filters AND-combined; entries() returns copies. addEntry validates kind↔category, finite amount>0, non-empty string currency, mode/date/schedule, then stores normalized entry with defaults optional/approximate false, note ''. No persistence, so no interrupted-save risk; failure mode is invalid input → throw before mutation. Steps: 1) constants+validation, 2) addEntry/defaults, 3) listEntries/removeEntry, 4) node --test. Downside: no durability; add store later if needed."
+            },
+            "usage": {
+              "completion_tokens": 238,
+              "prompt_tokens": 2911,
+              "total_tokens": 3149,
+              "prompt_tokens_details": {
+                "cached_tokens": 0
+              }
+            },
+            "model": "qwen4",
+            "role": "lead",
+            "at": "2026-12-20T19:13:04.632Z"
+          }
+        },
+        {
+          "phase": "dev",
+          "stamp": "de9c5e89307a9f81be3637071dfc5f1bbe0721c7e2a1fde74399f25c55b9278c",
+          "at": "2026-12-20T19:13:04.839Z",
+          "answer": {
+            "result": {
+              "report": "Proposed src/ledger.mjs: exports INCOME_CATEGORIES/EXPENSE_CATEGORIES, createLedger with monotonic id counter (no reuse), AND-combined filters, copies returned, validation throwing RangeError/TypeError before mutation. Decisions on unknowns: no year bounds, filters AND, ids never reused. Not run; no workspace access.",
+              "file0": "export const INCOME_CATEGORIES = ['salary', 'non_salary_income']\nexport const EXPENSE_CATEGORIES = ['food', 'transport', 'travel', 'education', 'loan_payment', 'regular_investment', 'housing', 'insurance', 'tax', 'other']\n\nconst ALL_CATEGORIES = new Set([...INCOME_CATEGORIES, ...EXPENSE_CATEGORIES])\nconst MODES = new Set(['one_off', 'recurring'])\n\nfunction isInt(n) {\n  return typeof n === 'number' && Number.isInteger(n)\n}\n\nfunction validateDate(date) {\n  if (date === undefined || date === null || typeof date !== 'object' || Array.isArray(date)) {\n    throw new TypeError('one_off entry requires a date object')\n  }\n  if (!isInt(date.year)) throw new TypeError('date.year must be an integer')\n  if (!isInt(date.month) || date.month < 1 || date.month > 12) {\n    throw new RangeError('date.month must be between 1 and 12')\n  }\n  return {year: date.year, month: date.month}\n}\n\nfunction validateSchedule(schedule) {\n  if (schedule === undefined || schedule === null || typeof schedule !== 'object' || Array.isArray(schedule)) {\n    throw new TypeError('recurring entry requires a schedule object')\n  }\n  if (schedule.frequency === 'monthly') {\n    return {frequency: 'monthly'}\n  }\n  if (schedule.frequency === 'annual') {\n    if (!isInt(schedule.month) || schedule.month < 1 || schedule.month > 12) {\n      throw new RangeError('annual schedule requires month between 1 and 12')\n    }\n    return {frequency: 'annual', month: schedule.month}\n  }\n  throw new RangeError('schedule.frequency must be monthly or annual')\n}\n\nexport function createLedger() {\n  const entries = []\n  let counter = 0\n\n  function addEntry(input) {\n    if (input === undefined || input === null || typeof input !== 'object') {\n      throw new TypeError('entry input must be an object')\n    }\n    const {kind, category, amount, currency, memberId, mode, date, schedule, optional, approximate, note} = input\n\n    if (!ALL_CATEGORIES.has(category)) {\n      throw new RangeError('unknown category: ' + String(category))\n    }\n    if (kind === 'income') {\n      if (!INCOME_CATEGORIES.includes(category)) {\n        throw new RangeError('category ' + category + ' is not an income category')\n      }\n    } else if (kind === 'expense') {\n      if (!EXPENSE_CATEGORIES.includes(category)) {\n        throw new RangeError('category ' + category + ' is not an expense category')\n      }\n    } else {\n      throw new RangeError('kind must be income or expense')\n    }\n\n    if (typeof amount !== 'number' || !Number.isFinite(amount) || amount <= 0) {\n      throw new RangeError('amount must be a finite number greater than 0')\n    }\n    if (typeof currency !== 'string' || currency.length === 0) {\n      throw new TypeError('currency must be a non-empty string')\n    }\n    if (memberId !== undefined && memberId !== null && typeof memberId !== 'string') {\n      throw new TypeError('memberId must be a string when provided')\n    }\n    if (!MODES.has(mode)) {\n      throw new RangeError('mode must be one_off or recurring')\n    }\n\n    let storedDate = null\n    let storedSchedule = null\n    if (mode === 'one_off') {\n      storedDate = validateDate(date)\n    } else {\n      storedSchedule = validateSchedule(schedule)\n    }\n\n    counter += 1\n    const entry = {\n      id: 'e' + counter,\n      kind,\n      category,\n      amount,\n      currency,\n      memberId: memberId === undefined ? null : memberId,\n      mode,\n      date: storedDate,\n      schedule: storedSchedule,\n      optional: optional === true,\n      approximate: approximate === true,\n      note: note === undefined ? '' : String(note)\n    }\n    entries.push(entry)\n    return {...entry}\n  }\n\n  function listEntries(filters) {\n    const f = filters === undefined || filters === null ? {} : filters\n    return entries.filter((e) => {\n      if (f.memberId !== undefined && e.memberId !== f.memberId) return false\n      if (f.category !== undefined && e.category !== f.category) return false\n      if (f.kind !== undefined && e.kind !== f.kind) return false\n      return true\n    }).map((e) => ({...e}))\n  }\n\n  function removeEntry(id) {\n    const idx = entries.findIndex((e) => e.id === id)\n    if (idx === -1) return false\n    entries.splice(idx, 1)\n    return true\n  }\n\n  return {\n    addEntry,\n    listEntries,\n    entries: () => entries.map((e) => ({...e})),\n    removeEntry\n  }\n}"
+            },
+            "usage": {
+              "completion_tokens": 1369,
+              "prompt_tokens": 2973,
+              "total_tokens": 4342,
+              "prompt_tokens_details": {
+                "cached_tokens": 0
+              }
+            },
+            "model": "qwen4",
+            "role": "dev",
+            "at": "2026-12-20T19:14:35.162Z"
+          },
+          "original": {
+            "src/ledger.mjs": null
+          }
+        },
+        {
+          "phase": "qa",
+          "stamp": "66a532b8d4d607e7590da3b40642c4e33ff8a3bf9fe4bcd3db802ea8419e7201",
+          "at": "2026-12-20T19:14:35.453Z",
+          "checks": [
+            {
+              "argv": [
+                "node",
+                "--check",
+                "src/ledger.mjs"
+              ],
+              "exit": 0,
+              "signal": null,
+              "output": "",
+              "ok": true
+            },
+            {
+              "argv": [
+                "node",
+                "--test",
+                "src/ledger.test.mjs"
+              ],
+              "exit": 0,
+              "signal": null,
+              "output": "TAP version 13\n# Subtest: category lists cover owner taxonomy\nok 1 - category lists cover owner taxonomy\n  ---\n  duration_ms: 2.3516\n  type: 'test'\n  ...\n# Subtest: addEntry stores with deterministic ids and defaults\nok 2 - addEntry stores with deterministic ids and defaults\n  ---\n  duration_ms: 0.5984\n  type: 'test'\n  ...\n# Subtest: rejects kind/category mismatch\nok 3 - rejects kind/category mismatch\n  ---\n  duration_ms: 0.4727\n  type: 'test'\n  ...\n# Subtest: rejects bad amount, currency or category\nok 4 - rejects bad amount, currency or category\n  ---\n  duration_ms: 0.3919\n  type: 'test'\n  ...\n# Subtest: one_off requires date with year and month\nok 5 - one_off requires date with year and month\n  ---\n  duration_ms: 0.5411\n  type: 'test'\n  ...\n# Subtest: recurring requires valid schedule\nok 6 - recurring requires valid schedule\n  ---\n  duration_ms: 0.3131\n  type: 'test'\n  ...\n# Subtest: mode must be one_off or recurring\nok 7 - mode must be one_off or recurring\n  ---\n  duration_ms: 0.2885\n  type: 'test'\n  ...\n# Subtest: listEntries filters and removeEntry works\nok 8 - listEntries filters and removeEntry works\n  ---\n  duration_ms: 0.4221\n  type: 'test'\n  ...\n1..8\n# tests 8\n# suites 0\n# pass 8\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 202.9007\n",
+              "ok": true
+            }
+          ],
+          "answer": {
+            "result": {
+              "report": "Audited src/ledger.mjs against the five acceptance items. All supported: ids e1,e2 via post-validation counter; optional/approximate coerced false, note ''; INCOME/EXPENSE_CATEGORIES exported and kind/category cross-checked; amount finite >0, currency non-empty string; one_off date month 1-12, recurring monthly or annual+month, other modes throw; listEntries filters memberId/category/kind, entries() all, removeEntry true/false. Independent negatives (amount 0/-5/NaN, month 13, frequency weekly/annual-without-month, kind mismatch) all throw. 8/8 tests pass offline. No demonstrable defect.",
+              "verdict": "PASS"
+            },
+            "usage": {
+              "completion_tokens": 583,
+              "prompt_tokens": 4222,
+              "total_tokens": 4805,
+              "prompt_tokens_details": {
+                "cached_tokens": 0
+              }
+            },
+            "model": "qwen4",
+            "role": "qa",
+            "at": "2026-12-20T19:15:27.708Z"
+          }
+        },
+        {
+          "phase": "review",
+          "stamp": "66a532b8d4d607e7590da3b40642c4e33ff8a3bf9fe4bcd3db802ea8419e7201",
+          "at": "2026-12-20T19:15:27.917Z",
+          "checks": [
+            {
+              "argv": [
+                "node",
+                "--check",
+                "src/ledger.mjs"
+              ],
+              "exit": 0,
+              "signal": null,
+              "output": "",
+              "ok": true
+            },
+            {
+              "argv": [
+                "node",
+                "--test",
+                "src/ledger.test.mjs"
+              ],
+              "exit": 0,
+              "signal": null,
+              "output": "TAP version 13\n# Subtest: category lists cover owner taxonomy\nok 1 - category lists cover owner taxonomy\n  ---\n  duration_ms: 2.5617\n  type: 'test'\n  ...\n# Subtest: addEntry stores with deterministic ids and defaults\nok 2 - addEntry stores with deterministic ids and defaults\n  ---\n  duration_ms: 0.5689\n  type: 'test'\n  ...\n# Subtest: rejects kind/category mismatch\nok 3 - rejects kind/category mismatch\n  ---\n  duration_ms: 0.4087\n  type: 'test'\n  ...\n# Subtest: rejects bad amount, currency or category\nok 4 - rejects bad amount, currency or category\n  ---\n  duration_ms: 0.3235\n  type: 'test'\n  ...\n# Subtest: one_off requires date with year and month\nok 5 - one_off requires date with year and month\n  ---\n  duration_ms: 0.4572\n  type: 'test'\n  ...\n# Subtest: recurring requires valid schedule\nok 6 - recurring requires valid schedule\n  ---\n  duration_ms: 0.2933\n  type: 'test'\n  ...\n# Subtest: mode must be one_off or recurring\nok 7 - mode must be one_off or recurring\n  ---\n  duration_ms: 0.2502\n  type: 'test'\n  ...\n# Subtest: listEntries filters and removeEntry works\nok 8 - listEntries filters and removeEntry works\n  ---\n  duration_ms: 0.3584\n  type: 'test'\n  ...\n1..8\n# tests 8\n# suites 0\n# pass 8\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 169.8958\n",
+              "ok": true
+            }
+          ],
+          "answer": {
+            "result": {
+              "report": "Audited src/ledger.mjs against all five criteria. Independent check: amount 0.5, currency 'USD', one_off {year:2026,month:12} yields id 'e1', optional/approximate false, note ''; month 13 and Infinity rejected; kind 'income' with 'other' throws; removeEntry('e9') false. Code paths match each criterion; exports present. Checks: node --check exit 0; node --test 8/8 pass, 0 fail, run against final source. Minor untested edges (non_salary_income acceptance, annual month 12) are covered by code inspection, not failures. No regressions or unit errors found.",
+              "verdict": "PASS"
+            },
+            "usage": {
+              "completion_tokens": 431,
+              "prompt_tokens": 4240,
+              "total_tokens": 4671,
+              "prompt_tokens_details": {
+                "cached_tokens": 0
+              }
+            },
+            "model": "qwen4",
+            "role": "review",
+            "at": "2026-12-20T19:16:10.293Z"
+          }
+        }
+      ],
+      "digest": "66a532b8d4d607e7590da3b40642c4e33ff8a3bf9fe4bcd3db802ea8419e7201"
+    }
+  ]
+}

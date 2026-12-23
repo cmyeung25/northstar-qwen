@@ -1,0 +1,47 @@
+{
+  "at": "2026-12-23T11:56:19.925Z",
+  "proof": [
+    {
+      "id": "session",
+      "criteria": [
+        "createSessionStore({dir}) persists messages as JSONL files named <sessionId>.jsonl; session ids must match ^[a-z][a-z0-9-]{0,49}$ and roles must be system/user/assistant/tool, otherwise SessionError is thrown.",
+        "append(sessionId, message) returns {seq, ...message} with per-session increasing seq (continues across store instances); load(sessionId) returns entries in order, empty array when missing, skips blank lines and throws SessionError on corrupt JSON.",
+        "listSessions() returns sorted session ids."
+      ],
+      "phase": "done",
+      "stamp": "fde41eb178434e15df51683a93569e89ea899ec18a3a3cccc98a15332370e865",
+      "verified": true,
+      "review": "All three criteria are supported by the literal source. ID_RE matches the specified regex; ROLES covers system/user/assistant/tool; append returns {seq,...message} with seq derived from max existing seq, so it continues across store instances (test 8). load returns parsed entries in order, skips blank lines, returns [] when the file is missing, and throws SessionError on corrupt JSON (tests 3, 7). listSessions filters .jsonl and sorts (test 6). Independent check: 'a' + 49 chars is accepted, 'Bad ID!' and '../etc' rejected. 8/8 tests pass against the delivered file. Minor gap: no test asserts the on-disk filename, though fileFor is explicit."
+    }
+  ],
+  "results": [
+    {
+      "id": "session",
+      "checks": [
+        {
+          "argv": [
+            "node",
+            "--check",
+            "src/session.mjs"
+          ],
+          "exit": 0,
+          "signal": null,
+          "output": "",
+          "ok": true
+        },
+        {
+          "argv": [
+            "node",
+            "--test",
+            "src/session.test.mjs"
+          ],
+          "exit": 0,
+          "signal": null,
+          "output": "TAP version 13\n# Subtest: append and load round trip in order\nok 1 - append and load round trip in order\n  ---\n  duration_ms: 18.7768\n  type: 'test'\n  ...\n# Subtest: tool message fields persist\nok 2 - tool message fields persist\n  ---\n  duration_ms: 6.8193\n  type: 'test'\n  ...\n# Subtest: load missing session returns empty\nok 3 - load missing session returns empty\n  ---\n  duration_ms: 1.5173\n  type: 'test'\n  ...\n# Subtest: invalid session id throws\nok 4 - invalid session id throws\n  ---\n  duration_ms: 2.2037\n  type: 'test'\n  ...\n# Subtest: invalid role throws\nok 5 - invalid role throws\n  ---\n  duration_ms: 1.6435\n  type: 'test'\n  ...\n# Subtest: listSessions sorted\nok 6 - listSessions sorted\n  ---\n  duration_ms: 4.0262\n  type: 'test'\n  ...\n# Subtest: corrupt line throws\nok 7 - corrupt line throws\n  ---\n  duration_ms: 6.6198\n  type: 'test'\n  ...\n# Subtest: seq continues after reopening existing file\nok 8 - seq continues after reopening existing file\n  ---\n  duration_ms: 7.8186\n  type: 'test'\n  ...\n1..8\n# tests 8\n# suites 0\n# pass 8\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 367.3941\n",
+          "ok": true
+        }
+      ]
+    }
+  ],
+  "ok": true
+}

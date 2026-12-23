@@ -1,0 +1,8 @@
+{
+  "question": "The SYSTEM_PROMPT grounding fix is accepted deterministically, but the live QA21 gate has not been re-run against the fixed build. Per docs/product-brief.md, capabilities without live evidence are unverified, and docs/living/decisions.md blocks product acceptance. You previously confirmed 'Repeat acceptance after review.' Do you approve re-running the QA21 live gate against the current build to verify the fix, or do you require additional hardening (e.g., add_expense error listing valid categories) first?",
+  "choices": {
+    "continue": "Keep the existing owner contract and proceed"
+  },
+  "reason": "The deterministic fix addresses the root cause (missing mandatory tool-use rules and category grounding in SYSTEM_PROMPT), so the customer can onboard via NL without false 已記錄 claims. But prompt-only changes cannot be proven without the real model. The brief requires distinguishing simulated from real models and treating unverified capabilities as unverified. Platform worker implemented the fix; QA identified the live failures.",
+  "created": "2026-12-22T02:50:24.127Z"
+}

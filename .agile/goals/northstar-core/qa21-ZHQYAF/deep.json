@@ -1,0 +1,14 @@
+{
+  "pass": false,
+  "findings": [
+    "id 1–8 全部 status=1、out 空字串、error 同為「malformed response: missing choices[0].message」，零輸出，所有核心流程（儲蓄率、退休推算、跨輪改口、幣別更正）均未驗證。",
+    "trace id 1–8 全部 HTTP 500：「Failed to parse tools: Missing tool type: {\"name\":\"add_member\",...}」，即送出嘅 tools 元素係扁平 {name,description,parameters}，缺少 OpenAI 要求嘅 {\"type\":\"function\",\"function\":{...}} 包裝。",
+    "provider.mjs chat() 直接 payload.tools = tools，無正規化、無 schema 校驗；registry.list() 回傳嘅定義原樣上wire，係 500 嘅直接成因。",
+    "provider.mjs 無檢查 res.ok／status，500 嘅 error body 被當作正常 response 解析，令真實原因（tool schema 格式）被掩蓋成「missing choices[0].message」，誤導診斷方向。",
+    "trace 只有 system+user，無任何 assistant tool_calls 或 role:tool 結果；「工具可被發現、由模型自主選擇、參數正確、讀取結果並影響回答」四項全部無證據，依 brief 須列為未驗證。",
+    "cli.mjs runCli 只組 messages=[{role:'user',content:parsed.message}]，從冇 store.load(sessionId) 帶入歷史；即使修好 tool schema，id 2「按頭先收入計」同 id 8「更正兩樣」呢類跨輪／改口案例仍然無法成立。",
+    "id 4（80000−45000=35000；35000×12=420000；420000−84000+300000=636000）與 25% 儲蓄率參考值完全無對應輸出，屬證據缺失而非可判定嘅計算缺陷；幣別（HKD 顯示預設 vs 外地資產 USD）亦無任何可核對記錄。"
+  ],
+  "target": "provider",
+  "repair": "喺 provider.mjs 嘅 chat() 組 payload 時，將 registry.list() 每個工具包成 {type:'function',function:{name,description,parameters}} 先放入 payload.tools，並喺 res.ok 為 false／status 非 2xx 時改拋含 HTTP status 同 server error body 嘅 ProviderError，令 qwen4 唔再回 500「Missing tool type」且錯誤原因唔再被掩蓋。"
+}

@@ -1,0 +1,48 @@
+{
+  "at": "2026-12-23T11:56:20.847Z",
+  "proof": [
+    {
+      "id": "schedule",
+      "criteria": [
+        "expandSchedule({members, ledger, money, from, to}) returns events sorted by year then month, each shaped {year, month, kind, category, memberId|null, amount (in base currency), entryId, optional, approximate, oneOff}.",
+        "Monthly salary events fire only while the member is salary-active (retirement gate); monthly education events only while the member is education-active (age gate); other monthly entries fire every month in range.",
+        "Annual entries fire once per year in schedule.month; one_off entries fire in their date month when inside the range.",
+        "Amounts are converted via money.toBase; salary or education for an unknown member throws; invalid range or month throws."
+      ],
+      "phase": "done",
+      "stamp": "e0427754de75fea44db7000b92670abcea4d34cec24e89cfdd51cd478c8e0b76",
+      "verified": true,
+      "review": "PASS. src/schedule.mjs matches all four criteria: shape {...period,...shape} with memberId null, amount via money.toBase (line: const amount = money.toBase(...)); gates via isSalaryActive/isEducationActive; annual loops from.year..to.year filtered by range; one_off pushed only if in range; assertPeriod + first>last throw. Independent check: 12+12+0+12+1+1+12+1=51 events, matching the test. Tests ran on final source (9/9 pass). Gaps (non-blocking): no test for unknown-member education throw (shared gated path); goal text says education \"3 to 18\" while members.mjs default is 3..17 — owner should confirm."
+    }
+  ],
+  "results": [
+    {
+      "id": "schedule",
+      "checks": [
+        {
+          "argv": [
+            "node",
+            "--check",
+            "src/schedule.mjs"
+          ],
+          "exit": 0,
+          "signal": null,
+          "output": "",
+          "ok": true
+        },
+        {
+          "argv": [
+            "node",
+            "--test",
+            "src/schedule.test.mjs"
+          ],
+          "exit": 0,
+          "signal": null,
+          "output": "TAP version 13\n# Subtest: expands all entries into sorted dated events\nok 1 - expands all entries into sorted dated events\n  ---\n  duration_ms: 9.3718\n  type: 'test'\n  ...\n# Subtest: salary events gated by retirement age\nok 2 - salary events gated by retirement age\n  ---\n  duration_ms: 2.9014\n  type: 'test'\n  ...\n# Subtest: education gated by member age 3..17\nok 3 - education gated by member age 3..17\n  ---\n  duration_ms: 1.0147\n  type: 'test'\n  ...\n# Subtest: education stops when member too young\nok 4 - education stops when member too young\n  ---\n  duration_ms: 0.5281\n  type: 'test'\n  ...\n# Subtest: annual and one_off events land in correct months\nok 5 - annual and one_off events land in correct months\n  ---\n  duration_ms: 0.7325\n  type: 'test'\n  ...\n# Subtest: amounts converted to base currency\nok 6 - amounts converted to base currency\n  ---\n  duration_ms: 0.582\n  type: 'test'\n  ...\n# Subtest: unassigned member is null and recurring events are not oneOff\nok 7 - unassigned member is null and recurring events are not oneOff\n  ---\n  duration_ms: 0.8169\n  type: 'test'\n  ...\n# Subtest: invalid range or month throws\nok 8 - invalid range or month throws\n  ---\n  duration_ms: 1.2363\n  type: 'test'\n  ...\n# Subtest: salary for unknown member throws\nok 9 - salary for unknown member throws\n  ---\n  duration_ms: 1.3298\n  type: 'test'\n  ...\n1..9\n# tests 9\n# suites 0\n# pass 9\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 411.661\n",
+          "ok": true
+        }
+      ]
+    }
+  ],
+  "ok": true
+}

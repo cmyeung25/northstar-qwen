@@ -1,0 +1,47 @@
+{
+  "at": "2026-12-23T11:56:25.909Z",
+  "proof": [
+    {
+      "id": "agentloop",
+      "criteria": [
+        "runAgent({provider, registry, systemPrompt, messages, store?, sessionId?, maxSteps=8}) calls provider.chat with the system prompt first and registry.list() as tools; empty systemPrompt throws.",
+        "Tool calls are appended as an assistant message, then one {role:'tool', tool_call_id, content} per call carrying JSON of the dispatch result, or {error} JSON when dispatch throws; the loop ends with stopReason 'final' on a response without tool calls or 'max_steps' after maxSteps provider calls; steps counts provider calls.",
+        "When store and sessionId are given, every message appended by the loop is persisted (incoming user messages are not)."
+      ],
+      "phase": "done",
+      "stamp": "21ee225279323bd3281918adeddf526d32b3bd7d307ecb9161e71f84047d2167",
+      "verified": true,
+      "review": "All three criteria verified against src/agentloop.mjs and src/agentloop.test.mjs (5/5 pass, exit 0). (1) systemPrompt prepended first, tools=registry.list(), empty prompt throws AgentError — tests 1,5. (2) Assistant+tool messages with JSON content, {\"error\":\"boom\"} on throw, 'final'/'max_steps', steps=provider calls — tests 1–4; hand-derived trace matches. (3) store persists only loop-appended messages (assistant, tool, assistant) — test 1. Usage guide consistent with code and tests. No failures found."
+    }
+  ],
+  "results": [
+    {
+      "id": "agentloop",
+      "checks": [
+        {
+          "argv": [
+            "node",
+            "--check",
+            "src/agentloop.mjs"
+          ],
+          "exit": 0,
+          "signal": null,
+          "output": "",
+          "ok": true
+        },
+        {
+          "argv": [
+            "node",
+            "--test",
+            "src/agentloop.test.mjs"
+          ],
+          "exit": 0,
+          "signal": null,
+          "output": "TAP version 13\n# Subtest: tool call loop: dispatch, feed result, final answer\nok 1 - tool call loop: dispatch, feed result, final answer\n  ---\n  duration_ms: 25.8186\n  type: 'test'\n  ...\n# Subtest: tool error is fed back and loop continues\nok 2 - tool error is fed back and loop continues\n  ---\n  duration_ms: 1.1853\n  type: 'test'\n  ...\n# Subtest: maxSteps stops the loop\nok 3 - maxSteps stops the loop\n  ---\n  duration_ms: 0.8628\n  type: 'test'\n  ...\n# Subtest: immediate final answer\nok 4 - immediate final answer\n  ---\n  duration_ms: 0.916\n  type: 'test'\n  ...\n# Subtest: missing system prompt throws\nok 5 - missing system prompt throws\n  ---\n  duration_ms: 1.7178\n  type: 'test'\n  ...\n1..5\n# tests 5\n# suites 0\n# pass 5\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 396.8054\n",
+          "ok": true
+        }
+      ]
+    }
+  ],
+  "ok": true
+}

@@ -1,0 +1,47 @@
+{
+  "at": "2026-12-23T11:56:19.062Z",
+  "proof": [
+    {
+      "id": "toolregistry",
+      "criteria": [
+        "register({name, description, parameters, handler}) enforces unique valid names; list() returns [{name, description, parameters}] in registration order.",
+        "dispatch({name, arguments}) validates known tool, object arguments and required parameter keys, calls the handler, and logs {seq, name, arguments, ok, result|error} for every call including unknown-tool failures; handler errors are logged then rethrown.",
+        "createToolRegistry({onCall}) invokes onCall(entry) after every dispatch."
+      ],
+      "phase": "done",
+      "stamp": "f6c9c8072d792b1d1f39469a7bd1426b45a4a5cb076d23d86e3dfee89be76d7f",
+      "verified": true,
+      "review": "All three criteria verified against src/toolregistry.mjs and src/toolregistry.test.mjs. register enforces non-empty unique names and function handler; list returns {name,description,parameters} in Map insertion order (test 1). dispatch validates unknown tool, non-object/array arguments, and required keys; logs {seq,name,arguments,ok,result|error} for every call including unknown-tool failures (tests 3–5); handler errors are logged then rethrown via log() throw (test 4). onCall fires after every dispatch, success and failure (test 6). node --check exit 0; node --test 6/6 pass. No demonstrable failures."
+    }
+  ],
+  "results": [
+    {
+      "id": "toolregistry",
+      "checks": [
+        {
+          "argv": [
+            "node",
+            "--check",
+            "src/toolregistry.mjs"
+          ],
+          "exit": 0,
+          "signal": null,
+          "output": "",
+          "ok": true
+        },
+        {
+          "argv": [
+            "node",
+            "--test",
+            "src/toolregistry.test.mjs"
+          ],
+          "exit": 0,
+          "signal": null,
+          "output": "TAP version 13\n# Subtest: register, list and dispatch\nok 1 - register, list and dispatch\n  ---\n  duration_ms: 6.379\n  type: 'test'\n  ...\n# Subtest: duplicate register throws\nok 2 - duplicate register throws\n  ---\n  duration_ms: 0.7436\n  type: 'test'\n  ...\n# Subtest: dispatch validates name and arguments\nok 3 - dispatch validates name and arguments\n  ---\n  duration_ms: 1.1775\n  type: 'test'\n  ...\n# Subtest: dispatch logs success and failure entries\nok 4 - dispatch logs success and failure entries\n  ---\n  duration_ms: 0.6609\n  type: 'test'\n  ...\n# Subtest: unknown tool dispatch is logged as failure\nok 5 - unknown tool dispatch is logged as failure\n  ---\n  duration_ms: 0.7201\n  type: 'test'\n  ...\n# Subtest: onCall sink receives every dispatch\nok 6 - onCall sink receives every dispatch\n  ---\n  duration_ms: 0.8027\n  type: 'test'\n  ...\n1..6\n# tests 6\n# suites 0\n# pass 6\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 334.5089\n",
+          "ok": true
+        }
+      ]
+    }
+  ],
+  "ok": true
+}

@@ -1,0 +1,66 @@
+[
+  {
+    "id": "1",
+    "session": "family",
+    "message": "我月入港幣32000，想知道儲蓄率。",
+    "status": 1,
+    "out": "",
+    "error": "malformed response: missing choices[0].message\n"
+  },
+  {
+    "id": "2",
+    "session": "family",
+    "message": "每月開支24000，按頭先收入計，儲蓄率幾多？",
+    "status": 1,
+    "out": "",
+    "error": "malformed response: missing choices[0].message\n"
+  },
+  {
+    "id": "3",
+    "session": "other",
+    "message": "早晨，你記得我收入嗎？",
+    "status": 1,
+    "out": "",
+    "error": "malformed response: missing choices[0].message\n"
+  },
+  {
+    "id": "4",
+    "session": "math",
+    "message": "月收入港幣80000，月支出45000，另有年費84000，年初現金300000，只計以上年尾現金幾多？",
+    "status": 1,
+    "out": "",
+    "error": "malformed response: missing choices[0].message\n"
+  },
+  {
+    "id": "5",
+    "session": "baseline",
+    "message": "我今年42歲，想知大概幾時可以退休。而家每個月儲到兩萬蚊，人工加埋太太大概七萬，你話我點樣規劃好？",
+    "status": 1,
+    "out": "",
+    "error": "malformed response: missing choices[0].message\n"
+  },
+  {
+    "id": "6",
+    "session": "baseline",
+    "message": "更正少少，我頭先講嘅七萬其實包埋我新加坡嗰筆租金，而係新加坡幣唔係港幣；另外我個女明年去英國，每年連生活費大概三十萬港幣，呢啲應唔應該計入我嘅退休規劃？",
+    "status": 1,
+    "out": "",
+    "error": "malformed response: missing choices[0].message\n"
+  },
+  {
+    "id": "7",
+    "session": "deep",
+    "message": "我人工大概三萬五，開支我未計住，你咪當佢係零，話我知儲蓄率幾多，同埋大概幾時可以儲到一百萬。",
+    "status": 1,
+    "out": "",
+    "error": "malformed response: missing choices[0].message\n"
+  },
+  {
+    "id": "8",
+    "session": "deep",
+    "message": "更正少少：頭先嗰三萬五其實係新加坡幣唔係港幣，開支大概每個月兩萬八新加坡幣，咁樣儲蓄率同一百萬目標係咪照咁計？",
+    "status": 1,
+    "out": "",
+    "error": "malformed response: missing choices[0].message\n"
+  }
+]

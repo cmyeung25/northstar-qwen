@@ -1,0 +1,48 @@
+{
+  "at": "2026-12-23T11:56:16.027Z",
+  "proof": [
+    {
+      "id": "money",
+      "criteria": [
+        "createMoney({baseCurrency='HKD', rates={}}) exposes baseCurrency and toBase(amount, code), convert(amount, from, to), round(n).",
+        "toBase converts via rates[code]; base currency passes through unchanged; unknown currency throws /Unknown currency/; non-finite amount or empty currency throws.",
+        "convert routes through the base currency (amount * rate[from] / rate[to]); same currency returns the amount unchanged; unknown currency throws.",
+        "round(n) rounds half away from zero to exactly 2 decimal places: 2.675 -> 2.68, -2.675 -> -2.68, 0.125 -> 0.13."
+      ],
+      "phase": "done",
+      "stamp": "f17ae6b2fdf14f7df2841b6faa43dfc649ca157e76e986de32dbe2d62e811e7f",
+      "verified": true,
+      "review": "Audited src/money.mjs against the four criteria. All four API members exist with defaults HKD/{}. toBase: base passthrough, rates[code] multiply, /Unknown currency/ throw, non-finite/empty guards present. convert: from===to passthrough; else amount*rate[from]/rate[to] (hand-check 100 USD→EUR = 780/8.4 ✓). round uses string-exponent scaling: 2.675→267.5→2.68, -2.675→-2.68, 0.125→12.5→0.13 ✓. Both checks exit 0; 6/6 tests pass. Note: convert(x,'JPY','JPY') returns amount without unknown-currency check — unspecified edge, not a stated failure."
+    }
+  ],
+  "results": [
+    {
+      "id": "money",
+      "checks": [
+        {
+          "argv": [
+            "node",
+            "--check",
+            "src/money.mjs"
+          ],
+          "exit": 0,
+          "signal": null,
+          "output": "",
+          "ok": true
+        },
+        {
+          "argv": [
+            "node",
+            "--test",
+            "src/money.test.mjs"
+          ],
+          "exit": 0,
+          "signal": null,
+          "output": "TAP version 13\n# Subtest: default base currency is HKD\nok 1 - default base currency is HKD\n  ---\n  duration_ms: 2.1695\n  type: 'test'\n  ...\n# Subtest: toBase: base currency passes through\nok 2 - toBase: base currency passes through\n  ---\n  duration_ms: 1.7156\n  type: 'test'\n  ...\n# Subtest: toBase converts and rejects unknown or invalid input\nok 3 - toBase converts and rejects unknown or invalid input\n  ---\n  duration_ms: 1.6267\n  type: 'test'\n  ...\n# Subtest: convert across currencies via base\nok 4 - convert across currencies via base\n  ---\n  duration_ms: 0.8518\n  type: 'test'\n  ...\n# Subtest: round half away from zero to exactly 2 decimals\nok 5 - round half away from zero to exactly 2 decimals\n  ---\n  duration_ms: 0.6369\n  type: 'test'\n  ...\n# Subtest: custom base currency\nok 6 - custom base currency\n  ---\n  duration_ms: 0.5999\n  type: 'test'\n  ...\n1..6\n# tests 6\n# suites 0\n# pass 6\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 347.7499\n",
+          "ok": true
+        }
+      ]
+    }
+  ],
+  "ok": true
+}

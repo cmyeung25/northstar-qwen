@@ -1,0 +1,9 @@
+{
+  "question": "Review ns21-platform-4-616465 and choose recovery.",
+  "choices": {
+    "retry": "Resume after correcting the cause",
+    "hold": "Keep this work blocked"
+  },
+  "reason": "Alignment: FAIL. src/platform.mjs is absent from the evidence; criteria 1–5 rest only on the review summary (secondary). The supplied platform.test.mjs is truncated and shows no assertion of SYSTEM_PROMPT rules 5–7, so this sprint's core fix lacks a deterministic guard; both passing tests use a scripted provider. analyze's \"loanPayment converted to base\" is unexercised: the recomputed 14322.458864 is a same-currency HKD case. The review also notes config accepted but unused, so lifecycle ages are not configurable through createPlatform. Rule applied: cite only material seen; reject missing evidence.",
+  "created": "2026-12-22T01:09:49.600Z"
+}

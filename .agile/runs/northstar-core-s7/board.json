@@ -1,0 +1,438 @@
+{
+  "id": "northstar-core-s7",
+  "goal": "North Star core: a deterministic family cashflow analysis engine plus the LLM harness, so a user can onboard a family profile through natural-language conversation with the local Qwen4 model. The engine covers family members with lifecycle rules (retirement stops salary income, education expenses from age 3 to 18, all configurable), a unified base currency (platform default HKD, overridable per client, rates injected as a table), income and expenses attributed to members or categories (salary, non-salary income, food, transport, travel, education, tax, loans, regular investments, housing, insurance, one-off life events), monthly and annual schedules, cashflow projection with optional-event scenarios, asset and liability (loan amortization) projection, and assessment metrics. The harness provides an OpenAI-compatible provider adapter with injectable transport, a tool registry with call logging, a JSONL session store, an agent loop and a CLI. Onboarding tools let the LLM fill the profile precisely from conversation and ask for missing data instead of inventing numbers. All sprint acceptance is deterministic and offline; live-model behavior is verified afterwards as a manual owner gate.\nCurrent sprint only: schedule\nBinding requirements: expandSchedule({members, ledger, money, from, to}) returns events sorted by year then month, each shaped {year, month, kind, category, memberId|null, amount (in base currency), entryId, optional, approximate, oneOff}. Monthly salary events fire only while the member is salary-active (retirement gate); monthly education events only while the member is education-active (age gate); other monthly entries fire every month in range. Annual entries fire once per year in schedule.month; one_off entries fire in their date month when inside the range. Amounts are converted via money.toBase; salary or education for an unknown member throws; invalid range or month throws.",
+  "ownerGoal": "northstar-core",
+  "demo": false,
+  "chief": {
+    "result": {
+      "report": "Plan (one active step): 1) Verify contracts — read src/money.test.mjs, src/members.test.mjs, src/ledger.test.mjs to pin toBase signature, salary/education-active predicates, entry fields (schedule.month, date, optional/approximate/oneOff). Largest uncertainty; blocked until confirmed. 2) Implement src/schedule.mjs expandSchedule: validate range/month, resolve members (throw unknown), gate salary/education, emit events, sort by year then month. 3) Run node --check, then node --test src/schedule.test.mjs. 4) End-to-end: multi-member, multi-currency, retirement and education boundary months. Stop for decision if member/money APIs mismatch."
+    },
+    "usage": {
+      "completion_tokens": 923,
+      "prompt_tokens": 1046,
+      "total_tokens": 1969,
+      "prompt_tokens_details": {
+        "cached_tokens": 573
+      }
+    },
+    "model": "qwen4",
+    "role": "chief",
+    "at": "2026-12-20T19:41:33.922Z"
+  },
+  "tasks": [
+    {
+      "id": "schedule",
+      "criteria": [
+        "expandSchedule({members, ledger, money, from, to}) returns events sorted by year then month, each shaped {year, month, kind, category, memberId|null, amount (in base currency), entryId, optional, approximate, oneOff}.",
+        "Monthly salary events fire only while the member is salary-active (retirement gate); monthly education events only while the member is education-active (age gate); other monthly entries fire every month in range.",
+        "Annual entries fire once per year in schedule.month; one_off entries fire in their date month when inside the range.",
+        "Amounts are converted via money.toBase; salary or education for an unknown member throws; invalid range or month throws."
+      ],
+      "files": [
+        "src/schedule.mjs"
+      ],
+      "context": [
+        "src/schedule.test.mjs",
+        "src/members.test.mjs",
+        "src/money.test.mjs",
+        "src/ledger.test.mjs"
+      ],
+      "checks": [
+        [
+          "node",
+          "--check",
+          "src/schedule.mjs"
+        ],
+        [
+          "node",
+          "--test",
+          "src/schedule.test.mjs"
+        ]
+      ],
+      "depends": [],
+      "priority": 0,
+      "phase": "done",
+      "bugs": [
+        {
+          "id": "schedule-1",
+          "reason": {
+            "report": "FAIL. Defect: src/schedule.mjs provides no `expandSchedule` export; `node --test src/schedule.test.mjs` exits 1 at import (SyntaxError), so all four acceptance criteria are unverified. `node --check` passing proves syntax only. Independent check of the test's expected 51 events (12+12+0+12+1+1+12+1) is consistent with the brief, so the test is sound. Note: goal says education age 3–18; tests assert 3–17 — owner must resolve. No implementation content was supplied for review.",
+            "errors": [
+              {
+                "argv": [
+                  "node",
+                  "--test",
+                  "src/schedule.test.mjs"
+                ],
+                "exit": 1,
+                "signal": null,
+                "output": "TAP version 13\n# file:///Z:/northstar-qwen/.agile/goal-test/seed/src/schedule.test.mjs:3\n# import {expandSchedule} from './schedule.mjs'\n#         ^^^^^^^^^^^^^^\n# SyntaxError: The requested module './schedule.mjs' does not provide an export named 'expandSchedule'\n#     at ModuleJob._instantiate (node:internal/modules/esm/module_job:220:21)\n#     at async ModuleJob.run (node:internal/modules/esm/module_job:321:5)\n#     at async onImport.tracePromise.__proto__ (node:internal/modules/esm/loader:644:26)\n#     at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:117:5)\n# Node.js v22.17.1\n# Subtest: src\\\\schedule.test.mjs\nnot ok 1 - src\\\\schedule.test.mjs\n  ---\n  duration_ms: 169.8376\n  type: 'test'\n  location: 'Z:\\\\northstar-qwen\\\\.agile\\\\goal-test\\\\seed\\\\src\\\\schedule.test.mjs:1:1'\n  failureType: 'testCodeFailure'\n  exitCode: 1\n  signal: ~\n  error: 'test failed'\n  code: 'ERR_TEST_FAILURE'\n  ...\n1..1\n# tests 1\n# suites 0\n# pass 0\n# fail 1\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 182.0665\n",
+                "ok": false
+              }
+            ]
+          },
+          "attempt": 0,
+          "at": "2026-12-20T19:46:10.174Z"
+        }
+      ],
+      "repairs": 1,
+      "history": [
+        {
+          "phase": "ba",
+          "stamp": "6c732f1c6ce4f930b860d7a40f4095f76bf18ffff67b35df6146ab6150d34d8f",
+          "at": "2026-12-20T19:41:34.127Z",
+          "answer": {
+            "result": {
+              "report": "Stories: (1) owner expands ledger into dated events; (2) lifecycle gating; (3) base-currency amounts; (4) fail loudly on bad input. AC: map 1:1 to acceptance[]; src/schedule.test.mjs pins counts (51), gates, months, 62400=8000×7.8, throws. Units: base HKD; monthly/annual periods. Edge cases: from==to; annual month outside range; one_off outside range; ties same year/month; unknown member on non-salary/education; missing schedule.month; empty ledger. Missing: retirementAge/education config source (absent from signature); ageAt year-diff basis; toBase rounding; event tie order; whether gate applies to all income. Assumption: age = year − birthYear. No writes; sprint runner owns."
+            },
+            "usage": {
+              "completion_tokens": 1136,
+              "prompt_tokens": 6265,
+              "total_tokens": 7401,
+              "prompt_tokens_details": {
+                "cached_tokens": 0
+              }
+            },
+            "model": "qwen4",
+            "role": "ba",
+            "at": "2026-12-20T19:43:03.706Z"
+          }
+        },
+        {
+          "phase": "designer",
+          "stamp": "6c732f1c6ce4f930b860d7a40f4095f76bf18ffff67b35df6146ab6150d34d8f",
+          "at": "2026-12-20T19:43:03.961Z",
+          "answer": {
+            "result": {
+              "report": "Caller contract (src/schedule.test.mjs): expandSchedule({members,ledger,money,from,to}) → array of {year,month,kind,category,memberId|null,amount,entryId,optional,approximate,oneOff}, sorted by year then month; ties unspecified. Amounts via money.toBase (money.test.mjs). Gates via isSalaryActive/isEducationActive (members.test.mjs). Errors: throw on inverted range, month outside 1..12, unknown memberId for salary/education. Empty ledger → []. Unknowns: retirement/education config source; goal says education to 18, tests pin 3..17 — owner decision needed."
+            },
+            "usage": {
+              "completion_tokens": 278,
+              "prompt_tokens": 6455,
+              "total_tokens": 6733,
+              "prompt_tokens_details": {
+                "cached_tokens": 0
+              }
+            },
+            "model": "qwen4",
+            "role": "designer",
+            "at": "2026-12-20T19:43:48.291Z"
+          }
+        },
+        {
+          "phase": "lead",
+          "stamp": "6c732f1c6ce4f930b860d7a40f4095f76bf18ffff67b35df6146ab6150d34d8f",
+          "at": "2026-12-20T19:43:48.506Z",
+          "answer": {
+            "result": {
+              "report": "Trace: expandSchedule reads ledger.entries(), members via ageAt/isSalaryActive/isEducationActive, money.toBase; pure, no persistence, no other writers. Smallest reversible design: single pure function, defaults from members module, no config params. Alternative (config injection) adds surface now unused. Steps: (1) validate range/month 1..12; (2) resolve memberIds, throw unknown for salary/education; (3) expand monthly/annual/one_off, convert amounts; (4) sort by year*12+month. Conflict: goal says education to 18, tests pin 3..17 — follow tests, flag owner. Downside: ages not overridable."
+            },
+            "usage": {
+              "completion_tokens": 297,
+              "prompt_tokens": 6591,
+              "total_tokens": 6888,
+              "prompt_tokens_details": {
+                "cached_tokens": 0
+              }
+            },
+            "model": "qwen4",
+            "role": "lead",
+            "at": "2026-12-20T19:44:34.013Z"
+          }
+        },
+        {
+          "phase": "dev",
+          "stamp": "6c732f1c6ce4f930b860d7a40f4095f76bf18ffff67b35df6146ab6150d34d8f",
+          "at": "2026-12-20T19:44:34.243Z",
+          "answer": {
+            "result": {
+              "report": "No writes performed; sprint runner owns files. Proposed src/schedule.mjs: validate from/to (month 1..12, from<=to); index members by id; for each ledger entry resolve memberId (throw if salary/education with unknown id); expand monthly (salary gated by isSalaryActive, education by isEducationActive, others every month), annual in schedule.month, one_off in date month when in range; amount via money.toBase; emit {year,month,kind,category,memberId:null|id,amount,entryId,optional,approximate,oneOff}; sort by year*12+month. Gaps: no config source for retirementAge/education ages (defaults used); goal says education to 18, tests pin 3..17 — owner decision needed. Not run; no sign-off.",
+              "file0": "src/schedule.mjs"
+            },
+            "usage": {
+              "completion_tokens": 198,
+              "prompt_tokens": 6638,
+              "total_tokens": 6836,
+              "prompt_tokens_details": {
+                "cached_tokens": 0
+              }
+            },
+            "model": "qwen4",
+            "role": "dev",
+            "at": "2026-12-20T19:45:14.858Z"
+          },
+          "original": {
+            "src/schedule.mjs": null
+          }
+        },
+        {
+          "phase": "qa",
+          "stamp": "db797dfaee73b7351956336b02ce14c0d9b554755d133f5b26dfb8b26224d07f",
+          "at": "2026-12-20T19:45:15.070Z",
+          "checks": [
+            {
+              "argv": [
+                "node",
+                "--check",
+                "src/schedule.mjs"
+              ],
+              "exit": 0,
+              "signal": null,
+              "output": "",
+              "ok": true
+            },
+            {
+              "argv": [
+                "node",
+                "--test",
+                "src/schedule.test.mjs"
+              ],
+              "exit": 1,
+              "signal": null,
+              "output": "TAP version 13\n# file:///Z:/northstar-qwen/.agile/goal-test/seed/src/schedule.test.mjs:3\n# import {expandSchedule} from './schedule.mjs'\n#         ^^^^^^^^^^^^^^\n# SyntaxError: The requested module './schedule.mjs' does not provide an export named 'expandSchedule'\n#     at ModuleJob._instantiate (node:internal/modules/esm/module_job:220:21)\n#     at async ModuleJob.run (node:internal/modules/esm/module_job:321:5)\n#     at async onImport.tracePromise.__proto__ (node:internal/modules/esm/loader:644:26)\n#     at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:117:5)\n# Node.js v22.17.1\n# Subtest: src\\\\schedule.test.mjs\nnot ok 1 - src\\\\schedule.test.mjs\n  ---\n  duration_ms: 169.8376\n  type: 'test'\n  location: 'Z:\\\\northstar-qwen\\\\.agile\\\\goal-test\\\\seed\\\\src\\\\schedule.test.mjs:1:1'\n  failureType: 'testCodeFailure'\n  exitCode: 1\n  signal: ~\n  error: 'test failed'\n  code: 'ERR_TEST_FAILURE'\n  ...\n1..1\n# tests 1\n# suites 0\n# pass 0\n# fail 1\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 182.0665\n",
+              "ok": false
+            }
+          ],
+          "answer": {
+            "result": {
+              "report": "FAIL. Defect: src/schedule.mjs provides no `expandSchedule` export; `node --test src/schedule.test.mjs` exits 1 at import (SyntaxError), so all four acceptance criteria are unverified. `node --check` passing proves syntax only. Independent check of the test's expected 51 events (12+12+0+12+1+1+12+1) is consistent with the brief, so the test is sound. Note: goal says education age 3–18; tests assert 3–17 — owner must resolve. No implementation content was supplied for review.",
+              "verdict": "FAIL"
+            },
+            "usage": {
+              "completion_tokens": 455,
+              "prompt_tokens": 6617,
+              "total_tokens": 7072,
+              "prompt_tokens_details": {
+                "cached_tokens": 0
+              }
+            },
+            "model": "qwen4",
+            "role": "qa",
+            "at": "2026-12-20T19:46:10.173Z"
+          }
+        },
+        {
+          "phase": "dev",
+          "stamp": "db797dfaee73b7351956336b02ce14c0d9b554755d133f5b26dfb8b26224d07f",
+          "at": "2026-12-21T00:11:48.177Z",
+          "answer": {
+            "result": {
+              "report": "Implemented src/schedule.mjs exporting expandSchedule per the sprint acceptance and docs/living/interfaces.md (northstar-core-s7 / schedule). Pure function: validates from/to and schedule months, gates salary via isSalaryActive and education via isEducationActive module defaults, converts amounts with money.toBase, emits the pinned event shape, sorts by year*12+month, throws on unknown salary/education member. Not executed here (no writes); runner should run node --test src/schedule.test.mjs. Flag: goal says education 3–18, members default and tests pin 3–17 — owner decision needed.",
+              "file0": "import {isSalaryActive, isEducationActive} from './members.mjs'\n\nconst SALARY = 'salary'\nconst EDUCATION = 'education'\nconst MONTHLY = 'monthly'\nconst ANNUAL = 'annual'\nconst ONE_OFF = 'one_off'\n\nfunction assertPeriod(period, label) {\n  if (period === null || typeof period !== 'object') {\n    throw new TypeError(`${label} must be an object with an integer year and month`)\n  }\n  const {year, month} = period\n  if (!Number.isInteger(year)) {\n    throw new TypeError(`${label}.year must be an integer`)\n  }\n  if (!Number.isInteger(month) || month < 1 || month > 12) {\n    throw new RangeError(`${label}.month must be an integer between 1 and 12`)\n  }\n}\n\nfunction periodIndex(period) {\n  return period.year * 12 + (period.month - 1)\n}\n\nfunction periodFromIndex(index) {\n  return {year: Math.floor(index / 12), month: (index % 12) + 1}\n}\n\nfunction gateActive(member, category, year) {\n  return category === SALARY ? isSalaryActive(member, year) : isEducationActive(member, year)\n}\n\nexport function expandSchedule({members, ledger, money, from, to} = {}) {\n  if (!Array.isArray(members)) {\n    throw new TypeError('members must be an array')\n  }\n  if (!ledger || typeof ledger.entries !== 'function') {\n    throw new TypeError('ledger must expose entries()')\n  }\n  if (!money || typeof money.toBase !== 'function') {\n    throw new TypeError('money must expose toBase(amount, currency)')\n  }\n  assertPeriod(from, 'from')\n  assertPeriod(to, 'to')\n  const first = periodIndex(from)\n  const last = periodIndex(to)\n  if (first > last) {\n    throw new RangeError('from period must not be after to period')\n  }\n\n  const events = []\n  for (const entry of ledger.entries()) {\n    const gated = entry.category === SALARY || entry.category === EDUCATION\n    let member = null\n    if (gated) {\n      if (typeof entry.memberId !== 'string' || entry.memberId.length === 0) {\n        throw new Error(`${entry.category} entry ${entry.id} requires a memberId`)\n      }\n      member = members.find(m => m && m.id === entry.memberId)\n      if (!member) {\n        throw new Error(`Unknown member \"${entry.memberId}\" for ${entry.category} entry ${entry.id}`)\n      }\n    }\n\n    const amount = money.toBase(entry.amount, entry.currency)\n    const shape = {\n      kind: entry.kind,\n      category: entry.category,\n      memberId: entry.memberId == null ? null : entry.memberId,\n      amount,\n      entryId: entry.id,\n      optional: Boolean(entry.optional),\n      approximate: Boolean(entry.approximate),\n      oneOff: entry.mode === ONE_OFF,\n    }\n\n    const push = (period) => {\n      const index = periodIndex(period)\n      if (index < first || index > last) return\n      if (gated && !gateActive(member, entry.category, period.year)) return\n      events.push({...period, ...shape})\n    }\n\n    if (entry.mode === ONE_OFF) {\n      assertPeriod(entry.date, `one_off entry ${entry.id} date`)\n      push(entry.date)\n      continue\n    }\n\n    const schedule = entry.schedule || {}\n    if (schedule.frequency === MONTHLY) {\n      for (let index = first; index <= last; index++) {\n        push(periodFromIndex(index))\n      }\n    } else if (schedule.frequency === ANNUAL) {\n      assertPeriod({year: from.year, month: schedule.month}, `annual entry ${entry.id} schedule`)\n      for (let year = from.year; year <= to.year; year++) {\n        push({year, month: schedule.month})\n      }\n    } else {\n      throw new Error(`Unsupported schedule frequency \"${schedule.frequency}\" on entry ${entry.id}`)\n    }\n  }\n\n  events.sort((a, b) => periodIndex(a) - periodIndex(b))\n  return events\n}\n",
+              "usageGuide": "import {expandSchedule} from './src/schedule.mjs'\nimport {createMember} from './src/members.mjs'\nimport {createMoney} from './src/money.mjs'\nimport {createLedger} from './src/ledger.mjs'\n\nconst members = [createMember({id: 'm1', name: '本人', birthYear: 1990})]\nconst money = createMoney({baseCurrency: 'HKD', rates: {USD: 7.8}})\nconst ledger = createLedger()\nledger.addEntry({kind: 'income', category: 'salary', amount: 40000, currency: 'HKD', memberId: 'm1', mode: 'recurring', schedule: {frequency: 'monthly'}})\n\nconst events = expandSchedule({members, ledger, money, from: {year: 2026, month: 1}, to: {year: 2026, month: 3}})\n// events.length === 3, sorted by year then month; each event is\n// {year: 2026, month: 1|2|3, kind: 'income', category: 'salary', memberId: 'm1',\n//  amount: 40000, entryId: 'e1', optional: false, approximate: false, oneOff: false}\n// A member with birthYear 1961 (age 65 in 2026) yields 0 salary events; an unknown\n// memberId on a salary entry throws."
+            },
+            "references": [
+              {
+                "path": "docs/product-brief.md",
+                "sha256": "d82c00137d9a2f6a64fe74571138c035ba81319c0f90fece32dbd82bb606c5de"
+              },
+              {
+                "path": "docs/living/architecture.md",
+                "sha256": "7b7779ed58bfef6b4074e5516a724d1d2c9412e68a718a8f21dd1a4fd818e37b"
+              },
+              {
+                "path": "docs/living/interfaces.md",
+                "sha256": "b3d349373f55b3a3acc52efd872e6792963f1d374d10867c2568f262c435d9a3"
+              },
+              {
+                "path": "docs/living/usage.md",
+                "sha256": "5aa54164b98b056ebeb330042e9081540b557e8e221065df21a9c463d899a123"
+              }
+            ],
+            "usage": {
+              "completion_tokens": 7937,
+              "prompt_tokens": 8877,
+              "total_tokens": 16814,
+              "prompt_tokens_details": {
+                "cached_tokens": 8873
+              }
+            },
+            "model": "qwen4",
+            "role": "dev",
+            "at": "2026-12-21T00:18:36.902Z"
+          },
+          "original": {
+            "src/schedule.mjs": "src/schedule.mjs"
+          }
+        },
+        {
+          "phase": "qa",
+          "stamp": "e0427754de75fea44db7000b92670abcea4d34cec24e89cfdd51cd478c8e0b76",
+          "at": "2026-12-21T00:28:17.897Z",
+          "checks": [
+            {
+              "argv": [
+                "node",
+                "--check",
+                "src/schedule.mjs"
+              ],
+              "exit": 0,
+              "signal": null,
+              "output": "",
+              "ok": true
+            },
+            {
+              "argv": [
+                "node",
+                "--test",
+                "src/schedule.test.mjs"
+              ],
+              "exit": 0,
+              "signal": null,
+              "output": "TAP version 13\n# Subtest: expands all entries into sorted dated events\nok 1 - expands all entries into sorted dated events\n  ---\n  duration_ms: 2.7921\n  type: 'test'\n  ...\n# Subtest: salary events gated by retirement age\nok 2 - salary events gated by retirement age\n  ---\n  duration_ms: 1.2435\n  type: 'test'\n  ...\n# Subtest: education gated by member age 3..17\nok 3 - education gated by member age 3..17\n  ---\n  duration_ms: 0.4447\n  type: 'test'\n  ...\n# Subtest: education stops when member too young\nok 4 - education stops when member too young\n  ---\n  duration_ms: 0.2007\n  type: 'test'\n  ...\n# Subtest: annual and one_off events land in correct months\nok 5 - annual and one_off events land in correct months\n  ---\n  duration_ms: 0.3818\n  type: 'test'\n  ...\n# Subtest: amounts converted to base currency\nok 6 - amounts converted to base currency\n  ---\n  duration_ms: 1.1824\n  type: 'test'\n  ...\n# Subtest: unassigned member is null and recurring events are not oneOff\nok 7 - unassigned member is null and recurring events are not oneOff\n  ---\n  duration_ms: 0.2921\n  type: 'test'\n  ...\n# Subtest: invalid range or month throws\nok 8 - invalid range or month throws\n  ---\n  duration_ms: 0.6027\n  type: 'test'\n  ...\n# Subtest: salary for unknown member throws\nok 9 - salary for unknown member throws\n  ---\n  duration_ms: 0.6024\n  type: 'test'\n  ...\n1..9\n# tests 9\n# suites 0\n# pass 9\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 168.1479\n",
+              "ok": true
+            }
+          ],
+          "answer": {
+            "result": {
+              "report": "Derived independently: 2026 monthly salary for birthYear 1990→12 events, 1961→0 (age-65 gate); education 2023→12 (age 3); 8000 USD×7.8=62400; annual month 6→1; one_off 2026-08→1 with oneOff/optional true; total 51. Source matches; all 9 tests pass on final code. Negatives (from>to, month 13, unknown member) throw. Undocumented but consistent with North Star lifecycle: annual/one_off salary & education are also gated; non-gated unknown memberId passes through unvalidated. No demonstrable defect.",
+              "verdict": "PASS"
+            },
+            "references": [
+              {
+                "path": "docs/product-brief.md",
+                "sha256": "d82c00137d9a2f6a64fe74571138c035ba81319c0f90fece32dbd82bb606c5de"
+              },
+              {
+                "path": "docs/living/requirements.md",
+                "sha256": "4c660675623ce1159d9eb89a9c6d53e1fff6c56f637bbd3fa46f39f3a11313ed"
+              },
+              {
+                "path": "docs/living/capabilities.md",
+                "sha256": "f3e0f950c7db7693e78bf33099e061a247cfcdb8abd4346c30fc66b6b21e0687"
+              },
+              {
+                "path": "docs/living/issues.md",
+                "sha256": "236cb5482389639d928b72ccc4c8b500011231d3427a0573058b1c12d2ba718d"
+              }
+            ],
+            "usage": {
+              "completion_tokens": 6425,
+              "prompt_tokens": 9707,
+              "total_tokens": 16132,
+              "prompt_tokens_details": {
+                "cached_tokens": 490
+              }
+            },
+            "model": "qwen4",
+            "attempts": [
+              {
+                "id": "e1518e1c-c788-4498-abdb-70cef6339178",
+                "role": "qa",
+                "goal": "northstar-core",
+                "pid": 22656,
+                "stage": "whole",
+                "attempt": 0,
+                "tokens": 16384,
+                "seconds": 1836,
+                "status": "stop",
+                "ms": 358172,
+                "usage": {
+                  "completion_tokens": 6425,
+                  "prompt_tokens": 9707,
+                  "total_tokens": 16132,
+                  "prompt_tokens_details": {
+                    "cached_tokens": 490
+                  }
+                },
+                "tps": 18,
+                "chunks": 6404
+              }
+            ],
+            "role": "qa",
+            "at": "2026-12-21T00:34:16.499Z"
+          }
+        },
+        {
+          "phase": "review",
+          "stamp": "e0427754de75fea44db7000b92670abcea4d34cec24e89cfdd51cd478c8e0b76",
+          "at": "2026-12-21T00:34:17.113Z",
+          "checks": [
+            {
+              "argv": [
+                "node",
+                "--check",
+                "src/schedule.mjs"
+              ],
+              "exit": 0,
+              "signal": null,
+              "output": "",
+              "ok": true
+            },
+            {
+              "argv": [
+                "node",
+                "--test",
+                "src/schedule.test.mjs"
+              ],
+              "exit": 0,
+              "signal": null,
+              "output": "TAP version 13\n# Subtest: expands all entries into sorted dated events\nok 1 - expands all entries into sorted dated events\n  ---\n  duration_ms: 4.4777\n  type: 'test'\n  ...\n# Subtest: salary events gated by retirement age\nok 2 - salary events gated by retirement age\n  ---\n  duration_ms: 2.1627\n  type: 'test'\n  ...\n# Subtest: education gated by member age 3..17\nok 3 - education gated by member age 3..17\n  ---\n  duration_ms: 0.6822\n  type: 'test'\n  ...\n# Subtest: education stops when member too young\nok 4 - education stops when member too young\n  ---\n  duration_ms: 0.3158\n  type: 'test'\n  ...\n# Subtest: annual and one_off events land in correct months\nok 5 - annual and one_off events land in correct months\n  ---\n  duration_ms: 0.6471\n  type: 'test'\n  ...\n# Subtest: amounts converted to base currency\nok 6 - amounts converted to base currency\n  ---\n  duration_ms: 0.5528\n  type: 'test'\n  ...\n# Subtest: unassigned member is null and recurring events are not oneOff\nok 7 - unassigned member is null and recurring events are not oneOff\n  ---\n  duration_ms: 0.5297\n  type: 'test'\n  ...\n# Subtest: invalid range or month throws\nok 8 - invalid range or month throws\n  ---\n  duration_ms: 0.6375\n  type: 'test'\n  ...\n# Subtest: salary for unknown member throws\nok 9 - salary for unknown member throws\n  ---\n  duration_ms: 0.8388\n  type: 'test'\n  ...\n1..9\n# tests 9\n# suites 0\n# pass 9\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 225.622\n",
+              "ok": true
+            }
+          ],
+          "answer": {
+            "result": {
+              "report": "PASS. src/schedule.mjs matches all four criteria: shape {...period,...shape} with memberId null, amount via money.toBase (line: const amount = money.toBase(...)); gates via isSalaryActive/isEducationActive; annual loops from.year..to.year filtered by range; one_off pushed only if in range; assertPeriod + first>last throw. Independent check: 12+12+0+12+1+1+12+1=51 events, matching the test. Tests ran on final source (9/9 pass). Gaps (non-blocking): no test for unknown-member education throw (shared gated path); goal text says education \"3 to 18\" while members.mjs default is 3..17 — owner should confirm.",
+              "verdict": "PASS"
+            },
+            "references": [
+              {
+                "path": "docs/product-brief.md",
+                "sha256": "d82c00137d9a2f6a64fe74571138c035ba81319c0f90fece32dbd82bb606c5de"
+              },
+              {
+                "path": "docs/living/requirements.md",
+                "sha256": "4c660675623ce1159d9eb89a9c6d53e1fff6c56f637bbd3fa46f39f3a11313ed"
+              },
+              {
+                "path": "docs/living/capabilities.md",
+                "sha256": "d4e2fa6dff0c96383e386af644fa55476aecc244f61f51b4a3cd2de71ee9d75f"
+              },
+              {
+                "path": "docs/living/issues.md",
+                "sha256": "d286a21d5ebc2834c60774d26352528d9e0000defb6dbf5573607ff02ba3ad45"
+              }
+            ],
+            "usage": {
+              "completion_tokens": 1041,
+              "prompt_tokens": 9713,
+              "total_tokens": 10754,
+              "prompt_tokens_details": {
+                "cached_tokens": 498
+              }
+            },
+            "model": "qwen4",
+            "attempts": [
+              {
+                "id": "df200fe3-46e6-47c1-b5f3-1e01f5af4e17",
+                "role": "review",
+                "goal": "northstar-core",
+                "pid": 11592,
+                "stage": "whole",
+                "attempt": 0,
+                "tokens": 16384,
+                "seconds": 1666,
+                "status": "stop",
+                "ms": 95880,
+                "usage": {
+                  "completion_tokens": 1041,
+                  "prompt_tokens": 9713,
+                  "total_tokens": 10754,
+                  "prompt_tokens_details": {
+                    "cached_tokens": 498
+                  }
+                },
+                "tps": 11,
+                "chunks": 1039
+              }
+            ],
+            "role": "review",
+            "at": "2026-12-21T00:35:53.582Z"
+          }
+        }
+      ],
+      "digest": "e0427754de75fea44db7000b92670abcea4d34cec24e89cfdd51cd478c8e0b76"
+    }
+  ]
+}

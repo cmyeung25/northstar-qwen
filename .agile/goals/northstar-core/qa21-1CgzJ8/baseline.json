@@ -1,0 +1,14 @@
+{
+  "pass": false,
+  "findings": [
+    "trace id 1-6 全部 HTTP 500「Failed to parse tools: Missing tool type」，工具 schema 未包成 type=function，模型完全收唔到工具定義",
+    "rows id 1-6 status=1、out 空、error「malformed response: missing choices[0].message」，零輸出，無任何工具發現／自主選擇／傳參／讀結果證據",
+    "rows id 1-2 儲蓄率參考值 25%（32000-24000）/32000 無實際輸出可比對，屬未驗證（不得據空輸出判定計算缺陷）",
+    "rows id 4 年尾現金參考值 HKD 636000（300000+(80000-45000)*12-84000）無輸出可比對，屬未驗證",
+    "plan cases 期望 goal.simulate_retirement 與 fx.convert，但 trace 註冊工具只有 add_member/set_income/add_expense/add_loan/add_asset/set_base_currency/get_profile/audit_profile，能力清單缺口",
+    "rows id 3 session=other 隔離測試無回應，跨 session 記憶隔離未驗證",
+    "rows id 5-6 幣別更正（SGD 租金）與英國升學獨立目標槽位流程無證據，未驗證"
+  ],
+  "target": "tool_schema_adapter",
+  "repair": "在送給 /v1/chat/completions 前把每個工具包成 {\"type\":\"function\",\"function\":{name,description,parameters}}，並加一條回歸測試：序列化後逐項斷言 type==\"function\" 且 server 端 parse 成功（非 500），再重跑 rows 1-6 記錄實際輸出。"
+}

@@ -1,0 +1,606 @@
+{
+  "id": "northstar-core-s11",
+  "goal": "North Star core: a deterministic family cashflow analysis engine plus the LLM harness, so a user can onboard a family profile through natural-language conversation with the local Qwen4 model. The engine covers family members with lifecycle rules (retirement stops salary income, education expenses from age 3 to 18, all configurable), a unified base currency (platform default HKD, overridable per client, rates injected as a table), income and expenses attributed to members or categories (salary, non-salary income, food, transport, travel, education, tax, loans, regular investments, housing, insurance, one-off life events), monthly and annual schedules, cashflow projection with optional-event scenarios, asset and liability (loan amortization) projection, and assessment metrics. The harness provides an OpenAI-compatible provider adapter with injectable transport, a tool registry with call logging, a JSONL session store, an agent loop and a CLI. Onboarding tools let the LLM fill the profile precisely from conversation and ask for missing data instead of inventing numbers. All sprint acceptance is deterministic and offline; live-model behavior is verified afterwards as a manual owner gate.\nCurrent sprint only: profile\nBinding requirements: createProfile({baseCurrency='HKD', rates={}, config?}) wraps members, ledger and money (exposed as .money) and provides addMember (unique ids), setIncome (existing member only, currency defaults to base currency with currencyAssumed flag), addExpense (expense categories only; mode monthly/annual/one_off maps to ledger shapes), addLoan (validated through loanPayment), addAsset, setBaseCurrency, setRates, getProfile. audit() returns {complete, missing} flagging: no members; self/spouse members without salary income (with memberId); no expense entries; entries with currencyAssumed (field currency_confirmation); entries with category 'other' (field expense_category). Every missing item carries a non-empty Traditional Chinese question string.",
+  "ownerGoal": "northstar-core",
+  "demo": false,
+  "chief": {
+    "result": {
+      "report": "Plan for src/profile.mjs (text only; runner writes): 1) Confirm members/ledger/money signatures from their tests first — unseen, highest risk. 2) createProfile({baseCurrency='HKD',rates={},config?}) exposing .money. 3) addMember, setIncome, addExpense, addLoan, addAsset, setBaseCurrency, setRates, getProfile. 4) audit() with the five flags and zh-Hant questions. 5) Run node --check and node --test src/profile.test.mjs. Brief: never default missing amounts to zero; HKD is display default only. Capabilities: s11 in progress, QA/review unrun. docs/INDEX.md not supplied. Escalate if ledger shapes conflict."
+    },
+    "references": [
+      {
+        "path": "docs/product-brief.md",
+        "sha256": "d82c00137d9a2f6a64fe74571138c035ba81319c0f90fece32dbd82bb606c5de"
+      },
+      {
+        "path": "docs/living/roadmap.md",
+        "sha256": "4468dc2ffcd2eaaa59c7eb401c4173029de05618b04fd10762c4ea0598146a78"
+      },
+      {
+        "path": "docs/living/capabilities.md",
+        "sha256": "e18e75ee6054cf10765598b7b4e4fdf0dfa9ee24e726c6df25e139fd1613ba8b"
+      }
+    ],
+    "usage": {
+      "completion_tokens": 1541,
+      "prompt_tokens": 2441,
+      "total_tokens": 3982,
+      "prompt_tokens_details": {
+        "cached_tokens": 669
+      }
+    },
+    "model": "qwen4",
+    "attempts": [
+      {
+        "id": "ddd7b56e-c5da-467b-9269-6428170751d5",
+        "role": "chief",
+        "goal": "northstar-core",
+        "pid": 9016,
+        "stage": "whole",
+        "attempt": 0,
+        "tokens": 16384,
+        "seconds": 1836,
+        "effort": "xhigh",
+        "reason": "planning or independent review",
+        "status": "stop",
+        "ms": 89765,
+        "usage": {
+          "completion_tokens": 1541,
+          "prompt_tokens": 2441,
+          "total_tokens": 3982,
+          "prompt_tokens_details": {
+            "cached_tokens": 669
+          }
+        },
+        "tps": 17,
+        "chunks": 1538
+      }
+    ],
+    "effort": "xhigh",
+    "role": "chief",
+    "at": "2026-12-21T04:08:14.618Z"
+  },
+  "tasks": [
+    {
+      "id": "profile",
+      "documented": true,
+      "criteria": [
+        "createProfile({baseCurrency='HKD', rates={}, config?}) wraps members, ledger and money (exposed as .money) and provides addMember (unique ids), setIncome (existing member only, currency defaults to base currency with currencyAssumed flag), addExpense (expense categories only; mode monthly/annual/one_off maps to ledger shapes), addLoan (validated through loanPayment), addAsset, setBaseCurrency, setRates, getProfile.",
+        "audit() returns {complete, missing} flagging: no members; self/spouse members without salary income (with memberId); no expense entries; entries with currencyAssumed (field currency_confirmation); entries with category 'other' (field expense_category). Every missing item carries a non-empty Traditional Chinese question string."
+      ],
+      "files": [
+        "src/profile.mjs"
+      ],
+      "context": [
+        "src/profile.test.mjs",
+        "src/members.test.mjs",
+        "src/ledger.test.mjs",
+        "src/money.test.mjs",
+        "src/networth.test.mjs"
+      ],
+      "checks": [
+        [
+          "node",
+          "--check",
+          "src/profile.mjs"
+        ],
+        [
+          "node",
+          "--test",
+          "src/profile.test.mjs"
+        ]
+      ],
+      "depends": [],
+      "priority": 0,
+      "phase": "done",
+      "bugs": [],
+      "repairs": 0,
+      "history": [
+        {
+          "phase": "ba",
+          "stamp": "01c7039566dc7f46a0fbc3b9e1a4e4b4b272e8aebb15665b6979eb3c33c563ed",
+          "at": "2026-12-21T04:08:14.971Z",
+          "answer": {
+            "result": {
+              "report": "AC source: docs/living/requirements.md; stories = profile.mjs satisfying src/profile.test.mjs (members, setIncome currencyAssumed, addExpense mode mapping, addLoan via loanPayment, audit five flags, zh-Hant questions). Per docs/product-brief.md: never default missing amounts to zero; HKD display default only. Edge cases: annual requires month, one_off requires date, duplicate id throws, base switch changes assumed default. Conflict: goal says education 3–18; members.test.mjs default 3..17. Missing: docs/INDEX.md, profile.mjs, member/ledger/money sources; addExpense currency default inferred from test."
+            },
+            "references": [
+              {
+                "path": "docs/product-brief.md",
+                "sha256": "d82c00137d9a2f6a64fe74571138c035ba81319c0f90fece32dbd82bb606c5de"
+              },
+              {
+                "path": "docs/living/requirements.md",
+                "sha256": "4c660675623ce1159d9eb89a9c6d53e1fff6c56f637bbd3fa46f39f3a11313ed"
+              },
+              {
+                "path": "docs/living/capabilities.md",
+                "sha256": "e18e75ee6054cf10765598b7b4e4fdf0dfa9ee24e726c6df25e139fd1613ba8b"
+              }
+            ],
+            "usage": {
+              "completion_tokens": 2552,
+              "prompt_tokens": 8828,
+              "total_tokens": 11380,
+              "prompt_tokens_details": {
+                "cached_tokens": 0
+              }
+            },
+            "model": "qwen4",
+            "attempts": [
+              {
+                "id": "a3b29204-d3b7-4d1a-9ded-32051881711c",
+                "role": "ba",
+                "goal": "northstar-core",
+                "pid": 9648,
+                "stage": "whole",
+                "attempt": 0,
+                "tokens": 12288,
+                "seconds": 1385,
+                "effort": "xhigh",
+                "reason": "integration, risk or failed check",
+                "sprint": "northstar-core-s11",
+                "task": "profile",
+                "status": "stop",
+                "ms": 170974,
+                "usage": {
+                  "completion_tokens": 2552,
+                  "prompt_tokens": 8828,
+                  "total_tokens": 11380,
+                  "prompt_tokens_details": {
+                    "cached_tokens": 0
+                  }
+                },
+                "tps": 15,
+                "chunks": 2529
+              }
+            ],
+            "effort": "xhigh",
+            "role": "ba",
+            "at": "2026-12-21T04:11:05.953Z"
+          }
+        },
+        {
+          "phase": "designer",
+          "stamp": "01c7039566dc7f46a0fbc3b9e1a4e4b4b272e8aebb15665b6979eb3c33c563ed",
+          "at": "2026-12-21T04:11:06.370Z",
+          "answer": {
+            "result": {
+              "report": "Caller experience: createProfile({baseCurrency='HKD',rates={},config?}) wraps members/ledger/money (.money) with addMember, setIncome, addExpense, addLoan, addAsset, setBaseCurrency, setRates, getProfile (docs/living/requirements.md). Error contract: throws on duplicate member id, unknown memberId, non-expense category, invalid mode/date, principal failing loanPayment (src/profile.test.mjs). audit() returns {complete,missing}; empty profile flags members; each missing item carries a non-empty Traditional Chinese question. Never default missing amounts to zero (docs/product-brief.md)."
+            },
+            "references": [
+              {
+                "path": "docs/product-brief.md",
+                "sha256": "d82c00137d9a2f6a64fe74571138c035ba81319c0f90fece32dbd82bb606c5de"
+              },
+              {
+                "path": "docs/living/usage.md",
+                "sha256": "73a8de6e6f3dcc8182028f264bf9cba5e9548ef3fa5b6a7a621687c2132443d4"
+              },
+              {
+                "path": "docs/living/requirements.md",
+                "sha256": "4c660675623ce1159d9eb89a9c6d53e1fff6c56f637bbd3fa46f39f3a11313ed"
+              }
+            ],
+            "usage": {
+              "completion_tokens": 1308,
+              "prompt_tokens": 8818,
+              "total_tokens": 10126,
+              "prompt_tokens_details": {
+                "cached_tokens": 0
+              }
+            },
+            "model": "qwen4",
+            "attempts": [
+              {
+                "id": "8a425750-d4af-4d65-abec-67eaa1d758a5",
+                "role": "designer",
+                "goal": "northstar-core",
+                "pid": 25988,
+                "stage": "whole",
+                "attempt": 0,
+                "tokens": 12288,
+                "seconds": 1385,
+                "effort": "xhigh",
+                "reason": "integration, risk or failed check",
+                "sprint": "northstar-core-s11",
+                "task": "profile",
+                "status": "stop",
+                "ms": 105610,
+                "usage": {
+                  "completion_tokens": 1308,
+                  "prompt_tokens": 8818,
+                  "total_tokens": 10126,
+                  "prompt_tokens_details": {
+                    "cached_tokens": 0
+                  }
+                },
+                "tps": 12,
+                "chunks": 1308
+              }
+            ],
+            "effort": "xhigh",
+            "role": "designer",
+            "at": "2026-12-21T04:12:51.988Z"
+          }
+        },
+        {
+          "phase": "lead",
+          "stamp": "01c7039566dc7f46a0fbc3b9e1a4e4b4b272e8aebb15665b6979eb3c33c563ed",
+          "at": "2026-12-21T04:12:52.378Z",
+          "answer": {
+            "result": {
+              "report": "Trace: profile.mjs (new) composes members/ledger/money per src/*.test.mjs; docs/living/interfaces.md lists their exports. Options: (a) profile wraps ledger+money (chosen: smallest, reversible, no state duplication); (b) profile re-implements entries (rejected: duplicates ledger validation). Steps: 1 factory wiring .money; 2 addMember/setIncome (currencyAssumed); 3 addExpense mode→ledger shape; 4 addLoan via loanPayment; 5 audit() five flags, zh-Hant questions; 6 node --test src/profile.test.mjs. Failure mode: invalid input throws before mutation (docs/living/architecture.md). HKD default only; never zero-default amounts (docs/product-brief.md). Trade-off: ledger shapes seen only via tests. Missing: docs/INDEX.md, module sources. Update docs/living/interfaces.md with createProfile/audit."
+            },
+            "references": [
+              {
+                "path": "docs/product-brief.md",
+                "sha256": "d82c00137d9a2f6a64fe74571138c035ba81319c0f90fece32dbd82bb606c5de"
+              },
+              {
+                "path": "docs/living/architecture.md",
+                "sha256": "bbbef3232d063be03d729d0f116104d50fa0f883322fe77dc4cabc1cb3622b51"
+              },
+              {
+                "path": "docs/living/interfaces.md",
+                "sha256": "e738ff2603920c014e46bcc6b4be3d65db3611928c60a1c45b352e948f53c9c7"
+              }
+            ],
+            "usage": {
+              "completion_tokens": 1289,
+              "prompt_tokens": 9004,
+              "total_tokens": 10293,
+              "prompt_tokens_details": {
+                "cached_tokens": 0
+              }
+            },
+            "model": "qwen4",
+            "attempts": [
+              {
+                "id": "5f28c518-26ff-45d6-8e09-36f9023e20e2",
+                "role": "lead",
+                "goal": "northstar-core",
+                "pid": 26420,
+                "stage": "whole",
+                "attempt": 0,
+                "tokens": 16384,
+                "seconds": 1836,
+                "effort": "xhigh",
+                "reason": "planning or independent review",
+                "sprint": "northstar-core-s11",
+                "task": "profile",
+                "status": "stop",
+                "ms": 106027,
+                "usage": {
+                  "completion_tokens": 1289,
+                  "prompt_tokens": 9004,
+                  "total_tokens": 10293,
+                  "prompt_tokens_details": {
+                    "cached_tokens": 0
+                  }
+                },
+                "tps": 12,
+                "chunks": 1289
+              }
+            ],
+            "effort": "xhigh",
+            "role": "lead",
+            "at": "2026-12-21T04:14:38.414Z"
+          }
+        },
+        {
+          "phase": "dev",
+          "stamp": "01c7039566dc7f46a0fbc3b9e1a4e4b4b272e8aebb15665b6979eb3c33c563ed",
+          "at": "2026-12-21T04:14:38.762Z",
+          "answer": {
+            "result": {
+              "report": "Implemented src/profile.mjs composing members/ledger/money per docs/living/interfaces.md and ledger shapes from docs/living/usage.md (recurring+schedule, one_off+date, deterministic ids). addExpense maps monthly/annual/one_off; annual requires month, one_off requires date, invalid input throws before mutation per docs/living/architecture.md. Currency defaults to base with currencyAssumed; HKD default only, never zero-default amounts per docs/product-brief.md. audit() emits the five flags with zh-Hant questions. Not run; runner owns writes/tests.",
+              "file0": "import {createMember} from './members.mjs'\nimport {createMoney} from './money.mjs'\nimport {createLedger, EXPENSE_CATEGORIES} from './ledger.mjs'\nimport {loanPayment} from './networth.mjs'\n\nconst QUESTIONS = {\n  members: '請提供家庭成員資料（姓名、出生年份、角色）。',\n  income: '請提供此成員的salary收入金額及幣別。',\n  expense: '請提供至少一筆開支（類別、金額、幣別、模式）。',\n  currency_confirmation: '請確認此筆金額的幣別是否正確。',\n  expense_category: '請確認此筆「其他」開支的實際類別。',\n}\n\nexport function createProfile({baseCurrency = 'HKD', rates = {}, config = {}} = {}) {\n  const members = []\n  const loans = []\n  const assets = []\n  const assumedIds = new Set()\n  const ledger = createLedger()\n  let money = createMoney({baseCurrency, rates})\n\n  const memberById = id => members.find(m => m.id === id)\n\n  const api = {\n    get money() { return money },\n    addMember(input) {\n      const m = createMember(input)\n      if (memberById(m.id)) throw new Error(`duplicate member id: ${m.id}`)\n      members.push(m)\n      return m\n    },\n    setIncome({memberId, amount, currency}) {\n      if (!memberById(memberId)) throw new Error(`unknown memberId: ${memberId}`)\n      const assumed = currency === undefined\n      const entry = ledger.addEntry({\n        kind: 'income',\n        category: 'salary',\n        amount,\n        currency: assumed ? baseCurrency : currency,\n        memberId,\n        mode: 'recurring',\n        schedule: {frequency: 'monthly'},\n      })\n      if (assumed) assumedIds.add(entry.id)\n      return entry\n    },\n    addExpense({category, amount, currency, mode, month, date, optional, approximate, note}) {\n      if (!EXPENSE_CATEGORIES.includes(category)) throw new Error(`not an expense category: ${category}`)\n      const assumed = currency === undefined\n      const entryInput = {\n        kind: 'expense',\n        category,\n        amount,\n        currency: assumed ? baseCurrency : currency,\n        mode: 'recurring',\n      }\n      if (mode === 'monthly') {\n        entryInput.schedule = {frequency: 'monthly'}\n      } else if (mode === 'annual') {\n        if (!Number.isInteger(month) || month < 1 || month > 12) throw new Error('annual expense requires month 1-12')\n        entryInput.schedule = {frequency: 'annual', month}\n      } else if (mode === 'one_off') {\n        entryInput.mode = 'one_off'\n        entryInput.date = date\n      } else {\n        throw new Error(`invalid mode: ${mode}`)\n      }\n      if (optional !== undefined) entryInput.optional = optional\n      if (approximate !== undefined) entryInput.approximate = approximate\n      if (note !== undefined) entryInput.note = note\n      const entry = ledger.addEntry(entryInput)\n      if (assumed) assumedIds.add(entry.id)\n      return entry\n    },\n    addLoan(loan) {\n      loanPayment(loan.principal, loan.annualRatePercent, loan.years)\n      loans.push({...loan})\n      return loan\n    },\n    addAsset(a) {\n      const asset = {name: a.name, value: a.value, currency: a.currency}\n      assets.push(asset)\n      return asset\n    },\n    setBaseCurrency(c) {\n      baseCurrency = c\n      money = createMoney({baseCurrency, rates})\n    },\n    setRates(r) {\n      rates = r\n      money = createMoney({baseCurrency, rates})\n    },\n    getProfile() {\n      return {\n        baseCurrency,\n        config,\n        members: [...members],\n        entries: ledger.entries().map(e => ({...e, currencyAssumed: assumedIds.has(e.id)})),\n        loans: [...loans],\n        assets: [...assets],\n      }\n    },\n    audit() {\n      const p = api.getProfile()\n      const missing = []\n      if (p.members.length === 0) missing.push({field: 'members', question: QUESTIONS.members})\n      for (const m of p.members) {\n        if (m.role !== 'self' && m.role !== 'spouse') continue\n        const hasSalary = p.entries.some(e => e.kind === 'income' && e.category === 'salary' && e.memberId === m.id)\n        if (!hasSalary) missing.push({field: 'income', memberId: m.id, question: QUESTIONS.income})\n      }\n      const expenses = p.entries.filter(e => e.kind === 'expense')\n      if (expenses.length === 0) missing.push({field: 'expense', question: QUESTIONS.expense})\n      for (const e of p.entries.filter(e => e.currencyAssumed)) {\n        missing.push({field: 'currency_confirmation', entryId: e.id, question: QUESTIONS.currency_confirmation})\n      }\n      for (const e of expenses.filter(e => e.category === 'other')) {\n        missing.push({field: 'expense_category', entryId: e.id, question: QUESTIONS.expense_category})\n      }\n      return {complete: missing.length === 0, missing}\n    },\n  }\n  return api\n}\n",
+              "usageGuide": "const p = createProfile({baseCurrency: 'HKD', rates: {USD: 7.8}}); p.addMember({id: 'm1', name: '本人', birthYear: 1990, role: 'self'}); p.setIncome({memberId: 'm1', amount: 40000}); p.getProfile().entries[0] => {kind: 'income', category: 'salary', currency: 'HKD', currencyAssumed: true, ...}; p.audit() => {complete: false, missing: [{field: 'currency_confirmation', ...}, {field: 'expense', ...}]} with zh-Hant questions."
+            },
+            "references": [
+              {
+                "path": "docs/product-brief.md",
+                "sha256": "d82c00137d9a2f6a64fe74571138c035ba81319c0f90fece32dbd82bb606c5de"
+              },
+              {
+                "path": "docs/living/architecture.md",
+                "sha256": "5d1143d90c8c9a3620b4bf3cb9770f1b3368f6c5c0276e70bf8bef671254f17d"
+              },
+              {
+                "path": "docs/living/interfaces.md",
+                "sha256": "e738ff2603920c014e46bcc6b4be3d65db3611928c60a1c45b352e948f53c9c7"
+              },
+              {
+                "path": "docs/living/usage.md",
+                "sha256": "73a8de6e6f3dcc8182028f264bf9cba5e9548ef3fa5b6a7a621687c2132443d4"
+              }
+            ],
+            "usage": {
+              "completion_tokens": 5903,
+              "prompt_tokens": 9519,
+              "total_tokens": 15422,
+              "prompt_tokens_details": {
+                "cached_tokens": 9486
+              }
+            },
+            "model": "qwen4",
+            "attempts": [
+              {
+                "id": "a1f38653-7e01-4785-a876-eb6542817461",
+                "role": "dev",
+                "goal": "northstar-core",
+                "pid": 21440,
+                "stage": "whole",
+                "attempt": 0,
+                "tokens": 32768,
+                "seconds": 3372,
+                "effort": "xhigh",
+                "reason": "integration, risk or failed check",
+                "sprint": "northstar-core-s11",
+                "task": "profile",
+                "status": "length",
+                "ms": 1825939,
+                "usage": {
+                  "completion_tokens": 32768,
+                  "prompt_tokens": 9490,
+                  "total_tokens": 42258,
+                  "prompt_tokens_details": {
+                    "cached_tokens": 0
+                  }
+                },
+                "tps": 18,
+                "chunks": 32053
+              },
+              {
+                "id": "a1f38653-7e01-4785-a876-eb6542817461",
+                "role": "dev",
+                "goal": "northstar-core",
+                "pid": 21440,
+                "stage": "whole",
+                "attempt": 1,
+                "tokens": 65536,
+                "seconds": 6444,
+                "effort": "xhigh",
+                "reason": "recovery",
+                "sprint": "northstar-core-s11",
+                "task": "profile",
+                "status": "stop",
+                "ms": 317318,
+                "usage": {
+                  "completion_tokens": 5903,
+                  "prompt_tokens": 9519,
+                  "total_tokens": 15422,
+                  "prompt_tokens_details": {
+                    "cached_tokens": 9486
+                  }
+                },
+                "tps": 19,
+                "chunks": 5738
+              }
+            ],
+            "effort": "xhigh",
+            "role": "dev",
+            "at": "2026-12-21T04:50:22.029Z"
+          },
+          "original": {
+            "src/profile.mjs": null
+          }
+        },
+        {
+          "phase": "qa",
+          "stamp": "987d43e23b5507553159541da2404b5cc1d3ff2d4b4a952157bbd0ad9ce34d9f",
+          "at": "2026-12-21T04:50:22.406Z",
+          "checks": [
+            {
+              "argv": [
+                "node",
+                "--check",
+                "src/profile.mjs"
+              ],
+              "exit": 0,
+              "signal": null,
+              "output": "",
+              "ok": true
+            },
+            {
+              "argv": [
+                "node",
+                "--test",
+                "src/profile.test.mjs"
+              ],
+              "exit": 0,
+              "signal": null,
+              "output": "TAP version 13\n# Subtest: addMember and duplicate rejection\nok 1 - addMember and duplicate rejection\n  ---\n  duration_ms: 1.0928\n  type: 'test'\n  ...\n# Subtest: setIncome requires existing member; currency defaults to base with assumed flag\nok 2 - setIncome requires existing member; currency defaults to base with assumed flag\n  ---\n  duration_ms: 0.313\n  type: 'test'\n  ...\n# Subtest: setIncome explicit currency is not assumed\nok 3 - setIncome explicit currency is not assumed\n  ---\n  duration_ms: 0.2693\n  type: 'test'\n  ...\n# Subtest: addExpense validates category and mode shapes\nok 4 - addExpense validates category and mode shapes\n  ---\n  duration_ms: 0.3169\n  type: 'test'\n  ...\n# Subtest: addLoan validates via amortization\nok 5 - addLoan validates via amortization\n  ---\n  duration_ms: 0.3087\n  type: 'test'\n  ...\n# Subtest: addAsset stores currency\nok 6 - addAsset stores currency\n  ---\n  duration_ms: 0.5981\n  type: 'test'\n  ...\n# Subtest: audit: empty profile missing members\nok 7 - audit: empty profile missing members\n  ---\n  duration_ms: 0.3015\n  type: 'test'\n  ...\n# Subtest: audit: flags assumed currency and other-category expenses\nok 8 - audit: flags assumed currency and other-category expenses\n  ---\n  duration_ms: 0.1938\n  type: 'test'\n  ...\n# Subtest: audit: complete when everything explicit\nok 9 - audit: complete when everything explicit\n  ---\n  duration_ms: 0.7186\n  type: 'test'\n  ...\n# Subtest: audit: member without income flagged with memberId\nok 10 - audit: member without income flagged with memberId\n  ---\n  duration_ms: 0.498\n  type: 'test'\n  ...\n# Subtest: setBaseCurrency and setRates\nok 11 - setBaseCurrency and setRates\n  ---\n  duration_ms: 0.2653\n  type: 'test'\n  ...\n1..11\n# tests 11\n# suites 0\n# pass 11\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 133.0223\n",
+              "ok": true
+            }
+          ],
+          "answer": {
+            "result": {
+              "report": "Both criteria supported by src/profile.mjs: all required methods present; audit() emits members, income (with memberId), expense, currency_confirmation, expense_category, each with non-empty zh-Hant QUESTIONS (read literally); 11/11 tests pass. Defect (docs, reproducible): usageGuide shows missing as [currency_confirmation, expense], but audit() pushes 'expense' before 'currency_confirmation' — example ordering is wrong. Undocumented: setBaseCurrency/setRates do not re-flag existing entries; addLoan returns the input object, not the stored copy; addExpense ignores month for monthly/one_off. No code-criterion failure.",
+              "verdict": "PASS"
+            },
+            "references": [
+              {
+                "path": "docs/product-brief.md",
+                "sha256": "d82c00137d9a2f6a64fe74571138c035ba81319c0f90fece32dbd82bb606c5de"
+              },
+              {
+                "path": "docs/living/requirements.md",
+                "sha256": "4c660675623ce1159d9eb89a9c6d53e1fff6c56f637bbd3fa46f39f3a11313ed"
+              },
+              {
+                "path": "docs/living/capabilities.md",
+                "sha256": "e665ad9640f871c2d10cde2d9aa86fdd3ce4bbdd6880f3bc5c648f794c651e9e"
+              },
+              {
+                "path": "docs/living/issues.md",
+                "sha256": "4f0fb8a80559e6c7f73d16016124670f574caff54e07a651f04c4f5455cd2c39"
+              }
+            ],
+            "usage": {
+              "completion_tokens": 3885,
+              "prompt_tokens": 11037,
+              "total_tokens": 14922,
+              "prompt_tokens_details": {
+                "cached_tokens": 11004
+              }
+            },
+            "model": "qwen4",
+            "attempts": [
+              {
+                "id": "0f91f158-4c37-4b96-91ff-753576bfdc48",
+                "role": "qa",
+                "goal": "northstar-core",
+                "pid": 22944,
+                "stage": "whole",
+                "attempt": 0,
+                "tokens": 16384,
+                "seconds": 1836,
+                "effort": "xhigh",
+                "reason": "integration, risk or failed check",
+                "sprint": "northstar-core-s11",
+                "task": "profile",
+                "status": "length",
+                "ms": 932195,
+                "usage": {
+                  "completion_tokens": 16384,
+                  "prompt_tokens": 11008,
+                  "total_tokens": 27392,
+                  "prompt_tokens_details": {
+                    "cached_tokens": 0
+                  }
+                },
+                "tps": 18,
+                "chunks": 16231
+              },
+              {
+                "id": "0f91f158-4c37-4b96-91ff-753576bfdc48",
+                "role": "qa",
+                "goal": "northstar-core",
+                "pid": 22944,
+                "stage": "whole",
+                "attempt": 1,
+                "tokens": 32768,
+                "seconds": 3372,
+                "effort": "xhigh",
+                "reason": "recovery",
+                "sprint": "northstar-core-s11",
+                "task": "profile",
+                "status": "stop",
+                "ms": 211173,
+                "usage": {
+                  "completion_tokens": 3885,
+                  "prompt_tokens": 11037,
+                  "total_tokens": 14922,
+                  "prompt_tokens_details": {
+                    "cached_tokens": 11004
+                  }
+                },
+                "tps": 18,
+                "chunks": 3869
+              }
+            ],
+            "effort": "xhigh",
+            "role": "qa",
+            "at": "2026-12-21T05:09:26.120Z"
+          }
+        },
+        {
+          "phase": "review",
+          "stamp": "987d43e23b5507553159541da2404b5cc1d3ff2d4b4a952157bbd0ad9ce34d9f",
+          "at": "2026-12-21T05:09:26.485Z",
+          "checks": [
+            {
+              "argv": [
+                "node",
+                "--check",
+                "src/profile.mjs"
+              ],
+              "exit": 0,
+              "signal": null,
+              "output": "",
+              "ok": true
+            },
+            {
+              "argv": [
+                "node",
+                "--test",
+                "src/profile.test.mjs"
+              ],
+              "exit": 0,
+              "signal": null,
+              "output": "TAP version 13\n# Subtest: addMember and duplicate rejection\nok 1 - addMember and duplicate rejection\n  ---\n  duration_ms: 1.0577\n  type: 'test'\n  ...\n# Subtest: setIncome requires existing member; currency defaults to base with assumed flag\nok 2 - setIncome requires existing member; currency defaults to base with assumed flag\n  ---\n  duration_ms: 0.2989\n  type: 'test'\n  ...\n# Subtest: setIncome explicit currency is not assumed\nok 3 - setIncome explicit currency is not assumed\n  ---\n  duration_ms: 0.2591\n  type: 'test'\n  ...\n# Subtest: addExpense validates category and mode shapes\nok 4 - addExpense validates category and mode shapes\n  ---\n  duration_ms: 0.3357\n  type: 'test'\n  ...\n# Subtest: addLoan validates via amortization\nok 5 - addLoan validates via amortization\n  ---\n  duration_ms: 0.3152\n  type: 'test'\n  ...\n# Subtest: addAsset stores currency\nok 6 - addAsset stores currency\n  ---\n  duration_ms: 0.5787\n  type: 'test'\n  ...\n# Subtest: audit: empty profile missing members\nok 7 - audit: empty profile missing members\n  ---\n  duration_ms: 0.2972\n  type: 'test'\n  ...\n# Subtest: audit: flags assumed currency and other-category expenses\nok 8 - audit: flags assumed currency and other-category expenses\n  ---\n  duration_ms: 0.1884\n  type: 'test'\n  ...\n# Subtest: audit: complete when everything explicit\nok 9 - audit: complete when everything explicit\n  ---\n  duration_ms: 0.3518\n  type: 'test'\n  ...\n# Subtest: audit: member without income flagged with memberId\nok 10 - audit: member without income flagged with memberId\n  ---\n  duration_ms: 0.4067\n  type: 'test'\n  ...\n# Subtest: setBaseCurrency and setRates\nok 11 - setBaseCurrency and setRates\n  ---\n  duration_ms: 0.2426\n  type: 'test'\n  ...\n1..11\n# tests 11\n# suites 0\n# pass 11\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 133.4036\n",
+              "ok": true
+            }
+          ],
+          "answer": {
+            "result": {
+              "report": "Both acceptance criteria verified against src/profile.mjs and 11/11 passing tests (node --test src/profile.test.mjs, exit 0). createProfile defaults, .money exposure, addMember uniqueness, setIncome existing-member check with currencyAssumed flag, addExpense expense-only categories and monthly/annual/one_off mapping, addLoan via loanPayment, setBaseCurrency/setRates, getProfile all present and tested. audit() flags members, income with memberId, expense, currency_confirmation, expense_category with non-empty zh-Hant questions (tests 7–10). Minor: usageGuide lists missing order [currency_confirmation, expense]; implementation emits [expense, currency_confirmation] — cosmetic, not an acceptance criterion.",
+              "verdict": "PASS"
+            },
+            "references": [
+              {
+                "path": "docs/product-brief.md",
+                "sha256": "d82c00137d9a2f6a64fe74571138c035ba81319c0f90fece32dbd82bb606c5de"
+              },
+              {
+                "path": "docs/living/requirements.md",
+                "sha256": "4c660675623ce1159d9eb89a9c6d53e1fff6c56f637bbd3fa46f39f3a11313ed"
+              },
+              {
+                "path": "docs/living/capabilities.md",
+                "sha256": "16d01d5f6fb12a685f8372d3da1a672bc5c947d4e6b39c764856dab1c0cec50f"
+              },
+              {
+                "path": "docs/living/issues.md",
+                "sha256": "4f0fb8a80559e6c7f73d16016124670f574caff54e07a651f04c4f5455cd2c39"
+              }
+            ],
+            "usage": {
+              "completion_tokens": 4821,
+              "prompt_tokens": 11028,
+              "total_tokens": 15849,
+              "prompt_tokens_details": {
+                "cached_tokens": 0
+              }
+            },
+            "model": "qwen4",
+            "attempts": [
+              {
+                "id": "cfafbb99-8a0b-4c15-bc78-04233a2fda32",
+                "role": "review",
+                "goal": "northstar-core",
+                "pid": 27600,
+                "stage": "whole",
+                "attempt": 0,
+                "tokens": 16384,
+                "seconds": 1666,
+                "effort": "xhigh",
+                "reason": "planning or independent review",
+                "sprint": "northstar-core-s11",
+                "task": "profile",
+                "status": "stop",
+                "ms": 308178,
+                "usage": {
+                  "completion_tokens": 4821,
+                  "prompt_tokens": 11028,
+                  "total_tokens": 15849,
+                  "prompt_tokens_details": {
+                    "cached_tokens": 0
+                  }
+                },
+                "tps": 16,
+                "chunks": 4763
+              }
+            ],
+            "effort": "xhigh",
+            "role": "review",
+            "at": "2026-12-21T05:14:35.018Z"
+          }
+        }
+      ],
+      "digest": "987d43e23b5507553159541da2404b5cc1d3ff2d4b4a952157bbd0ad9ce34d9f"
+    }
+  ]
+}

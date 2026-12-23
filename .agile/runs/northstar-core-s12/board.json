@@ -1,0 +1,554 @@
+{
+  "id": "northstar-core-s12",
+  "goal": "North Star core: a deterministic family cashflow analysis engine plus the LLM harness, so a user can onboard a family profile through natural-language conversation with the local Qwen4 model. The engine covers family members with lifecycle rules (retirement stops salary income, education expenses from age 3 to 18, all configurable), a unified base currency (platform default HKD, overridable per client, rates injected as a table), income and expenses attributed to members or categories (salary, non-salary income, food, transport, travel, education, tax, loans, regular investments, housing, insurance, one-off life events), monthly and annual schedules, cashflow projection with optional-event scenarios, asset and liability (loan amortization) projection, and assessment metrics. The harness provides an OpenAI-compatible provider adapter with injectable transport, a tool registry with call logging, a JSONL session store, an agent loop and a CLI. Onboarding tools let the LLM fill the profile precisely from conversation and ask for missing data instead of inventing numbers. All sprint acceptance is deterministic and offline; live-model behavior is verified afterwards as a manual owner gate.\nCurrent sprint only: agentloop\nBinding requirements: runAgent({provider, registry, systemPrompt, messages, store?, sessionId?, maxSteps=8}) calls provider.chat with the system prompt first and registry.list() as tools; empty systemPrompt throws. Tool calls are appended as an assistant message, then one {role:'tool', tool_call_id, content} per call carrying JSON of the dispatch result, or {error} JSON when dispatch throws; the loop ends with stopReason 'final' on a response without tool calls or 'max_steps' after maxSteps provider calls; steps counts provider calls. When store and sessionId are given, every message appended by the loop is persisted (incoming user messages are not).",
+  "ownerGoal": "northstar-core",
+  "demo": false,
+  "chief": {
+    "result": {
+      "report": "Plan (agentloop, src/agentloop.mjs): 1) Confirm contracts first — provider.chat (system prompt first, tools) and session append; capabilities.md marks provider/session 已驗證, but no toolregistry entry appears in the excerpt (missing reference). 2) Implement runAgent: empty systemPrompt throws; assistant tool-call message then one tool message per call with JSON result or {error}; stopReason final/max_steps; steps counts provider calls. 3) Persist only loop-appended messages when store+sessionId. 4) Checks: node --check, node --test src/agentloop.test.mjs. Risk: unverified dispatch shape. No writes; runner owns."
+    },
+    "references": [
+      {
+        "path": "docs/product-brief.md",
+        "sha256": "d82c00137d9a2f6a64fe74571138c035ba81319c0f90fece32dbd82bb606c5de"
+      },
+      {
+        "path": "docs/living/roadmap.md",
+        "sha256": "4d2dcc8667825b7644cd7faecccf3b1a4d45a2bea4b08fe4bdd9c1f2f0167d35"
+      },
+      {
+        "path": "docs/living/capabilities.md",
+        "sha256": "d2f64cf24650f17ae208280659542556978b3965fac69a41a6a3b646e2b15815"
+      }
+    ],
+    "usage": {
+      "completion_tokens": 547,
+      "prompt_tokens": 2406,
+      "total_tokens": 2953,
+      "prompt_tokens_details": {
+        "cached_tokens": 0
+      }
+    },
+    "model": "qwen4",
+    "attempts": [
+      {
+        "id": "a866ed10-dfde-4268-a482-a2b42025820e",
+        "role": "chief",
+        "goal": "northstar-core",
+        "pid": 27368,
+        "stage": "whole",
+        "attempt": 0,
+        "tokens": 16384,
+        "seconds": 1666,
+        "effort": "xhigh",
+        "reason": "planning or independent review",
+        "status": "stop",
+        "ms": 39945,
+        "usage": {
+          "completion_tokens": 547,
+          "prompt_tokens": 2406,
+          "total_tokens": 2953,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          }
+        },
+        "tps": 14,
+        "chunks": 547
+      }
+    ],
+    "effort": "xhigh",
+    "role": "chief",
+    "at": "2026-12-21T05:22:35.425Z"
+  },
+  "tasks": [
+    {
+      "id": "agentloop",
+      "documented": true,
+      "criteria": [
+        "runAgent({provider, registry, systemPrompt, messages, store?, sessionId?, maxSteps=8}) calls provider.chat with the system prompt first and registry.list() as tools; empty systemPrompt throws.",
+        "Tool calls are appended as an assistant message, then one {role:'tool', tool_call_id, content} per call carrying JSON of the dispatch result, or {error} JSON when dispatch throws; the loop ends with stopReason 'final' on a response without tool calls or 'max_steps' after maxSteps provider calls; steps counts provider calls.",
+        "When store and sessionId are given, every message appended by the loop is persisted (incoming user messages are not)."
+      ],
+      "files": [
+        "src/agentloop.mjs"
+      ],
+      "context": [
+        "src/agentloop.test.mjs",
+        "src/toolregistry.test.mjs",
+        "src/session.test.mjs",
+        "src/provider.test.mjs"
+      ],
+      "checks": [
+        [
+          "node",
+          "--check",
+          "src/agentloop.mjs"
+        ],
+        [
+          "node",
+          "--test",
+          "src/agentloop.test.mjs"
+        ]
+      ],
+      "depends": [],
+      "priority": 0,
+      "phase": "done",
+      "bugs": [],
+      "repairs": 0,
+      "history": [
+        {
+          "phase": "ba",
+          "stamp": "44ebab28990f45596373a5608502456005302c3cc23066758b78f706057dc613",
+          "at": "2026-12-21T05:22:35.757Z",
+          "answer": {
+            "result": {
+              "report": "Stories/AC (docs/living/requirements.md): (1) chat called with system prompt first plus registry.list() tools; empty systemPrompt throws. (2) assistant tool-call message, then one {role:'tool',tool_call_id,content} per call carrying JSON result or {error}; stopReason final/max_steps; steps counts provider calls. (3) store+sessionId persists loop-appended messages only, not incoming user. Edge cases: several tool calls in one response; dispatch throwing mid-batch; maxSteps=0 (undefined in docs); non-Error throws. Missing: docs/INDEX.md not supplied; toolregistry excerpt truncated mid-sentence; capabilities.md shows s12 QA/Review 未執行. No conflicts."
+            },
+            "references": [
+              {
+                "path": "docs/product-brief.md",
+                "sha256": "d82c00137d9a2f6a64fe74571138c035ba81319c0f90fece32dbd82bb606c5de"
+              },
+              {
+                "path": "docs/living/requirements.md",
+                "sha256": "4c660675623ce1159d9eb89a9c6d53e1fff6c56f637bbd3fa46f39f3a11313ed"
+              },
+              {
+                "path": "docs/living/capabilities.md",
+                "sha256": "d2f64cf24650f17ae208280659542556978b3965fac69a41a6a3b646e2b15815"
+              }
+            ],
+            "usage": {
+              "completion_tokens": 540,
+              "prompt_tokens": 6095,
+              "total_tokens": 6635,
+              "prompt_tokens_details": {
+                "cached_tokens": 0
+              }
+            },
+            "model": "qwen4",
+            "attempts": [
+              {
+                "id": "18b72ad3-7e0c-4b16-bff3-31c106804111",
+                "role": "ba",
+                "goal": "northstar-core",
+                "pid": 27088,
+                "stage": "whole",
+                "attempt": 0,
+                "tokens": 12288,
+                "seconds": 1324,
+                "effort": "high",
+                "reason": "standard",
+                "sprint": "northstar-core-s12",
+                "task": "agentloop",
+                "status": "stop",
+                "ms": 53733,
+                "usage": {
+                  "completion_tokens": 540,
+                  "prompt_tokens": 6095,
+                  "total_tokens": 6635,
+                  "prompt_tokens_details": {
+                    "cached_tokens": 0
+                  }
+                },
+                "tps": 10,
+                "chunks": 538
+              }
+            ],
+            "effort": "high",
+            "role": "ba",
+            "at": "2026-12-21T05:23:29.500Z"
+          }
+        },
+        {
+          "phase": "designer",
+          "stamp": "44ebab28990f45596373a5608502456005302c3cc23066758b78f706057dc613",
+          "at": "2026-12-21T05:23:29.941Z",
+          "answer": {
+            "result": {
+              "report": "Caller contract (docs/living/requirements.md; src/agentloop.test.mjs): runAgent returns {stopReason, steps, messages}; steps counts provider calls; 'final' when a response has no toolCalls, 'max_steps' at maxSteps (default 8). Each step appends the assistant tool-call message, then one {role:'tool', tool_call_id, content} per call carrying JSON of the dispatch result, or {error} JSON when dispatch throws (registry rethrows, src/toolregistry.test.mjs). Empty systemPrompt rejects. With store+sessionId, only loop-appended messages persist; incoming user messages do not (src/session.test.mjs SessionError on bad id/role). Unknowns: docs/INDEX.md not supplied; maxSteps=0 undefined. No writes; runner owns."
+            },
+            "references": [
+              {
+                "path": "docs/product-brief.md",
+                "sha256": "d82c00137d9a2f6a64fe74571138c035ba81319c0f90fece32dbd82bb606c5de"
+              },
+              {
+                "path": "docs/living/usage.md",
+                "sha256": "5d29f7e893b022d06e8507d39b00a7338080aa05573e1d6ace3947253324cc09"
+              },
+              {
+                "path": "docs/living/requirements.md",
+                "sha256": "4c660675623ce1159d9eb89a9c6d53e1fff6c56f637bbd3fa46f39f3a11313ed"
+              }
+            ],
+            "usage": {
+              "completion_tokens": 1093,
+              "prompt_tokens": 6070,
+              "total_tokens": 7163,
+              "prompt_tokens_details": {
+                "cached_tokens": 0
+              }
+            },
+            "model": "qwen4",
+            "attempts": [
+              {
+                "id": "a5862d7b-7527-43a1-abe8-32229e113569",
+                "role": "designer",
+                "goal": "northstar-core",
+                "pid": 21544,
+                "stage": "whole",
+                "attempt": 0,
+                "tokens": 12288,
+                "seconds": 1324,
+                "effort": "high",
+                "reason": "standard",
+                "sprint": "northstar-core-s12",
+                "task": "agentloop",
+                "status": "stop",
+                "ms": 81528,
+                "usage": {
+                  "completion_tokens": 1093,
+                  "prompt_tokens": 6070,
+                  "total_tokens": 7163,
+                  "prompt_tokens_details": {
+                    "cached_tokens": 0
+                  }
+                },
+                "tps": 13,
+                "chunks": 1088
+              }
+            ],
+            "effort": "high",
+            "role": "designer",
+            "at": "2026-12-21T05:24:51.478Z"
+          }
+        },
+        {
+          "phase": "lead",
+          "stamp": "44ebab28990f45596373a5608502456005302c3cc23066758b78f706057dc613",
+          "at": "2026-12-21T05:24:51.818Z",
+          "answer": {
+            "result": {
+              "report": "Propose src/agentloop.mjs: validate systemPrompt (empty throws); loop ≤maxSteps calling provider.chat({messages:[system,...history], tools:registry.list()}), steps++ per call. No toolCalls→push assistant, 'final'; else push assistant then per call {role:'tool',tool_call_id,content:JSON of result or {error:e.message}}, then 'max_steps'. Persist only appended messages when store+sessionId (test expects stored assistant/tool/assistant). Trade-off: inline catch keeps loop going (test 'tool error is fed back'); snapshot-store alternative rejected—append contract exists (src/session.test.mjs). Docs: add agentloop to docs/living/interfaces.md; update architecture.md. Missing: docs/INDEX.md, capabilities.md not supplied; maxSteps=0 undefined in docs."
+            },
+            "references": [
+              {
+                "path": "docs/product-brief.md",
+                "sha256": "d82c00137d9a2f6a64fe74571138c035ba81319c0f90fece32dbd82bb606c5de"
+              },
+              {
+                "path": "docs/living/architecture.md",
+                "sha256": "5d1143d90c8c9a3620b4bf3cb9770f1b3368f6c5c0276e70bf8bef671254f17d"
+              },
+              {
+                "path": "docs/living/interfaces.md",
+                "sha256": "05933fbc2ac0fbeaee0a778eb9ba83005e72b9e0548e1fea02b832a28611e278"
+              }
+            ],
+            "usage": {
+              "completion_tokens": 1116,
+              "prompt_tokens": 6312,
+              "total_tokens": 7428,
+              "prompt_tokens_details": {
+                "cached_tokens": 0
+              }
+            },
+            "model": "qwen4",
+            "attempts": [
+              {
+                "id": "56af082c-495a-440d-aa50-60e84bdf6aaa",
+                "role": "lead",
+                "goal": "northstar-core",
+                "pid": 11924,
+                "stage": "whole",
+                "attempt": 0,
+                "tokens": 16384,
+                "seconds": 1836,
+                "effort": "xhigh",
+                "reason": "planning or independent review",
+                "sprint": "northstar-core-s12",
+                "task": "agentloop",
+                "status": "stop",
+                "ms": 87825,
+                "usage": {
+                  "completion_tokens": 1116,
+                  "prompt_tokens": 6312,
+                  "total_tokens": 7428,
+                  "prompt_tokens_details": {
+                    "cached_tokens": 0
+                  }
+                },
+                "tps": 13,
+                "chunks": 1114
+              }
+            ],
+            "effort": "xhigh",
+            "role": "lead",
+            "at": "2026-12-21T05:26:19.651Z"
+          }
+        },
+        {
+          "phase": "dev",
+          "stamp": "44ebab28990f45596373a5608502456005302c3cc23066758b78f706057dc613",
+          "at": "2026-12-21T05:26:20.052Z",
+          "answer": {
+            "result": {
+              "report": "Implemented src/agentloop.mjs per the binding acceptance and docs/living/usage.md (registry.list()/dispatch() rethrows handler errors; provider.chat({messages,tools}); session append). Loop calls provider.chat with system prompt first and registry.list() tools; empty systemPrompt rejects. Each step appends the assistant tool-call message then one {role:'tool',tool_call_id,content} per call with JSON result or {error}; stopReason 'final'/'max_steps'; steps counts provider calls. With store+sessionId only loop-appended messages persist. maxSteps=0 (undocumented) yields steps 0, 'max_steps'. Not run; runner owns writes/tests.",
+              "file0": "// src/agentloop.mjs\n// Agent loop harness: provider adapter + tool registry + JSONL session store.\n// Contract sources seen: docs/living/usage.md (registry.list()/dispatch() rethrows\n// handler errors; provider.chat({messages, tools?}); session append) and the\n// agentloop sprint acceptance (system prompt first, tool messages, stopReason).\n\nexport class AgentError extends Error {\n  constructor(message) {\n    super(message)\n    this.name = 'AgentError'\n  }\n}\n\nconst DEFAULT_MAX_STEPS = 8\n\nfunction errorMessage(err) {\n  if (err instanceof Error && typeof err.message === 'string' && err.message !== '') return err.message\n  return String(err)\n}\n\nfunction jsonContent(value) {\n  if (value === undefined) return 'null'\n  try {\n    const text = JSON.stringify(value)\n    return text === undefined ? 'null' : text\n  } catch {\n    return JSON.stringify({ error: 'tool result is not JSON-serializable' })\n  }\n}\n\n/**\n * runAgent({provider, registry, systemPrompt, messages, store?, sessionId?, maxSteps?})\n * -> Promise<{stopReason: 'final'|'max_steps', steps: number, messages: Array>}.\n * steps counts provider.chat calls. Only messages appended by the loop are\n * persisted to store when both store and sessionId are supplied.\n */\nexport async function runAgent(options = {}) {\n  const {\n    provider,\n    registry,\n    systemPrompt,\n    messages = [],\n    store = null,\n    sessionId = null,\n    maxSteps = DEFAULT_MAX_STEPS,\n  } = options || {}\n\n  if (typeof systemPrompt !== 'string' || systemPrompt.trim() === '') {\n    throw new AgentError('systemPrompt must be a non-empty string')\n  }\n  if (!provider || typeof provider.chat !== 'function') {\n    throw new AgentError('provider.chat must be a function')\n  }\n  if (!registry || typeof registry.list !== 'function' || typeof registry.dispatch !== 'function') {\n    throw new AgentError('registry must expose list() and dispatch()')\n  }\n  if (!Number.isInteger(maxSteps) || maxSteps < 0) {\n    throw new AgentError('maxSteps must be a non-negative integer')\n  }\n  if (!Array.isArray(messages)) {\n    throw new AgentError('messages must be an array')\n  }\n\n  const history = messages.slice()\n  const tools = registry.list()\n  let steps = 0\n  let stopReason = 'max_steps'\n\n  const append = (message) => {\n    history.push(message)\n    if (store && sessionId) store.append(sessionId, message)\n    return message\n  }\n\n  for (let step = 1; step <= maxSteps; step += 1) {\n    steps += 1\n    const reply = await provider.chat({\n      messages: [{ role: 'system', content: systemPrompt }, ...history],\n      tools,\n    })\n\n    const content = reply && typeof reply.content === 'string' ? reply.content : null\n    const toolCalls = reply && Array.isArray(reply.toolCalls) ? reply.toolCalls : []\n\n    if (toolCalls.length === 0) {\n      append({ role: 'assistant', content })\n      stopReason = 'final'\n      break\n    }\n\n    append({ role: 'assistant', content, toolCalls })\n\n    for (let i = 0; i < toolCalls.length; i += 1) {\n      const call = toolCalls[i] || {}\n      const id = call.id !== undefined && call.id !== null ? String(call.id) : `call_${step}_${i}`\n      let payload\n      try {\n        if (typeof call.name !== 'string' || call.name === '') {\n          throw new AgentError('tool call is missing a name')\n        }\n        payload = registry.dispatch({ name: call.name, arguments: call.arguments ?? {} })\n      } catch (err) {\n        payload = { error: errorMessage(err) }\n      }\n      append({ role: 'tool', tool_call_id: id, content: jsonContent(payload) })\n    }\n  }\n\n  return { stopReason, steps, messages: history }\n}\n\nexport default runAgent\n",
+              "usageGuide": "import {runAgent} from './agentloop.mjs'\nconst res = await runAgent({provider, registry, systemPrompt: 'You are a planner.', messages: [{role: 'user', content: 'q'}], store, sessionId: 'ag-1', maxSteps: 8})\n// provider.chat is called with messages[0] = {role:'system', content:'You are a planner.'} and tools = registry.list().\n// Given a reply {content:null, toolCalls:[{id:'c1', name:'echo', arguments:{x:5}}]} then {content:'done', toolCalls:[]}:\n// res = {stopReason:'final', steps:2, messages:[user, assistant(toolCalls), {role:'tool', tool_call_id:'c1', content:'{\"echo\":5}'}, assistant('done')]}\n// store.load('ag-1') returns only the three loop-appended messages (assistant, tool, assistant).\n// A dispatch that throws yields content '{\"error\":\"boom\"}' and the loop continues; after maxSteps provider calls stopReason is 'max_steps'."
+            },
+            "references": [
+              {
+                "path": "docs/product-brief.md",
+                "sha256": "d82c00137d9a2f6a64fe74571138c035ba81319c0f90fece32dbd82bb606c5de"
+              },
+              {
+                "path": "docs/living/architecture.md",
+                "sha256": "60b7b18596fff2cd60c26f1f07087cb651ecb1899be2da85fb8281d0295f0f3d"
+              },
+              {
+                "path": "docs/living/interfaces.md",
+                "sha256": "05933fbc2ac0fbeaee0a778eb9ba83005e72b9e0548e1fea02b832a28611e278"
+              },
+              {
+                "path": "docs/living/usage.md",
+                "sha256": "5d29f7e893b022d06e8507d39b00a7338080aa05573e1d6ace3947253324cc09"
+              }
+            ],
+            "usage": {
+              "completion_tokens": 3412,
+              "prompt_tokens": 6719,
+              "total_tokens": 10131,
+              "prompt_tokens_details": {
+                "cached_tokens": 0
+              }
+            },
+            "model": "qwen4",
+            "attempts": [
+              {
+                "id": "accbeb24-7197-40fb-8656-6373ef3da651",
+                "role": "dev",
+                "goal": "northstar-core",
+                "pid": 15344,
+                "stage": "whole",
+                "attempt": 0,
+                "tokens": 32768,
+                "seconds": 3811,
+                "effort": "high",
+                "reason": "standard",
+                "sprint": "northstar-core-s12",
+                "task": "agentloop",
+                "status": "stop",
+                "ms": 211101,
+                "usage": {
+                  "completion_tokens": 3412,
+                  "prompt_tokens": 6719,
+                  "total_tokens": 10131,
+                  "prompt_tokens_details": {
+                    "cached_tokens": 0
+                  }
+                },
+                "tps": 16,
+                "chunks": 3310
+              }
+            ],
+            "effort": "high",
+            "role": "dev",
+            "at": "2026-12-21T05:29:51.162Z"
+          },
+          "original": {
+            "src/agentloop.mjs": null
+          }
+        },
+        {
+          "phase": "qa",
+          "stamp": "21ee225279323bd3281918adeddf526d32b3bd7d307ecb9161e71f84047d2167",
+          "at": "2026-12-21T05:29:51.556Z",
+          "checks": [
+            {
+              "argv": [
+                "node",
+                "--check",
+                "src/agentloop.mjs"
+              ],
+              "exit": 0,
+              "signal": null,
+              "output": "",
+              "ok": true
+            },
+            {
+              "argv": [
+                "node",
+                "--test",
+                "src/agentloop.test.mjs"
+              ],
+              "exit": 0,
+              "signal": null,
+              "output": "TAP version 13\n# Subtest: tool call loop: dispatch, feed result, final answer\nok 1 - tool call loop: dispatch, feed result, final answer\n  ---\n  duration_ms: 10.3024\n  type: 'test'\n  ...\n# Subtest: tool error is fed back and loop continues\nok 2 - tool error is fed back and loop continues\n  ---\n  duration_ms: 0.3477\n  type: 'test'\n  ...\n# Subtest: maxSteps stops the loop\nok 3 - maxSteps stops the loop\n  ---\n  duration_ms: 0.2468\n  type: 'test'\n  ...\n# Subtest: immediate final answer\nok 4 - immediate final answer\n  ---\n  duration_ms: 0.1292\n  type: 'test'\n  ...\n# Subtest: missing system prompt throws\nok 5 - missing system prompt throws\n  ---\n  duration_ms: 0.4398\n  type: 'test'\n  ...\n1..5\n# tests 5\n# suites 0\n# pass 5\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 140.2055\n",
+              "ok": true
+            }
+          ],
+          "answer": {
+            "result": {
+              "report": "Traced src/agentloop.mjs against the three acceptance bullets: system prompt prepended with registry.list() as tools; assistant message then one tool message per call with JSON or {error} content; 'final'/'max_steps' with steps counting provider calls; store.append only for loop-appended messages. Hand-derived test 1 (steps 2, roles user/assistant/tool/assistant, content '{\"echo\":5}') matches the 5/5 passing run. Usage guide matches code. Undocumented but harmless: synthesized call ids, extra input validation, maxSteps=0 yields 'max_steps'. No demonstrable defect.",
+              "verdict": "PASS"
+            },
+            "references": [
+              {
+                "path": "docs/product-brief.md",
+                "sha256": "d82c00137d9a2f6a64fe74571138c035ba81319c0f90fece32dbd82bb606c5de"
+              },
+              {
+                "path": "docs/living/requirements.md",
+                "sha256": "4c660675623ce1159d9eb89a9c6d53e1fff6c56f637bbd3fa46f39f3a11313ed"
+              },
+              {
+                "path": "docs/living/capabilities.md",
+                "sha256": "7c48556e2de068a506fd6072c82fff3fe3fce441ffd898b657cf6ab15124d2fa"
+              },
+              {
+                "path": "docs/living/issues.md",
+                "sha256": "4f0fb8a80559e6c7f73d16016124670f574caff54e07a651f04c4f5455cd2c39"
+              }
+            ],
+            "usage": {
+              "completion_tokens": 2618,
+              "prompt_tokens": 7765,
+              "total_tokens": 10383,
+              "prompt_tokens_details": {
+                "cached_tokens": 0
+              }
+            },
+            "model": "qwen4",
+            "attempts": [
+              {
+                "id": "9b98cd7b-b3cc-4d19-b528-121c6d6de796",
+                "role": "qa",
+                "goal": "northstar-core",
+                "pid": 3120,
+                "stage": "whole",
+                "attempt": 0,
+                "tokens": 16384,
+                "seconds": 2056,
+                "effort": "high",
+                "reason": "standard",
+                "sprint": "northstar-core-s12",
+                "task": "agentloop",
+                "status": "stop",
+                "ms": 175774,
+                "usage": {
+                  "completion_tokens": 2618,
+                  "prompt_tokens": 7765,
+                  "total_tokens": 10383,
+                  "prompt_tokens_details": {
+                    "cached_tokens": 0
+                  }
+                },
+                "tps": 15,
+                "chunks": 2611
+              }
+            ],
+            "effort": "high",
+            "role": "qa",
+            "at": "2026-12-21T05:32:47.735Z"
+          }
+        },
+        {
+          "phase": "review",
+          "stamp": "21ee225279323bd3281918adeddf526d32b3bd7d307ecb9161e71f84047d2167",
+          "at": "2026-12-21T05:32:48.145Z",
+          "checks": [
+            {
+              "argv": [
+                "node",
+                "--check",
+                "src/agentloop.mjs"
+              ],
+              "exit": 0,
+              "signal": null,
+              "output": "",
+              "ok": true
+            },
+            {
+              "argv": [
+                "node",
+                "--test",
+                "src/agentloop.test.mjs"
+              ],
+              "exit": 0,
+              "signal": null,
+              "output": "TAP version 13\n# Subtest: tool call loop: dispatch, feed result, final answer\nok 1 - tool call loop: dispatch, feed result, final answer\n  ---\n  duration_ms: 10.9631\n  type: 'test'\n  ...\n# Subtest: tool error is fed back and loop continues\nok 2 - tool error is fed back and loop continues\n  ---\n  duration_ms: 0.2556\n  type: 'test'\n  ...\n# Subtest: maxSteps stops the loop\nok 3 - maxSteps stops the loop\n  ---\n  duration_ms: 0.2644\n  type: 'test'\n  ...\n# Subtest: immediate final answer\nok 4 - immediate final answer\n  ---\n  duration_ms: 0.1744\n  type: 'test'\n  ...\n# Subtest: missing system prompt throws\nok 5 - missing system prompt throws\n  ---\n  duration_ms: 0.5068\n  type: 'test'\n  ...\n1..5\n# tests 5\n# suites 0\n# pass 5\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 151.0761\n",
+              "ok": true
+            }
+          ],
+          "answer": {
+            "result": {
+              "report": "All three criteria verified against src/agentloop.mjs and src/agentloop.test.mjs (5/5 pass, exit 0). (1) systemPrompt prepended first, tools=registry.list(), empty prompt throws AgentError — tests 1,5. (2) Assistant+tool messages with JSON content, {\"error\":\"boom\"} on throw, 'final'/'max_steps', steps=provider calls — tests 1–4; hand-derived trace matches. (3) store persists only loop-appended messages (assistant, tool, assistant) — test 1. Usage guide consistent with code and tests. No failures found.",
+              "verdict": "PASS"
+            },
+            "references": [
+              {
+                "path": "docs/product-brief.md",
+                "sha256": "d82c00137d9a2f6a64fe74571138c035ba81319c0f90fece32dbd82bb606c5de"
+              },
+              {
+                "path": "docs/living/requirements.md",
+                "sha256": "4c660675623ce1159d9eb89a9c6d53e1fff6c56f637bbd3fa46f39f3a11313ed"
+              },
+              {
+                "path": "docs/living/capabilities.md",
+                "sha256": "108ef31badeb114b1d8d2bb4fe3ef2dfdeae47e917f88fbb866d25946bd6a32c"
+              },
+              {
+                "path": "docs/living/issues.md",
+                "sha256": "4f0fb8a80559e6c7f73d16016124670f574caff54e07a651f04c4f5455cd2c39"
+              }
+            ],
+            "usage": {
+              "completion_tokens": 1368,
+              "prompt_tokens": 7782,
+              "total_tokens": 9150,
+              "prompt_tokens_details": {
+                "cached_tokens": 0
+              }
+            },
+            "model": "qwen4",
+            "attempts": [
+              {
+                "id": "9040a25e-f022-4b08-b0f7-bc5cd7394bfd",
+                "role": "review",
+                "goal": "northstar-core",
+                "pid": 23444,
+                "stage": "whole",
+                "attempt": 0,
+                "tokens": 16384,
+                "seconds": 2056,
+                "effort": "xhigh",
+                "reason": "planning or independent review",
+                "sprint": "northstar-core-s12",
+                "task": "agentloop",
+                "status": "stop",
+                "ms": 107774,
+                "usage": {
+                  "completion_tokens": 1368,
+                  "prompt_tokens": 7782,
+                  "total_tokens": 9150,
+                  "prompt_tokens_details": {
+                    "cached_tokens": 0
+                  }
+                },
+                "tps": 13,
+                "chunks": 1363
+              }
+            ],
+            "effort": "xhigh",
+            "role": "review",
+            "at": "2026-12-21T05:34:36.317Z"
+          }
+        }
+      ],
+      "digest": "21ee225279323bd3281918adeddf526d32b3bd7d307ecb9161e71f84047d2167"
+    }
+  ]
+}
